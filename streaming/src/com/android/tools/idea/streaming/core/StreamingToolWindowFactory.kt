@@ -36,6 +36,7 @@ class StreamingToolWindowFactory : ToolWindowFactory, DumbAware {
     toolWindow.setDefaultContentUiType(ToolWindowContentUiType.TABBED)
   }
 
+  @Suppress("UnstableApiUsage")
   override fun init(toolWindow: ToolWindow) {
     toolWindow.setTabsSplittingAllowed(true)
     toolWindow.component.putClientProperty(ToolWindowContentUi.DONT_HIDE_TOOLBAR_IN_HEADER, true)
@@ -54,8 +55,6 @@ class StreamingToolWindowFactory : ToolWindowFactory, DumbAware {
       }
     }
 
-    override fun getBehavior(): ActionRemoteBehavior {
-      return ActionRemoteBehavior.FrontendThenBackend
-    }
+    @Suppress("UnstableApiUsage") override fun getBehavior(): ActionRemoteBehavior = ActionRemoteBehavior.FrontendThenBackend
   }
 }
