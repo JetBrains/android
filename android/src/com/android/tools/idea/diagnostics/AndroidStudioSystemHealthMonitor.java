@@ -1091,6 +1091,7 @@ public final class AndroidStudioSystemHealthMonitor {
     private final StackTrace myStackTrace;
 
     private final String signature;
+    private final String dynamicSignature;
     private final int exceptionIndex;
     private final int signatureIndex;
     private final int deniedSinceLastAllow;
@@ -1098,12 +1099,14 @@ public final class AndroidStudioSystemHealthMonitor {
     public AndroidStudioExceptionEvent(String message, Throwable throwable,
                                        @NotNull StackTrace stackTrace,
                                        @NotNull String signature,
+                                       @NotNull String dynamicSignature,
                                        int globalCount,
                                        int signatureIndex,
                                        int deniedSinceLastAllow) {
       super(message, throwable);
       myStackTrace = stackTrace;
       this.signature = signature;
+      this.dynamicSignature = dynamicSignature;
       this.exceptionIndex = globalCount;
       this.signatureIndex = signatureIndex;
       this.deniedSinceLastAllow = deniedSinceLastAllow;
@@ -1111,6 +1114,10 @@ public final class AndroidStudioSystemHealthMonitor {
 
     public String getSignature() {
       return signature;
+    }
+
+    public String getDynamicSignature() {
+      return dynamicSignature;
     }
 
     public int getExceptionIndex() {
