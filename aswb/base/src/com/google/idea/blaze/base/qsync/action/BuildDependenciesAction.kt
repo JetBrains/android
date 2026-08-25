@@ -27,8 +27,6 @@ import com.intellij.icons.AllIcons
 import com.intellij.openapi.actionSystem.ActionPlaces
 import com.intellij.openapi.actionSystem.AnActionEvent
 import com.intellij.openapi.project.Project
-import java.text.BreakIterator
-import java.util.Locale
 import kotlinx.coroutines.guava.asDeferred
 
 /**
@@ -72,21 +70,7 @@ class BuildDependenciesAction : BlazeProjectAction() {
   }
 
   companion object {
-    val NAME: String = toTitleCase(QuerySync.BUILD_DEPENDENCIES_ACTION_NAME)
-
-    private fun toTitleCase(text: String): String {
-      val words = BreakIterator.getWordInstance(Locale.US)
-      words.setText(text)
-      val result = StringBuilder(text.length)
-      var start = words.first()
-      var end = words.next()
-      while (end != BreakIterator.DONE) {
-        result.append(text[start].titlecaseChar())
-        (start + 1 until end).forEach { result.append(text[it].lowercaseChar()) }
-        start = end
-        end = words.next()
-      }
-      return result.toString()
-    }
+    val NAME: String = QuerySync.BUILD_DEPENDENCIES_ACTION_NAME.split(" ")
+      .joinToString(" ") { word -> word.lowercase().replaceFirstChar(Char::titlecase) }
   }
 }
