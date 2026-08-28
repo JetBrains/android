@@ -33,8 +33,8 @@ internal object MetadataStorageImpl : MetadataStorageBase() {
     val primitiveTypeBooleanNotNullable = ValueTypeMetadata.SimpleType.PrimitiveType(isNullable = false, type = "Boolean")
     val primitiveTypeIntNotNullable = ValueTypeMetadata.SimpleType.PrimitiveType(isNullable = false, type = "Int")
     val primitiveTypeListNotNullable = ValueTypeMetadata.SimpleType.PrimitiveType(isNullable = false, type = "List")
-    val primitiveTypeIntNullable = ValueTypeMetadata.SimpleType.PrimitiveType(isNullable = true, type = "Int")
     val primitiveTypeStringNullable = ValueTypeMetadata.SimpleType.PrimitiveType(isNullable = true, type = "String")
+    val primitiveTypeIntNullable = ValueTypeMetadata.SimpleType.PrimitiveType(isNullable = true, type = "Int")
     val primitiveTypeSetNotNullable = ValueTypeMetadata.SimpleType.PrimitiveType(isNullable = false, type = "Set")
     val primitiveTypeMapNotNullable = ValueTypeMetadata.SimpleType.PrimitiveType(isNullable = false, type = "Map")
     val primitiveTypeListNullable = ValueTypeMetadata.SimpleType.PrimitiveType(isNullable = true, type = "List")
@@ -624,6 +624,34 @@ internal object MetadataStorageImpl : MetadataStorageBase() {
                                                                                                                               isComputable = false,
                                                                                                                               isKey = false,
                                                                                                                               isOpen = false,
+                                                                                                                              name = "annotationProcessorConfigurationName",
+                                                                                                                              valueType = primitiveTypeStringNullable,
+                                                                                                                              withDefault = false),
+                                                                                                                            OwnPropertyMetadata(
+                                                                                                                              isComputable = false,
+                                                                                                                              isKey = false,
+                                                                                                                              isOpen = false,
+                                                                                                                              name = "annotationProcessorConfigurationNameField",
+                                                                                                                              valueType = primitiveTypeStringNullable,
+                                                                                                                              withDefault = false),
+                                                                                                                            OwnPropertyMetadata(
+                                                                                                                              isComputable = false,
+                                                                                                                              isKey = false,
+                                                                                                                              isOpen = false,
+                                                                                                                              name = "apiConfigurationName",
+                                                                                                                              valueType = primitiveTypeStringNullable,
+                                                                                                                              withDefault = false),
+                                                                                                                            OwnPropertyMetadata(
+                                                                                                                              isComputable = false,
+                                                                                                                              isKey = false,
+                                                                                                                              isOpen = false,
+                                                                                                                              name = "apiConfigurationNameField",
+                                                                                                                              valueType = primitiveTypeStringNullable,
+                                                                                                                              withDefault = false),
+                                                                                                                            OwnPropertyMetadata(
+                                                                                                                              isComputable = false,
+                                                                                                                              isKey = false,
+                                                                                                                              isOpen = false,
                                                                                                                               name = "assetsDirectories",
                                                                                                                               valueType = ValueTypeMetadata.ParameterizedType(
                                                                                                                                 generics = listOf(
@@ -671,6 +699,34 @@ internal object MetadataStorageImpl : MetadataStorageBase() {
                                                                                                                                     typeMetadata = FinalClassMetadata.KnownClass(
                                                                                                                                       fqName = "com.android.tools.idea.gradle.model.impl.FileImpl"))),
                                                                                                                                 primitive = primitiveTypeListNotNullable),
+                                                                                                                              withDefault = false),
+                                                                                                                            OwnPropertyMetadata(
+                                                                                                                              isComputable = false,
+                                                                                                                              isKey = false,
+                                                                                                                              isOpen = false,
+                                                                                                                              name = "compileOnlyApiConfigurationName",
+                                                                                                                              valueType = primitiveTypeStringNullable,
+                                                                                                                              withDefault = false),
+                                                                                                                            OwnPropertyMetadata(
+                                                                                                                              isComputable = false,
+                                                                                                                              isKey = false,
+                                                                                                                              isOpen = false,
+                                                                                                                              name = "compileOnlyApiConfigurationNameField",
+                                                                                                                              valueType = primitiveTypeStringNullable,
+                                                                                                                              withDefault = false),
+                                                                                                                            OwnPropertyMetadata(
+                                                                                                                              isComputable = false,
+                                                                                                                              isKey = false,
+                                                                                                                              isOpen = false,
+                                                                                                                              name = "compileOnlyConfigurationName",
+                                                                                                                              valueType = primitiveTypeStringNullable,
+                                                                                                                              withDefault = false),
+                                                                                                                            OwnPropertyMetadata(
+                                                                                                                              isComputable = false,
+                                                                                                                              isKey = false,
+                                                                                                                              isOpen = false,
+                                                                                                                              name = "compileOnlyConfigurationNameField",
+                                                                                                                              valueType = primitiveTypeStringNullable,
                                                                                                                               withDefault = false),
                                                                                                                             OwnPropertyMetadata(
                                                                                                                               isComputable = false,
@@ -750,6 +806,20 @@ internal object MetadataStorageImpl : MetadataStorageBase() {
                                                                                                                               isComputable = false,
                                                                                                                               isKey = false,
                                                                                                                               isOpen = false,
+                                                                                                                              name = "implementationConfigurationName",
+                                                                                                                              valueType = primitiveTypeStringNullable,
+                                                                                                                              withDefault = false),
+                                                                                                                            OwnPropertyMetadata(
+                                                                                                                              isComputable = false,
+                                                                                                                              isKey = false,
+                                                                                                                              isOpen = false,
+                                                                                                                              name = "implementationConfigurationNameField",
+                                                                                                                              valueType = primitiveTypeStringNullable,
+                                                                                                                              withDefault = false),
+                                                                                                                            OwnPropertyMetadata(
+                                                                                                                              isComputable = false,
+                                                                                                                              isKey = false,
+                                                                                                                              isOpen = false,
                                                                                                                               name = "javaDirectories",
                                                                                                                               valueType = ValueTypeMetadata.ParameterizedType(
                                                                                                                                 generics = listOf(
@@ -797,6 +867,20 @@ internal object MetadataStorageImpl : MetadataStorageBase() {
                                                                                                                                     typeMetadata = FinalClassMetadata.KnownClass(
                                                                                                                                       fqName = "com.android.tools.idea.gradle.model.impl.FileImpl"))),
                                                                                                                                 primitive = primitiveTypeListNotNullable),
+                                                                                                                              withDefault = false),
+                                                                                                                            OwnPropertyMetadata(
+                                                                                                                              isComputable = false,
+                                                                                                                              isKey = false,
+                                                                                                                              isOpen = false,
+                                                                                                                              name = "kaptConfigurationName",
+                                                                                                                              valueType = primitiveTypeStringNullable,
+                                                                                                                              withDefault = false),
+                                                                                                                            OwnPropertyMetadata(
+                                                                                                                              isComputable = false,
+                                                                                                                              isKey = false,
+                                                                                                                              isOpen = false,
+                                                                                                                              name = "kaptConfigurationNameField",
+                                                                                                                              valueType = primitiveTypeStringNullable,
                                                                                                                               withDefault = false),
                                                                                                                             OwnPropertyMetadata(
                                                                                                                               isComputable = false,
@@ -987,6 +1071,20 @@ internal object MetadataStorageImpl : MetadataStorageBase() {
                                                                                                                                     typeMetadata = FinalClassMetadata.KnownClass(
                                                                                                                                       fqName = "com.android.tools.idea.gradle.model.impl.FileImpl"))),
                                                                                                                                 primitive = primitiveTypeListNotNullable),
+                                                                                                                              withDefault = false),
+                                                                                                                            OwnPropertyMetadata(
+                                                                                                                              isComputable = false,
+                                                                                                                              isKey = false,
+                                                                                                                              isOpen = false,
+                                                                                                                              name = "runtimeOnlyConfigurationName",
+                                                                                                                              valueType = primitiveTypeStringNullable,
+                                                                                                                              withDefault = false),
+                                                                                                                            OwnPropertyMetadata(
+                                                                                                                              isComputable = false,
+                                                                                                                              isKey = false,
+                                                                                                                              isOpen = false,
+                                                                                                                              name = "runtimeOnlyConfigurationNameField",
+                                                                                                                              valueType = primitiveTypeStringNullable,
                                                                                                                               withDefault = false),
                                                                                                                             OwnPropertyMetadata(
                                                                                                                               isComputable = false,
@@ -8437,11 +8535,11 @@ internal object MetadataStorageImpl : MetadataStorageBase() {
   }
 
   override fun initializeMetadataHash() {
-    addMetadataHash(typeFqn = "com.android.tools.idea.gradle.project.entities.GradleAndroidModelEntity", metadataHash = 2039148947)
+    addMetadataHash(typeFqn = "com.android.tools.idea.gradle.project.entities.GradleAndroidModelEntity", metadataHash = -591803015)
     addMetadataHash(typeFqn = "com.android.tools.idea.gradle.project.entities.GradleAndroidModelEntityId", metadataHash = -1768909912)
     addMetadataHash(typeFqn = "com.intellij.platform.workspace.jps.entities.ModuleId", metadataHash = 369441961)
-    addMetadataHash(typeFqn = "com.android.tools.idea.gradle.project.model.GradleAndroidModelImpl", metadataHash = 1469782874)
-    addMetadataHash(typeFqn = "com.android.tools.idea.gradle.model.IdeSourceProvider", metadataHash = 781378755)
+    addMetadataHash(typeFqn = "com.android.tools.idea.gradle.project.model.GradleAndroidModelImpl", metadataHash = 1657983096)
+    addMetadataHash(typeFqn = "com.android.tools.idea.gradle.model.IdeSourceProvider", metadataHash = 613017877)
     addMetadataHash(typeFqn = "com.android.tools.idea.gradle.model.impl.FileImpl", metadataHash = -1013892919)
     addMetadataHash(typeFqn = "com.android.tools.idea.gradle.model.impl.IdeCustomSourceDirectoryImpl", metadataHash = 236716780)
     addMetadataHash(typeFqn = "com.android.ide.common.repository.AgpVersion", metadataHash = 779049036)
