@@ -28,7 +28,10 @@ import com.android.tools.idea.uibuilder.editor.multirepresentation.TextEditorWit
 import com.android.tools.idea.util.findAndroidModule
 import com.intellij.openapi.Disposable
 import com.intellij.openapi.actionSystem.DataKey
+import com.intellij.openapi.application.EDT
 import com.intellij.openapi.application.readAction
+import com.intellij.openapi.application.runReadAction
+import com.intellij.openapi.fileEditor.FileEditor
 import com.intellij.openapi.fileEditor.FileEditorManager
 import com.intellij.openapi.module.Module
 import com.intellij.openapi.module.ModuleManager
@@ -38,15 +41,19 @@ import com.intellij.openapi.roots.ProjectFileIndex
 import com.intellij.openapi.util.Disposer
 import com.intellij.psi.PsiFile
 import com.intellij.psi.SmartPsiElementPointer
+import com.intellij.util.concurrency.annotations.RequiresEdt
 import com.intellij.util.concurrency.annotations.RequiresReadLock
 import com.intellij.util.graph.GraphAlgorithms
+import kotlin.io.path.Path
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Deferred
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
+import kotlinx.coroutines.withContext
 import org.jetbrains.android.uipreview.ModuleClassLoaderOverlays
+import org.jetbrains.annotations.VisibleForTesting
 import org.jetbrains.kotlin.psi.KtFile
-import kotlin.io.path.Path
 
 /** Interface to be implemented by surfaces (like the Preview) that support FastPreview. */
 interface FastPreviewSurface {
@@ -121,6 +128,12 @@ class CommonFastPreviewSurface(
     // Nothing to compile
     if (outOfDateFiles.isEmpty()) return CompilationResult.Success
 
+    // Resolve module instances for out-of-date files before compilation starts to avoid capturing
+    // PsiFiles across the asynchronous compilation gap (which could lead to PSI invalidation).
+    val outOfDateFilesModules = readAction {
+      outOfDateFiles.mapNotNull { ModuleUtilCore.findModuleForFile(it) }.toSet()
+    }
+
     return requestFastPreviewRefreshAndTrack(
       parentDisposable = this,
       previewFileBuildTargetReference,
@@ -131,18 +144,33 @@ class CommonFastPreviewSurface(
       val outputPath = Path(outputAbsolutePath)
       val project = psiFilePointer.project
 
-      fun pushOverlayPath(module: Module) =
-        ModuleClassLoaderOverlays.getInstance(module).pushOverlayPath(outputPath)
+      fun pushOverlayPath(target: BuildTargetReference) = ModuleClassLoaderOverlays.getInstance(target).pushOverlayPath(outputPath)
 
-      pushOverlayPath(previewFileAndroidModule)
+      // Push the compiled overlay to the active preview's module first.
+      pushOverlayPath(previewFileBuildTargetReference)
 
-      val outOfDateModules = readAction {
-        val otherOpenPreviewModules = project.findOpenPreviewAndroidHolderModules() - previewFileAndroidModule.androidHolderModule
-        if (otherOpenPreviewModules.isEmpty()) return@readAction emptySet()
+      // When code in a dependency module changes, any other open previews whose modules depend
+      // on the modified module also need their ClassLoader overlays updated so that subsequent
+      // refreshes in those previews pick up the newly compiled bytecode.
+      // We retrieve the holder modules of any other open preview editors on the EDT.
+      val otherOpenPreviewModules =
+        withContext(Dispatchers.EDT) {
+          runReadAction {
+            project.findOpenPreviewAndroidHolderModules() - previewFileAndroidModule.androidHolderModule
+          }
+        }
 
-        project.findDependentAndroidHolderModules(outOfDateFiles) { it in otherOpenPreviewModules }
+      // If other preview editors are open, traverse the module dependency graph to find which of them
+      // transitively depend on the modified modules and update their overlay paths as well.
+      // If no other previews are open (the common case), this graph traversal is skipped entirely.
+      if (otherOpenPreviewModules.isNotEmpty()) {
+        val outOfDateModules = readAction {
+          project.findDependentAndroidHolderModules(outOfDateFilesModules) { it in otherOpenPreviewModules }
+        }
+        outOfDateModules.forEach { module ->
+          pushOverlayPath(BuildTargetReference.gradleOnly(module))
+        }
       }
-      outOfDateModules.forEach(::pushOverlayPath)
 
       delegateRefresh()
     }
@@ -151,16 +179,24 @@ class CommonFastPreviewSurface(
   override fun dispose() {}
 }
 
-private inline val Module.androidHolderModule: Module
+internal inline val Module.androidHolderModule: Module
   get() = (findAndroidModule() ?: this).getModuleSystem().getHolderModule()
 
-@RequiresReadLock(generateAssertion = false /* IJPL-115548 */)
-private fun Project.findOpenPreviewAndroidHolderModules(): Set<Module> = buildSet {
+/** Finds holder modules for all currently open editors that host an active preview representation. */
+@RequiresReadLock
+@RequiresEdt
+@VisibleForTesting
+internal fun Project.findOpenPreviewAndroidHolderModules(): Set<Module> =
+  findOpenPreviewAndroidHolderModules(FileEditorManager.getInstance(this).allEditors)
+
+/** Finds holder modules for the given list of [allEditors] that host an active preview representation. */
+@RequiresReadLock
+@VisibleForTesting
+internal fun Project.findOpenPreviewAndroidHolderModules(allEditors: Array<FileEditor>): Set<Module> = buildSet {
   val project = this@findOpenPreviewAndroidHolderModules
   val fileIndex = ProjectFileIndex.getInstance(project)
-  val editorManager = FileEditorManager.getInstance(project)
 
-  for (editor in editorManager.allEditors) when (editor) {
+  for (editor in allEditors) when (editor) {
     is MultiRepresentationPreview -> editor
     is TextEditorWithMultiRepresentationPreview<*> -> editor.preview
     else -> null
@@ -172,18 +208,21 @@ private fun Project.findOpenPreviewAndroidHolderModules(): Set<Module> = buildSe
   }
 }
 
-@RequiresReadLock(generateAssertion = false /* IJPL-115548 */)
-private fun Project.findDependentAndroidHolderModules(
-  files: Iterable<PsiFile>,
+/**
+ * Traverses the project module dependency graph starting from [modules] to collect all downstream modules that transitively depend on them,
+ * filtering the results with [predicate].
+ */
+@RequiresReadLock
+@VisibleForTesting
+internal fun Project.findDependentAndroidHolderModules(
+  modules: Iterable<Module>,
   predicate: (Module) -> Boolean,
 ): Set<Module> {
   val moduleGraph = ModuleManager.getInstance(this).moduleGraph()
   val algorithms = GraphAlgorithms.getInstance()
-
-  return buildSet {
-    files.forEach { outOfDateFile ->
-      val module = ModuleUtilCore.findModuleForFile(outOfDateFile) ?: return@forEach
-      algorithms.collectOutsRecursively(moduleGraph, module, this)
-    }
-  }.mapNotNullTo(HashSet()) { it.androidHolderModule.takeIf(predicate) }
+  val dependentModules = HashSet<Module>()
+  for (module in modules) {
+    algorithms.collectOutsRecursively(moduleGraph, module, dependentModules)
+  }
+  return dependentModules.mapNotNullTo(HashSet()) { it.androidHolderModule.takeIf(predicate) }
 }
