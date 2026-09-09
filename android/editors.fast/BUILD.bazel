@@ -28,6 +28,7 @@ jvm_library(
         "//android/android:core-tests_test_lib",
         "@lib//:truth",
         "//libraries/kotlinc/kotlin-compiler-common:libraries-kotlinc-kotlin-compiler-common",
+        "//libraries/kotlinc/analysis-api:libraries-kotlinc-analysis-api",
         "//java/java-psi-api:psi",
         "//platform/core-api:core",
         "//platform/core-impl",
