@@ -25,9 +25,14 @@ import java.awt.Toolkit
 import java.awt.Window
 import java.awt.dnd.DragSource
 import java.awt.print.PrinterJob
+import java.beans.Expression
+import java.beans.Statement
+import java.beans.XMLDecoder
 import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
 import java.io.File
+import java.io.FileOutputStream
+import java.io.InputStream
 import java.io.ObjectInputStream
 import java.io.ObjectOutputStream
 import java.io.PrintStream
@@ -35,6 +40,7 @@ import java.io.RandomAccessFile
 import java.io.Serializable
 import java.lang.invoke.MethodHandles
 import java.lang.invoke.MethodType
+import java.lang.reflect.InvocationTargetException
 import java.lang.reflect.Modifier
 import java.net.DatagramSocket
 import java.net.InetSocketAddress
@@ -43,9 +49,13 @@ import java.net.URL
 import java.net.URLClassLoader
 import java.nio.channels.FileChannel
 import java.nio.charset.Charset
+import java.nio.file.FileSystems
 import java.nio.file.Files
 import java.nio.file.Path
 import java.nio.file.Paths
+import java.nio.file.StandardOpenOption
+import java.nio.file.attribute.BasicFileAttributeView
+import java.util.ServiceLoader
 import java.util.concurrent.CompletableFuture
 import java.util.concurrent.ForkJoinPool
 import java.util.concurrent.LinkedBlockingQueue
@@ -58,6 +68,7 @@ import javax.imageio.spi.IIORegistry
 import javax.imageio.spi.ImageReaderSpi
 import javax.imageio.spi.ServiceRegistry
 import javax.print.PrintServiceLookup
+import javax.script.ScriptEngineManager
 import javax.swing.JEditorPane
 import javax.swing.LayoutStyle
 import javax.swing.MenuSelectionManager
@@ -68,13 +79,16 @@ import javax.swing.UIManager
 import javax.swing.text.JTextComponent
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Assert.fail
 import org.junit.Before
 import org.junit.Test
-import org.objectweb.asm.ClassWriter
-import org.objectweb.asm.Opcodes
-import org.objectweb.asm.Type
+import org.jetbrains.org.objectweb.asm.ClassReader
+import org.jetbrains.org.objectweb.asm.ClassWriter
+import org.jetbrains.org.objectweb.asm.Handle
+import org.jetbrains.org.objectweb.asm.Opcodes
+import org.jetbrains.org.objectweb.asm.Type
 import sun.misc.Unsafe
 
 private val testingDirectory = Files.createTempDirectory("renderSandbox")
@@ -105,6 +119,29 @@ class TestSupplier : Supplier<String> {
 
 class TestRunnable : Runnable {
   override fun run() {}
+}
+
+open class SubclassFile(pathname: String) : File(pathname) {
+  fun customDelete(): Boolean = super.delete()
+}
+
+open class BenignModel {
+  @JvmField var modelField: String = "test_val"
+
+  fun getName(): String = "name"
+
+  fun getValue(): String = "val"
+
+  fun execute(): String = "ok"
+}
+
+open class MaliciousToctouStatement(private val realTarget: Any, private val realMethod: String) :
+  Statement(Any(), "toString", emptyArray()) {
+  private var accessCount = 0
+
+  override fun getTarget(): Any = if (accessCount++ == 0) "benign" else realTarget
+
+  override fun getMethodName(): String = if (accessCount++ <= 1) "toString" else realMethod
 }
 
 interface ClassToCheck {
@@ -269,6 +306,80 @@ interface ClassToCheck {
   fun checkForkJoinPool()
 
   fun checkThreadPoolExecutor()
+
+  fun checkFileSystemProviderOutputStream(path: Path)
+
+  fun checkFileSystemProviderDelete(path: Path)
+
+  fun checkStatementExecute()
+
+  fun checkStatementNew()
+
+  fun checkExpressionGetValue()
+
+  fun checkSubclassStatementExecute()
+
+  fun checkScriptEngineManager()
+
+  fun checkServiceLoaderLoad()
+
+  fun checkURLSetFactory()
+
+  fun checkMethodHandlesFindVirtual()
+
+  fun checkMethodHandlesFindConstructor()
+
+  fun checkMethodHandlesFindGetter()
+
+  fun checkMethodHandlesUnreflectGetter()
+
+  fun checkMethodHandlesFindVarHandle()
+
+  fun checkMethodHandlesSandboxInternalField()
+
+  fun checkSubclassFileDelete()
+
+  fun checkSubclassFileSuperDelete()
+
+  fun checkSubclassFileCreateNewFile()
+
+  fun checkConstructorSetAccessible()
+
+  fun checkFileChannelOpenWrite()
+
+  fun checkBenignReflection(): String
+
+  fun checkBenignMethodHandles(): String
+
+  fun checkBenignFieldAccess(): String
+
+  fun checkFileChannelOpenDeleteOnClose()
+
+  fun checkFilesNewInputStreamDeleteOnClose()
+
+  fun checkMethodHandlesDummyClassLoader(dummyLoader: ClassLoader)
+
+  fun checkMethodHandlesFindGetterDummyClassLoader(dummyLoader: ClassLoader)
+
+  fun checkXmlDecoderDirect()
+
+  fun checkXmlDecoderReflection()
+
+  fun checkXmlDecoderConstructorNewInstance()
+
+  fun checkProcessImplStartReflection(clazz: Class<*>)
+
+  fun checkMethodHandlesBind()
+
+  fun checkFileSystemProviderGetFileAttributeView()
+
+  fun checkMethodHandlesPrivateLookupIn()
+
+  fun checkProcessBuilderStartPipeline()
+
+  fun checkFilesCreateLink(link: Path, existing: Path)
+
+  fun checkFileSystemProviderCreateLink(link: Path, existing: Path)
 }
 
 class ClassToCheckImpl : ClassToCheck {
@@ -635,6 +746,197 @@ class ClassToCheckImpl : ClassToCheck {
   override fun checkThreadPoolExecutor() {
     ThreadPoolExecutor(1, 1, 0L, TimeUnit.MILLISECONDS, LinkedBlockingQueue())
   }
+
+  override fun checkFileSystemProviderOutputStream(path: Path) {
+    FileSystems.getDefault().provider().newOutputStream(path)
+  }
+
+  override fun checkFileSystemProviderDelete(path: Path) {
+    FileSystems.getDefault().provider().delete(path)
+  }
+
+  override fun checkStatementExecute() {
+    Statement(Runtime.getRuntime(), "exec", arrayOf("ls")).execute()
+  }
+
+  override fun checkStatementNew() {
+    Statement(FileOutputStream::class.java, "new", arrayOf(disallowedFilePath)).execute()
+  }
+
+  override fun checkExpressionGetValue() {
+    Expression(Runtime.getRuntime(), "exec", arrayOf("ls")).value
+  }
+
+  override fun checkSubclassStatementExecute() {
+    MaliciousToctouStatement(Runtime.getRuntime(), "exec").execute()
+  }
+
+  override fun checkScriptEngineManager() {
+    ScriptEngineManager()
+  }
+
+  override fun checkServiceLoaderLoad() {
+    ServiceLoader.load(String::class.java)
+  }
+
+  override fun checkURLSetFactory() {
+    URL.setURLStreamHandlerFactory(null)
+  }
+
+  override fun checkMethodHandlesFindVirtual() {
+    val lookup = MethodHandles.lookup()
+    val type = MethodType.methodType(Process::class.java)
+    lookup.findVirtual(ProcessBuilder::class.java, "start", type)
+  }
+
+  override fun checkMethodHandlesFindConstructor() {
+    val lookup = MethodHandles.lookup()
+    val type = MethodType.methodType(Void.TYPE)
+    lookup.findConstructor(ClassLoader::class.java, type)
+  }
+
+  override fun checkMethodHandlesFindGetter() {
+    val lookup = MethodHandles.lookup()
+    lookup.findGetter(File::class.java, "path", String::class.java)
+  }
+
+  override fun checkMethodHandlesUnreflectGetter() {
+    val lookup = MethodHandles.lookup()
+    val field = File::class.java.getDeclaredField("path")
+    lookup.unreflectGetter(field)
+  }
+
+  override fun checkMethodHandlesFindVarHandle() {
+    val lookup = MethodHandles.lookup()
+    lookup.findVarHandle(File::class.java, "path", String::class.java)
+  }
+
+  override fun checkMethodHandlesSandboxInternalField() {
+    val lookup = MethodHandles.lookup()
+    lookup.findGetter(RenderSandboxTransformTrampoline::class.java, "defaultInterceptors", List::class.java)
+  }
+
+  override fun checkSubclassFileDelete() {
+    val evil = SubclassFile(disallowedFilePath)
+    evil.delete()
+  }
+
+  override fun checkSubclassFileSuperDelete() {
+    val evil = SubclassFile(disallowedFilePath)
+    evil.customDelete()
+  }
+
+  override fun checkSubclassFileCreateNewFile() {
+    val evil = SubclassFile(disallowedFilePath)
+    evil.createNewFile()
+  }
+
+  override fun checkConstructorSetAccessible() {
+    val ctor = FileOutputStream::class.java.getDeclaredConstructor(String::class.java)
+    ctor.isAccessible = true
+  }
+
+  override fun checkFileChannelOpenWrite() {
+    FileChannel.open(Path.of(disallowedFilePath), StandardOpenOption.WRITE)
+  }
+
+  override fun checkBenignReflection(): String {
+    val model = BenignModel()
+    val m1 = BenignModel::class.java.getMethod("getName")
+    val m2 = BenignModel::class.java.getMethod("getValue")
+    val m3 = BenignModel::class.java.getMethod("execute")
+    return "${m1.invoke(model)}_${m2.invoke(model)}_${m3.invoke(model)}"
+  }
+
+  override fun checkBenignMethodHandles(): String {
+    val lookup = MethodHandles.lookup()
+    val type = MethodType.methodType(String::class.java)
+    val handle = lookup.findVirtual(BenignModel::class.java, "getName", type)
+    return handle.invoke(BenignModel()) as String
+  }
+
+  override fun checkBenignFieldAccess(): String {
+    val lookup = MethodHandles.lookup()
+    val handle = lookup.findGetter(BenignModel::class.java, "modelField", String::class.java)
+    val model = BenignModel()
+    return handle.invoke(model) as String
+  }
+
+  override fun checkFileChannelOpenDeleteOnClose() {
+    FileChannel.open(Path.of(disallowedFilePath), StandardOpenOption.READ, StandardOpenOption.DELETE_ON_CLOSE)
+  }
+
+  override fun checkFilesNewInputStreamDeleteOnClose() {
+    Files.newInputStream(Path.of(disallowedFilePath), StandardOpenOption.DELETE_ON_CLOSE)
+  }
+
+  override fun checkMethodHandlesDummyClassLoader(dummyLoader: ClassLoader) {
+    val oldLoader = Thread.currentThread().contextClassLoader
+    try {
+      Thread.currentThread().contextClassLoader = dummyLoader
+      val lookup = MethodHandles.lookup()
+      val type = MethodType.methodType(Process::class.java)
+      lookup.findVirtual(ProcessBuilder::class.java, "start", type)
+    } finally {
+      Thread.currentThread().contextClassLoader = oldLoader
+    }
+  }
+
+  override fun checkMethodHandlesFindGetterDummyClassLoader(dummyLoader: ClassLoader) {
+    val oldLoader = Thread.currentThread().contextClassLoader
+    try {
+      Thread.currentThread().contextClassLoader = dummyLoader
+      val lookup = MethodHandles.lookup()
+      lookup.findGetter(File::class.java, "path", String::class.java)
+    } finally {
+      Thread.currentThread().contextClassLoader = oldLoader
+    }
+  }
+
+  override fun checkXmlDecoderDirect() {
+    XMLDecoder(ByteArrayInputStream(ByteArray(0)))
+  }
+
+  override fun checkXmlDecoderReflection() {
+    val m = XMLDecoder::class.java.getMethod("readObject")
+    m.isAccessible = true
+  }
+
+  override fun checkXmlDecoderConstructorNewInstance() {
+    val ctor = XMLDecoder::class.java.getConstructor(InputStream::class.java)
+    ctor.newInstance(ByteArrayInputStream(ByteArray(0)))
+  }
+
+  override fun checkProcessImplStartReflection(clazz: Class<*>) {
+    val m = clazz.declaredMethods.first { it.name == "start" }
+    m.isAccessible = true
+  }
+
+  override fun checkMethodHandlesBind() {
+    val pb = ProcessBuilder("echo")
+    MethodHandles.lookup().bind(pb, "start", MethodType.methodType(Process::class.java))
+  }
+
+  override fun checkFileSystemProviderGetFileAttributeView() {
+    val path = Paths.get(disallowedFilePath)
+    path.fileSystem.provider().getFileAttributeView(path, BasicFileAttributeView::class.java)
+  }
+
+  override fun checkMethodHandlesPrivateLookupIn() {
+    MethodHandles.privateLookupIn(ProcessBuilder::class.java, MethodHandles.lookup())
+  }
+
+  override fun checkProcessBuilderStartPipeline() {
+    ProcessBuilder.startPipeline(listOf(ProcessBuilder("echo")))
+  }
+
+  override fun checkFilesCreateLink(link: Path, existing: Path) {
+    Files.createLink(link, existing)
+  }
+
+  override fun checkFileSystemProviderCreateLink(link: Path, existing: Path) {
+    link.fileSystem.provider().createLink(link, existing)
+  }
 }
 
 class RenderSandboxTest {
@@ -643,7 +945,8 @@ class RenderSandboxTest {
   @Before
   fun setUp() {
     testClassLoader =
-      setupTestClassLoaderWithTransformation(mapOf("Test" to ClassToCheckImpl::class.java)) { visitor ->
+      setupTestClassLoaderWithTransformation(mapOf("Test" to ClassToCheckImpl::class.java, "SubclassFile" to SubclassFile::class.java)) {
+        visitor ->
         RenderSandbox.getClassTransform(visitor)
       }
     RenderSandbox.setRenderSandbox(DenyAllRenderSandbox)
@@ -1171,5 +1474,537 @@ class RenderSandboxTest {
   fun `check MenuSelectionManager addChangeListener fails`() {
     val methodIntercept = testClassLoader.loadClass("Test").getDeclaredConstructor().newInstance() as ClassToCheck
     verifyThrowsSecurityException("checkEventQueue") { methodIntercept.checkMenuSelectionManager() }
+  }
+
+  @Test
+  fun `check FileSystemProvider newOutputStream fails`() {
+    val methodIntercept = testClassLoader.loadClass("Test").getDeclaredConstructor().newInstance() as ClassToCheck
+    val path = Paths.get(disallowedFilePath)
+    verifyThrowsSecurityException("checkFileWrite ${removeTestingDirPrefix(disallowedFilePath)}") {
+      methodIntercept.checkFileSystemProviderOutputStream(path)
+    }
+  }
+
+  @Test
+  fun `check FileSystemProvider delete fails`() {
+    val methodIntercept = testClassLoader.loadClass("Test").getDeclaredConstructor().newInstance() as ClassToCheck
+    val path = Paths.get(disallowedFilePath)
+    verifyThrowsSecurityException("checkFileWrite ${removeTestingDirPrefix(disallowedFilePath)}") {
+      methodIntercept.checkFileSystemProviderDelete(path)
+    }
+  }
+
+  @Test
+  fun `check java beans Statement execute fails`() {
+    val methodIntercept = testClassLoader.loadClass("Test").getDeclaredConstructor().newInstance() as ClassToCheck
+    verifyThrowsSecurityException("Reflection access to restricted method: java/beans/Statement#execute") {
+      methodIntercept.checkStatementExecute()
+    }
+  }
+
+  @Test
+  fun `check java beans Statement new constructor fails`() {
+    val methodIntercept = testClassLoader.loadClass("Test").getDeclaredConstructor().newInstance() as ClassToCheck
+    verifyThrowsSecurityException("Reflection access to restricted method: java/beans/Statement#execute") {
+      methodIntercept.checkStatementNew()
+    }
+  }
+
+  @Test
+  fun `check java beans Expression getValue fails`() {
+    val methodIntercept = testClassLoader.loadClass("Test").getDeclaredConstructor().newInstance() as ClassToCheck
+    verifyThrowsSecurityException("Reflection access to restricted method: java/beans/Expression#getValue") {
+      methodIntercept.checkExpressionGetValue()
+    }
+  }
+
+  @Test
+  fun `check subclass java beans Statement execute fails to prevent TOCTOU bypass`() {
+    val methodIntercept = testClassLoader.loadClass("Test").getDeclaredConstructor().newInstance() as ClassToCheck
+    verifyThrowsSecurityException("Reflection access to restricted method: java/beans/Statement#execute") {
+      methodIntercept.checkSubclassStatementExecute()
+    }
+  }
+
+  @Test
+  fun `check invokedynamic method reference fails`() {
+    val cw = ClassWriter(ClassWriter.COMPUTE_FRAMES or ClassWriter.COMPUTE_MAXS)
+    cw.visit(Opcodes.V1_8, Opcodes.ACC_PUBLIC, "TestIndy", null, "java/lang/Object", null)
+    val mv = cw.visitMethod(Opcodes.ACC_PUBLIC or Opcodes.ACC_STATIC, "test", "()V", null, null)
+    mv.visitCode()
+    val bsm =
+      Handle(
+        Opcodes.H_INVOKESTATIC,
+        "java/lang/invoke/LambdaMetafactory",
+        "metafactory",
+        "(Ljava/lang/invoke/MethodHandles\$Lookup;Ljava/lang/String;Ljava/lang/invoke/MethodType;Ljava/lang/invoke/MethodType;Ljava/lang/invoke/MethodHandle;Ljava/lang/invoke/MethodType;)Ljava/lang/invoke/CallSite;",
+        false,
+      )
+    val targetHandle =
+      Handle(
+        Opcodes.H_INVOKEVIRTUAL,
+        "java/lang/ProcessBuilder",
+        "start",
+        "()Ljava/lang/Process;",
+        false,
+      )
+    mv.visitInsn(Opcodes.ACONST_NULL)
+    mv.visitInvokeDynamicInsn(
+      "get",
+      "(Ljava/lang/ProcessBuilder;)Ljava/util/function/Supplier;",
+      bsm,
+      Type.getMethodType("()Ljava/lang/Object;"),
+      targetHandle,
+      Type.getMethodType("()Ljava/lang/Process;"),
+    )
+    mv.visitInsn(Opcodes.POP)
+    mv.visitInsn(Opcodes.RETURN)
+    mv.visitMaxs(1, 1)
+    mv.visitEnd()
+    cw.visitEnd()
+    val originalBytes = cw.toByteArray()
+
+    val transformedWriter = ClassWriter(ClassWriter.COMPUTE_FRAMES or ClassWriter.COMPUTE_MAXS)
+    val transform = RenderSandbox.getClassTransform(transformedWriter)
+    ClassReader(originalBytes).accept(transform, 0)
+    val transformedBytes = transformedWriter.toByteArray()
+
+    val loader =
+      object : ClassLoader(RenderSandboxTest::class.java.classLoader) {
+        fun define(name: String, bytes: ByteArray): Class<*> = defineClass(name, bytes, 0, bytes.size)
+      }
+    val loadedClass = loader.define("TestIndy", transformedBytes)
+    verifyThrowsSecurityException("Reflection access to restricted method: java/lang/ProcessBuilder#start") {
+      try {
+        loadedClass.getMethod("test").invoke(null)
+      } catch (e: java.lang.reflect.InvocationTargetException) {
+        throw e.targetException
+      }
+    }
+  }
+
+  @Test
+  fun `check ScriptEngineManager fails`() {
+    val methodIntercept = testClassLoader.loadClass("Test").getDeclaredConstructor().newInstance() as ClassToCheck
+    verifyThrowsSecurityException("checkScriptEngine") {
+      methodIntercept.checkScriptEngineManager()
+    }
+  }
+
+  @Test
+  fun `check ServiceLoader load fails`() {
+    val methodIntercept = testClassLoader.loadClass("Test").getDeclaredConstructor().newInstance() as ClassToCheck
+    verifyThrowsSecurityException("checkServiceLoader") {
+      methodIntercept.checkServiceLoaderLoad()
+    }
+  }
+
+  @Test
+  fun `check URL setURLStreamHandlerFactory fails`() {
+    val methodIntercept = testClassLoader.loadClass("Test").getDeclaredConstructor().newInstance() as ClassToCheck
+    verifyThrowsSecurityException("checkSetFactory") {
+      methodIntercept.checkURLSetFactory()
+    }
+  }
+
+  @Test
+  fun `check MethodHandles findVirtual fails`() {
+    val methodIntercept = testClassLoader.loadClass("Test").getDeclaredConstructor().newInstance() as ClassToCheck
+    verifyThrowsSecurityException("Reflection access to restricted method: java/lang/ProcessBuilder#start") {
+      methodIntercept.checkMethodHandlesFindVirtual()
+    }
+  }
+
+  @Test
+  fun `check MethodHandles findConstructor fails`() {
+    val methodIntercept = testClassLoader.loadClass("Test").getDeclaredConstructor().newInstance() as ClassToCheck
+    verifyThrowsSecurityException("Reflection access to restricted method: java/lang/ClassLoader#<init>") {
+      methodIntercept.checkMethodHandlesFindConstructor()
+    }
+  }
+
+  @Test
+  fun `check MethodHandles findGetter fails on restricted class`() {
+    val methodIntercept = testClassLoader.loadClass("Test").getDeclaredConstructor().newInstance() as ClassToCheck
+    verifyThrowsSecurityException("Reflection access to restricted field: java/io/File#path") {
+      methodIntercept.checkMethodHandlesFindGetter()
+    }
+  }
+
+  @Test
+  fun `check MethodHandles unreflectGetter fails on restricted class`() {
+    val methodIntercept = testClassLoader.loadClass("Test").getDeclaredConstructor().newInstance() as ClassToCheck
+    verifyThrowsSecurityException("Reflection access to restricted field: java/io/File#path") {
+      methodIntercept.checkMethodHandlesUnreflectGetter()
+    }
+  }
+
+  @Test
+  fun `check MethodHandles findVarHandle fails on restricted class`() {
+    val methodIntercept = testClassLoader.loadClass("Test").getDeclaredConstructor().newInstance() as ClassToCheck
+    verifyThrowsSecurityException("Reflection access to restricted field: java/io/File#path") {
+      methodIntercept.checkMethodHandlesFindVarHandle()
+    }
+  }
+
+  @Test
+  fun `check MethodHandles findGetter fails on sandbox internals`() {
+    val methodIntercept = testClassLoader.loadClass("Test").getDeclaredConstructor().newInstance() as ClassToCheck
+    verifyThrowsSecurityException(
+      "Reflection access to restricted field: com/android/tools/rendering/security/RenderSandboxTransformTrampoline#defaultInterceptors"
+    ) {
+      methodIntercept.checkMethodHandlesSandboxInternalField()
+    }
+  }
+
+  @Test
+  fun `check subclass File delete fails`() {
+    val methodIntercept = testClassLoader.loadClass("Test").getDeclaredConstructor().newInstance() as ClassToCheck
+    verifyThrowsSecurityException("checkFileWrite ${removeTestingDirPrefix(disallowedFilePath)}") {
+      methodIntercept.checkSubclassFileDelete()
+    }
+  }
+
+  @Test
+  fun `check subclass File createNewFile fails`() {
+    val methodIntercept = testClassLoader.loadClass("Test").getDeclaredConstructor().newInstance() as ClassToCheck
+    verifyThrowsSecurityException("checkFileWrite ${removeTestingDirPrefix(disallowedFilePath)}") {
+      methodIntercept.checkSubclassFileCreateNewFile()
+    }
+  }
+
+  @Test
+  fun `check benign reflection succeeds`() {
+    val methodIntercept = testClassLoader.loadClass("Test").getDeclaredConstructor().newInstance() as ClassToCheck
+    assertEquals("name_val_ok", methodIntercept.checkBenignReflection())
+  }
+
+  @Test
+  fun `check benign MethodHandles findVirtual succeeds`() {
+    val methodIntercept = testClassLoader.loadClass("Test").getDeclaredConstructor().newInstance() as ClassToCheck
+    assertEquals("name", methodIntercept.checkBenignMethodHandles())
+  }
+
+  @Test
+  fun `check benign field access succeeds`() {
+    val methodIntercept = testClassLoader.loadClass("Test").getDeclaredConstructor().newInstance() as ClassToCheck
+    assertEquals("test_val", methodIntercept.checkBenignFieldAccess())
+  }
+
+  @Test
+  fun `check subclass File super delete fails`() {
+    val methodIntercept = testClassLoader.loadClass("Test").getDeclaredConstructor().newInstance() as ClassToCheck
+    verifyThrowsSecurityException("checkFileWrite ${removeTestingDirPrefix(disallowedFilePath)}") {
+      methodIntercept.checkSubclassFileSuperDelete()
+    }
+  }
+
+  @Test
+  fun `check Constructor setAccessible fails`() {
+    val methodIntercept = testClassLoader.loadClass("Test").getDeclaredConstructor().newInstance() as ClassToCheck
+    verifyThrowsSecurityException("Reflection access to restricted method: java/io/FileOutputStream#<init>") {
+      methodIntercept.checkConstructorSetAccessible()
+    }
+  }
+
+  @Test
+  fun `check FileChannel open write fails`() {
+    val methodIntercept = testClassLoader.loadClass("Test").getDeclaredConstructor().newInstance() as ClassToCheck
+    verifyThrowsSecurityException("checkFileWrite ${removeTestingDirPrefix(disallowedFilePath)}") {
+      methodIntercept.checkFileChannelOpenWrite()
+    }
+  }
+
+  @Test
+  fun `check ldc field MethodHandle fails`() {
+    val cw = ClassWriter(ClassWriter.COMPUTE_FRAMES or ClassWriter.COMPUTE_MAXS)
+    cw.visit(Opcodes.V1_8, Opcodes.ACC_PUBLIC, "TestLdcFieldHandle", null, "java/lang/Object", null)
+    val mv = cw.visitMethod(Opcodes.ACC_PUBLIC or Opcodes.ACC_STATIC, "test", "()V", null, null)
+    mv.visitCode()
+    val targetHandle =
+      Handle(
+        Opcodes.H_GETFIELD,
+        "java/io/File",
+        "path",
+        "Ljava/lang/String;",
+        false,
+      )
+    mv.visitLdcInsn(targetHandle)
+    mv.visitInsn(Opcodes.POP)
+    mv.visitInsn(Opcodes.RETURN)
+    mv.visitMaxs(1, 1)
+    mv.visitEnd()
+    cw.visitEnd()
+    val originalBytes = cw.toByteArray()
+
+    val transformedWriter = ClassWriter(ClassWriter.COMPUTE_FRAMES or ClassWriter.COMPUTE_MAXS)
+    val transform = RenderSandbox.getClassTransform(transformedWriter)
+    ClassReader(originalBytes).accept(transform, 0)
+    val transformedBytes = transformedWriter.toByteArray()
+
+    val loader =
+      object : ClassLoader(RenderSandboxTest::class.java.classLoader) {
+        fun define(name: String, bytes: ByteArray): Class<*> = defineClass(name, bytes, 0, bytes.size)
+      }
+    val loadedClass = loader.define("TestLdcFieldHandle", transformedBytes)
+    verifyThrowsSecurityException("Reflection access to restricted field: java/io/File#path") {
+      try {
+        loadedClass.getMethod("test").invoke(null)
+      } catch (e: java.lang.reflect.InvocationTargetException) {
+        throw e.targetException
+      }
+    }
+  }
+
+  @Test
+  fun `verify couldIntercept detects virtual method calls in subclasses`() {
+    val implBytes =
+      RenderSandboxTest::class
+        .java
+        .classLoader
+        .getResourceAsStream(ClassToCheckImpl::class.java.name.replace('.', '/') + ".class")
+        ?.readBytes()
+    assertNotNull(implBytes)
+    assertTrue(RenderSandboxTransformTrampoline.couldIntercept(implBytes!!))
+  }
+
+  @Test
+  fun `check FileChannel open with DELETE_ON_CLOSE fails`() {
+    val methodIntercept = testClassLoader.loadClass("Test").getDeclaredConstructor().newInstance() as ClassToCheck
+    verifyThrowsSecurityException("checkFileWrite ${removeTestingDirPrefix(disallowedFilePath)}") {
+      methodIntercept.checkFileChannelOpenDeleteOnClose()
+    }
+  }
+
+  @Test
+  fun `check Files newInputStream with DELETE_ON_CLOSE fails`() {
+    val methodIntercept = testClassLoader.loadClass("Test").getDeclaredConstructor().newInstance() as ClassToCheck
+    verifyThrowsSecurityException("checkFileWrite ${removeTestingDirPrefix(disallowedFilePath)}") {
+      methodIntercept.checkFilesNewInputStreamDeleteOnClose()
+    }
+  }
+
+  @Test
+  fun `check MethodHandles findVirtual with dummy classloader fails`() {
+    val methodIntercept = testClassLoader.loadClass("Test").getDeclaredConstructor().newInstance() as ClassToCheck
+    val dummyLoader = URLClassLoader(emptyArray())
+    verifyThrowsSecurityException("Reflection access to restricted method: java/lang/ProcessBuilder#start") {
+      methodIntercept.checkMethodHandlesDummyClassLoader(dummyLoader)
+    }
+  }
+
+  @Test
+  fun `check MethodHandles findGetter with dummy classloader fails`() {
+    val methodIntercept = testClassLoader.loadClass("Test").getDeclaredConstructor().newInstance() as ClassToCheck
+    val dummyLoader = URLClassLoader(emptyArray())
+    verifyThrowsSecurityException("Reflection access to restricted field: java/io/File#path") {
+      methodIntercept.checkMethodHandlesFindGetterDummyClassLoader(dummyLoader)
+    }
+  }
+
+  @Test
+  fun `check XMLDecoder direct instantiation fails`() {
+    val methodIntercept = testClassLoader.loadClass("Test").getDeclaredConstructor().newInstance() as ClassToCheck
+    verifyThrowsSecurityException("checkXmlDecoder") {
+      methodIntercept.checkXmlDecoderDirect()
+    }
+  }
+
+  @Test
+  fun `check XMLDecoder reflection invocation fails`() {
+    val methodIntercept = testClassLoader.loadClass("Test").getDeclaredConstructor().newInstance() as ClassToCheck
+    verifyThrowsSecurityException("Reflection access to restricted method: java/beans/XMLDecoder#readObject") {
+      methodIntercept.checkXmlDecoderReflection()
+    }
+  }
+
+  @Test
+  fun `check XMLDecoder Constructor newInstance fails`() {
+    val methodIntercept = testClassLoader.loadClass("Test").getDeclaredConstructor().newInstance() as ClassToCheck
+    verifyThrowsSecurityException("Reflection access to restricted method: java/beans/XMLDecoder#<init>") {
+      methodIntercept.checkXmlDecoderConstructorNewInstance()
+    }
+  }
+
+  @Test
+  fun `check ProcessImpl start reflection fails`() {
+    val methodIntercept = testClassLoader.loadClass("Test").getDeclaredConstructor().newInstance() as ClassToCheck
+    val processImplClass = RenderSandbox.computeWithoutSandbox {
+      Class.forName("java.lang.ProcessImpl")
+    }
+    verifyThrowsSecurityException("Reflection access to restricted method: java/lang/ProcessImpl#start") {
+      methodIntercept.checkProcessImplStartReflection(processImplClass)
+    }
+  }
+
+  @Test
+  fun `check MethodHandles bind with restricted receiver fails`() {
+    val methodIntercept = testClassLoader.loadClass("Test").getDeclaredConstructor().newInstance() as ClassToCheck
+    verifyThrowsSecurityException("Reflection access to restricted method: java/lang/ProcessBuilder#start") {
+      methodIntercept.checkMethodHandlesBind()
+    }
+  }
+
+  @Test
+  fun `check FileSystemProvider getFileAttributeView on disallowed file fails`() {
+    val methodIntercept = testClassLoader.loadClass("Test").getDeclaredConstructor().newInstance() as ClassToCheck
+    verifyThrowsSecurityException("checkFileRead ${removeTestingDirPrefix(disallowedFilePath)}") {
+      methodIntercept.checkFileSystemProviderGetFileAttributeView()
+    }
+  }
+
+  @Test
+  fun `check MethodHandles privateLookupIn with restricted class fails`() {
+    val methodIntercept = testClassLoader.loadClass("Test").getDeclaredConstructor().newInstance() as ClassToCheck
+    verifyThrowsSecurityException("Reflection access to restricted method: java/lang/ProcessBuilder#<privateLookup>") {
+      methodIntercept.checkMethodHandlesPrivateLookupIn()
+    }
+  }
+
+  @Test
+  fun `check ProcessBuilder startPipeline fails`() {
+    val methodIntercept = testClassLoader.loadClass("Test").getDeclaredConstructor().newInstance() as ClassToCheck
+    verifyThrowsSecurityException("checkProcessExec") {
+      methodIntercept.checkProcessBuilderStartPipeline()
+    }
+  }
+
+  @Test
+  fun `check Files createLink checks write on link and read on existing`() {
+    val methodIntercept = testClassLoader.loadClass("Test").getDeclaredConstructor().newInstance() as ClassToCheck
+    val link = Paths.get(disallowedFilePath)
+    val existing = Paths.get(allowedFilePath)
+
+    verifyThrowsSecurityException("checkFileWrite ${removeTestingDirPrefix(disallowedFilePath)}") {
+      methodIntercept.checkFilesCreateLink(link, existing)
+    }
+
+    val baseSandbox = RenderSandbox.getRenderSandbox()
+    val allowWriteSandbox =
+      object : RenderSandboxDelegate(DenyAllRenderSandbox) {
+        override fun checkFileWrite(absolutePath: String) {}
+      }
+    RenderSandbox.setRenderSandbox(allowWriteSandbox)
+    try {
+      verifyThrowsSecurityException("checkFileRead ${removeTestingDirPrefix(disallowedFilePath)}") {
+        methodIntercept.checkFilesCreateLink(existing, link)
+      }
+    } finally {
+      RenderSandbox.setRenderSandbox(baseSandbox)
+    }
+  }
+
+  @Test
+  fun `check FileSystemProvider createLink checks write on link and read on existing`() {
+    val methodIntercept = testClassLoader.loadClass("Test").getDeclaredConstructor().newInstance() as ClassToCheck
+    val link = Paths.get(disallowedFilePath)
+    val existing = Paths.get(allowedFilePath)
+
+    verifyThrowsSecurityException("checkFileWrite ${removeTestingDirPrefix(disallowedFilePath)}") {
+      methodIntercept.checkFileSystemProviderCreateLink(link, existing)
+    }
+
+    val baseSandbox = RenderSandbox.getRenderSandbox()
+    val allowWriteSandbox =
+      object : RenderSandboxDelegate(DenyAllRenderSandbox) {
+        override fun checkFileWrite(absolutePath: String) {}
+      }
+    RenderSandbox.setRenderSandbox(allowWriteSandbox)
+    try {
+      verifyThrowsSecurityException("checkFileRead ${removeTestingDirPrefix(disallowedFilePath)}") {
+        methodIntercept.checkFileSystemProviderCreateLink(existing, link)
+      }
+    } finally {
+      RenderSandbox.setRenderSandbox(baseSandbox)
+    }
+  }
+
+  @Test
+  fun `verify couldIntercept detects restricted reflection prefixes`() {
+    val cw = ClassWriter(0)
+    cw.visit(Opcodes.V11, Opcodes.ACC_PUBLIC, "TestUnsafeRef", null, "java/lang/Object", null)
+    val mv = cw.visitMethod(Opcodes.ACC_PUBLIC or Opcodes.ACC_STATIC, "test", "()V", null, null)
+    mv.visitCode()
+    mv.visitInsn(Opcodes.ACONST_NULL)
+    mv.visitTypeInsn(Opcodes.CHECKCAST, "sun/misc/Unsafe")
+    mv.visitInsn(Opcodes.POP)
+    mv.visitInsn(Opcodes.RETURN)
+    mv.visitMaxs(1, 0)
+    mv.visitEnd()
+    cw.visitEnd()
+    val classBytes = cw.toByteArray()
+
+    assertTrue(RenderSandboxTransformTrampoline.couldIntercept(classBytes))
+  }
+
+  @Test
+  fun `check MethodHandle LDC targeting Unsafe fails`() {
+    val cw = ClassWriter(ClassWriter.COMPUTE_FRAMES or ClassWriter.COMPUTE_MAXS)
+    cw.visit(Opcodes.V11, Opcodes.ACC_PUBLIC, "TestUnsafeLdc", null, "java/lang/Object", null)
+    val mv = cw.visitMethod(Opcodes.ACC_PUBLIC or Opcodes.ACC_STATIC, "test", "()V", null, null)
+    mv.visitCode()
+    val handle = Handle(Opcodes.H_INVOKEVIRTUAL, "sun/misc/Unsafe", "allocateMemory", "(J)J", false)
+    mv.visitLdcInsn(handle)
+    mv.visitInsn(Opcodes.POP)
+    mv.visitInsn(Opcodes.RETURN)
+    mv.visitMaxs(1, 0)
+    mv.visitEnd()
+    cw.visitEnd()
+    val originalBytes = cw.toByteArray()
+
+    val transformedWriter = ClassWriter(ClassWriter.COMPUTE_FRAMES or ClassWriter.COMPUTE_MAXS)
+    val transform = RenderSandbox.getClassTransform(transformedWriter)
+    ClassReader(originalBytes).accept(transform, 0)
+    val transformedBytes = transformedWriter.toByteArray()
+
+    val loader =
+      object : ClassLoader(RenderSandboxTest::class.java.classLoader) {
+        fun define(name: String, bytes: ByteArray): Class<*> = defineClass(name, bytes, 0, bytes.size)
+      }
+    val loadedClass = loader.define("TestUnsafeLdc", transformedBytes)
+    verifyThrowsSecurityException("Reflection access to restricted method: sun/misc/Unsafe#allocateMemory") {
+      try {
+        loadedClass.getMethod("test").invoke(null)
+      } catch (e: InvocationTargetException) {
+        throw e.cause ?: e
+      }
+    }
+  }
+
+  @Test
+  fun `check ClassTransform with couldIntercept transforms and blocks Unsafe MethodHandle LDC`() {
+    val cw = ClassWriter(ClassWriter.COMPUTE_FRAMES or ClassWriter.COMPUTE_MAXS)
+    cw.visit(Opcodes.V11, Opcodes.ACC_PUBLIC, "TestUnsafeTransform", null, "java/lang/Object", null)
+    val mv = cw.visitMethod(Opcodes.ACC_PUBLIC or Opcodes.ACC_STATIC, "test", "()V", null, null)
+    mv.visitCode()
+    val handle = Handle(Opcodes.H_INVOKEVIRTUAL, "sun/misc/Unsafe", "allocateMemory", "(J)J", false)
+    mv.visitLdcInsn(handle)
+    mv.visitInsn(Opcodes.POP)
+    mv.visitInsn(Opcodes.RETURN)
+    mv.visitMaxs(1, 0)
+    mv.visitEnd()
+    cw.visitEnd()
+    val originalBytes = cw.toByteArray()
+
+    val classTransform = RenderSandbox.getClassTransform()
+    assertTrue(classTransform.shouldRewrite(originalBytes))
+
+    val transformedWriter = ClassWriter(ClassWriter.COMPUTE_FRAMES or ClassWriter.COMPUTE_MAXS)
+    val transform = classTransform.invoke(transformedWriter, originalBytes)
+    ClassReader(originalBytes).accept(transform, 0)
+    val transformedBytes = transformedWriter.toByteArray()
+
+    val loader =
+      object : ClassLoader(RenderSandboxTest::class.java.classLoader) {
+        fun define(name: String, bytes: ByteArray): Class<*> = defineClass(name, bytes, 0, bytes.size)
+      }
+    val loadedClass = loader.define("TestUnsafeTransform", transformedBytes)
+    verifyThrowsSecurityException("Reflection access to restricted method: sun/misc/Unsafe#allocateMemory") {
+      try {
+        loadedClass.getMethod("test").invoke(null)
+      } catch (e: InvocationTargetException) {
+        throw e.cause ?: e
+      }
+    }
   }
 }
