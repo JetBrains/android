@@ -15,6 +15,7 @@
  */
 package com.android.tools.idea.templates.live
 
+import com.android.sdklib.AndroidApiLevel
 import com.android.sdklib.AndroidVersion
 import com.android.tools.idea.templates.SDK_VERSION_FOR_TEMPLATE_TESTS
 import com.android.tools.idea.testing.caret
@@ -24,8 +25,14 @@ import com.intellij.codeInsight.template.impl.LiveTemplateLookupElement
 import com.intellij.codeInsight.template.impl.TemplateManagerImpl
 import org.jetbrains.android.AndroidTestCase
 
-/** Base setup for live template tests. */
-abstract class LiveTemplateTestCase : AndroidTestCase(AndroidVersion(SDK_VERSION_FOR_TEMPLATE_TESTS)) {
+/**
+ * Base setup for live template tests.
+ *
+ * Pinned to API 35, not [SDK_VERSION_FOR_TEMPLATE_TESTS]: the test SDK the IntelliJ monorepo downloads
+ * (`android-sdk:<os>.35.0.0.1`, see `AndroidSdkDownloader`) has no `platforms/android-36`, so the facet's
+ * SDK cannot be created at 36. Live templates do not depend on the API level.
+ */
+abstract class LiveTemplateTestCase : AndroidTestCase(AndroidVersion(LIVE_TEMPLATE_TESTS_API_LEVEL)) {
 
   /** Insertion location of a live template */
   protected enum class Location {
@@ -221,3 +228,5 @@ abstract class LiveTemplateTestCase : AndroidTestCase(AndroidVersion(SDK_VERSION
     }.trimMargin()
   }
 }
+
+private val LIVE_TEMPLATE_TESTS_API_LEVEL = AndroidApiLevel(35)
