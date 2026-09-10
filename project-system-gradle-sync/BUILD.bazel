@@ -6,7 +6,7 @@ load("//build:compiler-options.bzl", "create_kotlinc_options")
 ### auto-generated section `build intellij.android.projectSystem.gradle.sync` start
 create_kotlinc_options(
     name = "custom_projectSystem-gradle-sync",
-    jvm_target = "8",
+    jvm_target = "11",
     x_sam_conversions = "class",
 )
 
