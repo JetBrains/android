@@ -89,7 +89,7 @@ private constructor(val startMs: Int, val endMs: Int, val grouped: Boolean, val 
       // Check all max and min values are correct
       val maxValues: List<Double> = List(dimension) { index -> units.values.maxOfOrNull { it.componentAsDouble(index) } }.filterNotNull()
       val minValues: List<Double> = List(dimension) { index -> units.values.minOfOrNull { it.componentAsDouble(index) } }.filterNotNull()
-      if (maxValues.size != dimension && minValues.size != dimension) return null
+      if (maxValues.size != dimension || minValues.size != dimension) return null
       // Check if values could be grouped.
       // Values could be grouped if the maximum difference between normalized to [0, 1] curves is
       // less than CURVES_SIMILARITY threshold.
