@@ -60,8 +60,7 @@ fun InfoMarkdown(
   selectable: Boolean = false,
   enabled: Boolean = true,
   textStyle: TextStyle = JewelTheme.typography.medium,
-  // TODO replace with the new JewelTheme.typography API from JEWEL-1317 when we get Jewel 0.40+
-  editorTextStyle: TextStyle = JewelTheme.editorTextStyle.copyWithSize(textStyle.fontSize),
+  editorTextStyle: TextStyle = JewelTheme.typography.rememberEditorTextStyle(fontSize = textStyle.fontSize),
   textColor: Color = JewelTheme.globalColors.text.info,
   processingDispatcher: CoroutineDispatcher = Dispatchers.Default,
   onUrlClick: (String) -> Unit = {},
