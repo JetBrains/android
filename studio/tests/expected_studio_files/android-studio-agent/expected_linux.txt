@@ -3589,9 +3589,9 @@ android-studio/plugins/lume-aiplugin/lib/aiplugin-lightbuild.jar
 android-studio/plugins/lume/lib/kaml-jvm-0.61.0.jar
 android-studio/plugins/lume/lib/libjson-schema-validator-shaded.jar
 android-studio/plugins/lume/lib/liblightbuild-android-plugin.jar
+android-studio/plugins/lume/lib/liblightbuild-jvm-plugin.jar
 android-studio/plugins/lume/lib/liblightbuild-ksp-plugin.jar
 android-studio/plugins/lume/lib/liblume-ide-api-impl.jar
-android-studio/plugins/lume/lib/liblume-kotlin-plugin.jar
 android-studio/plugins/lume/lib/lume-ide-api.jar
 android-studio/plugins/lume/lib/project-system-lightbuild.jar
 android-studio/plugins/lume/lib/snakeyaml-engine-kmp-jvm-3.0.1.jar
