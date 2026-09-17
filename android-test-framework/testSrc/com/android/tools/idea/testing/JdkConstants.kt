@@ -26,7 +26,6 @@ import org.jetbrains.jps.model.java.JdkVersionDetector
 object JdkConstants {
   val JDK_17 by lazy { JavaSdk.getInstance().suggestSdkName(null, JDK_17_PATH) }
   val JDK_11 by lazy { JavaSdk.getInstance().suggestSdkName(null, JDK_11_PATH) }
-  val JDK_1_8 by lazy { JavaSdk.getInstance().suggestSdkName(null, JDK_1_8_PATH) }
   val JDK_EMBEDDED by lazy { JavaSdk.getInstance().suggestSdkName(null, JDK_EMBEDDED_PATH) }
 
   const val JDK_INVALID_PATH = "jdk-invalid-path"
@@ -60,13 +59,6 @@ object JdkConstants {
       EmbeddedDistributionPaths.getJdkRootPathFromSourcesRoot("prebuilts/studio/jdk/jdk11").toString()
     } else {
       TestUtils.getJava11Jdk().toString()
-    }
-  }
-  val JDK_1_8_PATH by lazy {
-    if (IdeInfo.getInstance().isAndroidStudio) {
-      IdeSdks.getInstance().embeddedJdkPath.absolutePathString()
-    } else {
-      TestUtils.getJava8Jdk().toString()
     }
   }
   val JDK_EMBEDDED_PATH by lazy {
