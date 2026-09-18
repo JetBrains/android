@@ -144,11 +144,7 @@ class ComposeAnalysisTest {
     ensureComposeCalls(output, START_RESTART_GROUP)
     val groupTable = computeGroupTableForTest(output)
 
-    // Since Kotlin 2.4 an erased bridge method carries the annotations too (KT-82655). A composable lambda
-    // therefore has two methods with `@FunctionKeyMeta` and counts as two groups. Count +1 per composable
-    // function and +2 per composable lambda. A lambda of 21 or more parameters counts +1, because it
-    // implements `FunctionN`, whose bridge carries no annotations.
-    groupTable.assertGroupTable(groupCount = 10, restartLambdaCount = 2, lambdaGroupCount = 4, innerClassCount = 2)
+    groupTable.assertGroupTable(groupCount = 6, restartLambdaCount = 2, lambdaGroupCount = 4, innerClassCount = 2)
 
     val test = groupTable.assertGroup(956630616)
     groupTable.assertRestartLambda(test)
@@ -191,8 +187,7 @@ class ComposeAnalysisTest {
       )
     ensureComposeCalls(output, START_RESTART_GROUP)
     val groupTable = computeGroupTableForTest(output)
-    // Both invoke methods of each composable lambda carry the group key. See `composable with content`.
-    groupTable.assertGroupTable(groupCount = 8, restartLambdaCount = 2, lambdaGroupCount = 3, innerClassCount = 5)
+    groupTable.assertGroupTable(groupCount = 5, restartLambdaCount = 2, lambdaGroupCount = 3, innerClassCount = 5)
 
     val test = groupTable.assertGroup(956630616)
     groupTable.assertRestartLambda(test)
@@ -299,9 +294,8 @@ class ComposeAnalysisTest {
 
   /** Asserts that the table contains a @Composable method with the provided key and returns that method. */
   private fun GroupTable.assertGroup(key: Int): IrMethod {
-    // Since Kotlin 2.4 one key can belong to two methods: the composable invoke and its erased bridge.
-    // Pick the unerased one by its `Composer` parameter.
-    return groups.filterValues { it.key == key }.keys.single { it.desc.contains("Landroidx/compose/runtime/Composer;") }
+    val (method, _) = groups.filterValues { it.key == key }.entries.single()
+    return method
   }
 
   /** Asserts that the table contains a restart lambda associated with the provided @Composable method and returns that lambda class. */
@@ -314,7 +308,7 @@ class ComposeAnalysisTest {
    * invoke() method.
    */
   private fun GroupTable.assertLambdaParent(key: Int, parentMethod: IrMethod): IrMethod {
-    val method = assertGroup(key)
+    val (method, _) = groups.filterValues { it.key == key }.entries.single()
     assertEquals(parentMethod, lambdaParents[method.clazz]!!)
     return method
   }
