@@ -30,5 +30,6 @@
     <orderEntry type="library" scope="PROVIDED" name="javax-inject" level="project" />
     <orderEntry type="module" module-name="intellij.android.gradle-tooling.api" />
     <orderEntry type="module" module-name="intellij.platform.util" />
+    <orderEntry type="module" module-name="intellij.libraries.kotlinx.html" />
   </component>
 </module>
