@@ -89,9 +89,9 @@ abstract class DeprecationBanner(
   /** Calculates the height of text label, links panel and their respective insets. Adds an extra buffer to the height for spacing. */
   fun getCorrectedPreferredHeight() =
     if (moveActions) {
-      myLabel.getPreferredFullHeight() + myLinksPanel.getPreferredFullHeight() + 20.scaled
+      myTextLabel.getPreferredFullHeight() + myLinksPanel.getPreferredFullHeight() + 20.scaled
     } else {
-      myLabel.getPreferredFullHeight() + 20.scaled
+      myTextLabel.getPreferredFullHeight() + 20.scaled
     }
 
   private fun JComponent.getPreferredFullHeight(): Int = height + insets.top + insets.bottom
@@ -104,10 +104,10 @@ abstract class DeprecationBanner(
   private fun moveActionLabels() {
     val parent = myLinksPanel.parent
     if (parent.layout is BorderLayout) {
-      myLabel.verticalTextPosition = SwingConstants.TOP
+      myTextLabel.verticalTextPosition = SwingConstants.TOP
       parent.add(myLinksPanel, BorderLayout.SOUTH)
-      // Align firstActionLabel vertically with myLabel.
-      myLinksPanel.border = JBUI.Borders.empty(2, myLabel.icon.iconWidth + myLabel.iconTextGap - 2, 0, 0)
+      // Align firstActionLabel vertically with myTextLabel.
+      myLinksPanel.border = JBUI.Borders.empty(2, myTextLabel.icon.iconWidth + myTextLabel.iconTextGap - 2, 0, 0)
     }
   }
 
