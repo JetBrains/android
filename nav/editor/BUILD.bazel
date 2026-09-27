@@ -115,7 +115,6 @@ jvm_library(
         "@lib//:truth",
         "//android/android-common:common",
         "//android/designer",
-        "//android/designer:designer-testFramework_test_lib",
         "//android/android:core",
         "//android/artwork",
         "//android/adt-ui",
@@ -130,6 +129,7 @@ jvm_library(
         "//android/rendering",
         "//android/designer:designer-tests_test_lib",
         "@lib//:kotlin-stdlib",
+        "//android/designer:designer-testFramework_test_lib",
         "//android/intellij.android.testutils:testutils_test_lib",
         "//java/openapi:java",
         "//java/java-frontback-psi-api:frontback-psi",
@@ -149,11 +149,11 @@ jvm_library(
         "//platform/lang-api:lang",
         "//platform/lang-core",
         "//platform/projectModel-api:projectModel",
+        "//platform/scratch/plugin",
         "//platform/testFramework",
         "//platform/util:util-ui",
         "//xml/dom-impl",
         "//xml/xml-psi-api:psi",
-        "//platform/scratch/plugin",
     ],
 )
 ### auto-generated section `build intellij.android.nav.editor.tests` end
