@@ -2734,11 +2734,6 @@ public final class StudioFlags {
                     "Enable Import Project migration",
                     "Enables the Import Project migration feature in the UI.");
 
-  public static final Flag<Boolean> IMPORT_PROJECT_KMP_SUPPORT_ENABLED =
-    new BooleanFlag(STUDIOBOT, "import.project.kmp.enabled",
-                    "Enable KMP support in Import Project migration",
-                    "Enables KMP target support in the Import Project migration wizard and agent.");
-
   public static final Flag<Boolean> STUDIOBOT_IMAGE_REF_ENABLED =
     new BooleanFlag(STUDIOBOT, "image.ref.enabled",
                     "Enable image_ref in function responses",
