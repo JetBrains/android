@@ -151,7 +151,7 @@
     <!--suppress SplitModeXmlApiUsage -->
     <codeInsight.lineMarkerProvider
         language="kotlin"
-        implementationClass="com.android.tools.idea.compose.meshgradient.MeshGradientLineMarkerProvider"/>
+        implementationClass="com.android.tools.idea.compose.meshgradient.GradientLineMarkerProvider"/>
     <codeInsight.lineMarkerProvider
         language="kotlin"
         implementationClass="com.android.tools.idea.compose.annotator.PreviewPickerLineMarkerProvider"/>
@@ -174,8 +174,8 @@
   </extensions>
 
   <actions>
-    <action id="Android.Compose.MeshGradientEditorAction"
-            class="com.android.tools.idea.compose.meshgradient.MeshGradientEditorAction"
+    <action id="Android.Compose.GradientEditorAction"
+            class="com.android.tools.idea.compose.meshgradient.GradientEditorAction"
             text="Mesh Gradient Editor..."
             description="Launch the mesh gradient editor playground">
       <add-to-group group-id="ToolsMenu" anchor="last"/>
