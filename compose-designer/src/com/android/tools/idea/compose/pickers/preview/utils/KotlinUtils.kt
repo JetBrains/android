@@ -22,7 +22,6 @@ import org.jetbrains.kotlin.psi.KtCallElement
 import org.jetbrains.kotlin.psi.KtPsiFactory
 import org.jetbrains.kotlin.psi.KtValueArgument
 
-
 internal fun KtCallElement.addNewValueArgument(newValueArgument: KtValueArgument, psiFactory: KtPsiFactory): KtValueArgument {
   if (valueArguments.isEmpty()) add(psiFactory.createCallArguments("()"))
   return valueArgumentList!!.appendValueArgument(newValueArgument)

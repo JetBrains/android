@@ -61,8 +61,9 @@ object ComposeUnit {
 
     abstract fun create(property: Any): ComposeUnit<A>
 
-    open fun createProperties(prefix: String): List<AnimatedPropertyItem> =
-      components.mapIndexed { index, component -> AnimatedPropertyItem(componentNames[index], "$component", { EDITOR_NO_ERROR }, "Any") }
+    open fun createProperties(prefix: String): List<AnimatedPropertyItem> = components.mapIndexed { index, component ->
+      AnimatedPropertyItem(componentNames[index], "$component", { EDITOR_NO_ERROR }, "Any")
+    }
   }
 
   /** Parses and creates a [AnimationUnit.Unit] */
