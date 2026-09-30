@@ -35,9 +35,12 @@ import static com.android.tools.idea.avdmanager.EmulatorAccelerationCheck.MINIMU
 
 import com.android.SdkConstants;
 import com.android.tools.idea.flags.StudioFlags;
+import com.intellij.openapi.application.ApplicationNamesInfo;
 import com.intellij.openapi.diagnostic.Logger;
 import com.intellij.util.system.OS;
 import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.PropertyKey;
+import org.jetbrains.android.util.AndroidBundle;
 
 /**
  * Error codes returned by "emulator -accel-check".
@@ -68,16 +71,16 @@ public enum AccelerationErrorCode {
   DEV_OBSOLETE_WIN(14, "Virtual machine acceleration driver out-of-date.", REINSTALL_AEHD, "Reinstall Android Emulator hypervisor driver."),
   HYPER_V_ENABLED(15, "Android Emulator is incompatible with Hyper-V.", TURNOFF_HYPER_V, SOLUTION_TURN_OFF_HYPER_V),
   WHPX_RECOMMENDED(16, "Update to Windows Hypervisor Platform by Jan 1, 2027 to continue using the emulator", UPDATE_WHPX, "Enable Windows Hypervisor Platform."),
-  EMULATOR_ERROR(138, "Accelerator Detection Problem.", NONE, "Please file a bug against Android Studio."),
-  UNKNOWN_ERROR(-1, "Unknown Error", NONE, "Please file a bug against Android Studio."),
+  EMULATOR_ERROR(138, "Accelerator Detection Problem.", NONE, productMessage("avd.acceleration.error.report.bug")),
+  UNKNOWN_ERROR(-1, "Unknown Error", NONE, productMessage("avd.acceleration.error.report.bug")),
   NO_EMULATOR_INSTALLED(-2, "No emulator installed", DOWNLOAD_EMULATOR, "Please download the emulator."),
-  EMULATOR_UPDATE_REQUIRED(-3, "The currently installed emulator is no longer supported by this version of Android Studio.", UPDATE_EMULATOR, "Please update the emulator to version " + MINIMUM_EMULATOR_VERSION + " or later."),
+  EMULATOR_UPDATE_REQUIRED(-3, productMessage("avd.acceleration.error.emulator.unsupported"), UPDATE_EMULATOR, "Please update the emulator to version " + MINIMUM_EMULATOR_VERSION + " or later."),
   NOT_ENOUGH_MEMORY(-4, "Not enough memory to run the AVD", NONE, "Get more available memory for the AVD"),
-  HAXM_REQUIRES_WINDOWS(-5, "HAXM is deprecated.", NONE, "Please file a bug against Android Studio."),
+  HAXM_REQUIRES_WINDOWS(-5, "HAXM is deprecated.", NONE, productMessage("avd.acceleration.error.report.bug")),
   PLATFORM_TOOLS_UPDATE_ADVISED(-6, "Platform tools update is available", UPDATE_PLATFORM_TOOLS, "Please download platform tools"),
   SYSTEM_IMAGE_UPDATE_ADVISED(-7, "System image update is available", UPDATE_SYSTEM_IMAGES, "Please update system images"),
   HAXM_REQUIRES_INTEL_CPU(-8, "HAXM is deprecated and should be uninstalled.", NONE, "Please use the latest emulator and follow https://developer.android.com/studio/run/emulator-acceleration#vm-windows to configure WHPX or AEHD instead"),
-  AEHD_REQUIRES_WINDOWS(-9, "Android Emulator hypervisor driver can only be installed on Windows.", NONE, "Please file a bug against Android Studio."),
+  AEHD_REQUIRES_WINDOWS(-9, "Android Emulator hypervisor driver can only be installed on Windows.", NONE, productMessage("avd.acceleration.error.report.bug")),
   MACOS_VERSION_TOO_OLD(-10, "The Android Emulator requires macOS 12.7 or newer.", NONE, "Please upgrade to a newer version of macOS."),
   QEMU_NEXT_REQUIRED(-11, QEMU_NEXT_PACKAGE_NAME + " is not installed.", DOWNLOAD_QEMU_NEXT, "Please download " + QEMU_NEXT_PACKAGE_NAME + ".");
 
@@ -115,6 +118,10 @@ public enum AccelerationErrorCode {
 
   public boolean isInfo() {
     return this == WHPX_RECOMMENDED;
+  }
+
+  private static String productMessage(@PropertyKey(resourceBundle = "messages.AndroidBundle") String key) {
+    return AndroidBundle.message(key, ApplicationNamesInfo.getInstance().getFullProductName());
   }
 
   public static AccelerationErrorCode fromExitCode(int code) {
