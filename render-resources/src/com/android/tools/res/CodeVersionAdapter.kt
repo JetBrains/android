@@ -15,6 +15,7 @@
  */
 package com.android.tools.res
 
+import com.intellij.ide.plugins.PluginManager.getPluginByClass
 import com.intellij.ide.plugins.PluginManagerCore.getPlugin
 import com.intellij.openapi.extensions.PluginId
 
@@ -31,7 +32,7 @@ object CodeVersionAdapter {
    */
   @JvmStatic
   fun getCodeVersion(): String? {
-    val descriptor = getPlugin(PluginId.getId(ANDROID_PLUGIN_ID))
-    return descriptor!!.version
+    val descriptor = getPluginByClass(CodeVersionAdapter::class.java) ?: getPlugin(PluginId.getId(ANDROID_PLUGIN_ID))
+    return descriptor?.version
   }
 }
