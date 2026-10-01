@@ -42,12 +42,12 @@ private const val SYNC_LINK = "#sync"
 private const val NEW_MODULE_LINK = "#newmodule"
 
 @Language("HTML")
-private val NO_FACET_TEXT =
+private fun noFacetText(hasNewModuleAction: Boolean) =
   """
   |<p>
   |    No Android module has been found.<br/>
   |    <a href="$NEW_MODULE_LINK">Sync project</a>,<br/>
-  |    <a href="$SYNC_LINK">Add Android module</a>
+  |    ${if (hasNewModuleAction) "<a href=\"$SYNC_LINK\">Add Android module</a>" else ""}
   |</p>
   |"""
     .trimMargin()
@@ -76,7 +76,7 @@ class NoFacetView(val project: Project) : JPanel(VerticalFlowLayout(VerticalFlow
       border = JBUI.Borders.empty(32)
       font = StartupUiUtil.labelFont
       cursor = Cursor.getDefaultCursor()
-      text = "<html><center>$NO_FACET_TEXT<center></html>"
+      text = "<html><center>${noFacetText(androidNewModuleAction != null)}<center></html>"
       isEditable = false
       isFocusable = true
       isOpaque = false
@@ -96,10 +96,11 @@ class NoFacetView(val project: Project) : JPanel(VerticalFlowLayout(VerticalFlow
   }
 
   private fun newModule(e: HyperlinkEvent, project: Project) {
+    val action = androidNewModuleAction ?: return
     val anActionEvent = AnActionEvent.createEvent(SimpleDataContext.getProjectContext(project), null, "", ActionUiKind.NONE, e.inputEvent)
-    androidNewModuleAction.update(anActionEvent)
+    action.update(anActionEvent)
     if (anActionEvent.presentation.isEnabled) {
-      androidNewModuleAction.actionPerformed(anActionEvent)
+      action.actionPerformed(anActionEvent)
     }
   }
 
