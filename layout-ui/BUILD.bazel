@@ -102,6 +102,7 @@ jvm_library(
         "//platform/util",
         "//platform/util/base",
         "//platform/util-rt",
+        "//platform/util/text-matching",
         "//platform/util:util-ui",
         "//android/adt-testutils:adt-testutils_test_lib",
         "//platform/core-impl",
