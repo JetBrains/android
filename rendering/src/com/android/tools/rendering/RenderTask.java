@@ -276,7 +276,7 @@ public class RenderTask {
       catch (ClassNotFoundException ignored) {
       }
     });
-    ClassLoaderPreloaderKt.preload(moduleClassLoader, moduleClassLoader::isDisposed, classesToPreload);
+    ClassLoaderPreloaderKt.preload(moduleClassLoader, () -> !moduleClassLoader.isDisposed(), classesToPreload);
     try {
       myLayoutlibCallback =
         new LayoutlibCallbackExDelegate(renderContextModule.getParentDisposable(),
