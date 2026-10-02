@@ -62,15 +62,15 @@ jvm_library(
     visibility = ["//visibility:public"],
     deps = [
         # do not sort,
+        "//libraries/gson",
+        "//libraries/guava",
+        "//libraries/jetbrains/annotations",
+        "//libraries/mockito",
+        "//android/swingp",
         "@lib//:studio-platform",
         "@lib//:studio-test-platform",
         "//libraries/junit4",
         "@lib//:truth",
-        "//libraries/mockito",
-        "//libraries/guava",
-        "//libraries/gson",
-        "//libraries/jetbrains/annotations",
-        "//android/swingp",
     ],
 )
 ### auto-generated section `build intellij.android.adt.swingp.tests` end

@@ -76,12 +76,12 @@ jvm_library(
     visibility = ["//visibility:public"],
     runtime_deps = [
         # do not sort,
-        "//xml/plugin",
-        "//plugins/properties/plugin",
-        "//platform/structure-view-impl/plugin",
+        "//community-resources:customization",
         "//aether-dependency-resolver/plugin",
         "//platform/main/intellij.platform.monolith.main:monolith-main",
-        "//community-resources:customization",
+        "//platform/structure-view-impl/plugin",
+        "//plugins/properties/plugin",
+        "//xml/plugin",
     ],
     deps = [
         # do not sort,
@@ -89,6 +89,10 @@ jvm_library(
         "@lib//:studio-test-platform",
         "//libraries/guava",
         "//libraries/junit4",
+        "//platform/code-style-api:codeStyle",
+        "//platform/core-ui",
+        "//platform/testFramework",
+        "//android/smali",
         "//libraries/mockito",
         "@lib//:truth",
         "//platform/analysis-api:analysis",
@@ -98,10 +102,6 @@ jvm_library(
         "//platform/editor-ui-api:editor-ui",
         "//platform/util",
         "//android/adt-testutils:adt-testutils_test_lib",
-        "//platform/core-ui",
-        "//platform/testFramework",
-        "//platform/code-style-api:codeStyle",
-        "//android/smali",
     ],
 )
 ### auto-generated section `build intellij.android.smali.tests` end

@@ -19,27 +19,12 @@
     <orderEntry type="module" module-name="intellij.platform.core.ui" scope="TEST" />
     <orderEntry type="module" module-name="intellij.platform.testFramework" scope="TEST" />
     <orderEntry type="module" scope="TEST" module-name="intellij.java.syntax" />
-    <orderEntry type="module" module-name="app-inspection.api" scope="TEST" />
     <orderEntry type="module" module-name="app-inspection.inspector.api" scope="TEST" />
     <orderEntry type="library" scope="TEST" name="studio-proto" level="project" />
     <orderEntry type="library" scope="TEST" name="network_inspector_java_proto" level="project" />
     <orderEntry type="module" module-name="intellij.android.adt.ui.model" scope="TEST" />
-    <orderEntry type="module" module-name="intellij.android.adt.ui" scope="TEST" />
-    <orderEntry type="module" module-name="intellij.android.inspectors-common.api" scope="TEST" />
     <orderEntry type="module" module-name="intellij.android.common" scope="TEST" />
     <orderEntry type="module" module-name="codenavigation" scope="TEST" />
-    <orderEntry type="module" module-name="android.sdktools.android-annotations" scope="TEST" />
-    <orderEntry type="module-library" scope="TEST">
-      <library name="brotli-dec-0.1.2">
-        <CLASSES>
-          <root url="jar://$MODULE_DIR$/../../../../../../../prebuilts/tools/common/m2/repository/org/brotli/dec/0.1.2/dec-0.1.2.jar!/" />
-        </CLASSES>
-        <JAVADOC />
-        <SOURCES>
-          <root url="jar://$MODULE_DIR$/../../../../../../../prebuilts/tools/common/m2/repository/org/brotli/dec/0.1.2/dec-0.1.2-sources.jar!/" />
-        </SOURCES>
-      </library>
-    </orderEntry>
     <orderEntry type="library" scope="TEST" name="JUnit4" level="project" />
     <orderEntry type="library" scope="TEST" name="kotlin-test" level="project" />
     <orderEntry type="library" scope="TEST" name="truth" level="project" />

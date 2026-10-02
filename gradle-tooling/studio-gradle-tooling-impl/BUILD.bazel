@@ -62,13 +62,12 @@ jvm_library(
     visibility = ["//visibility:public"],
     deps = [
         # do not sort,
+        "@lib//:kotlin-stdlib",
         "@lib//:studio-platform",
         "@lib//:studio-test-platform",
-        "@lib//:kotlin-stdlib",
         "//libraries/junit4",
-        "@lib//:javax-inject",
-        "@lib//:equalsverifier",
         "//android/gradle-tooling/studio-gradle-tooling-impl:android-gradle-tooling-impl",
+        "@lib//:equalsverifier",
     ],
 )
 ### auto-generated section `build intellij.android.gradle-tooling.impl.tests` end

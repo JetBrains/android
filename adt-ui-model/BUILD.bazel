@@ -52,15 +52,15 @@ jvm_library(
     visibility = ["//visibility:public"],
     deps = [
         # do not sort,
-        "@lib//:studio-platform",
-        "@lib//:studio-test-platform",
-        "//libraries/guava",
-        "//libraries/fastutil",
-        "@lib//:kotlin-stdlib",
-        "//libraries/junit4",
-        "@lib//:truth",
         "//platform/util",
         "//android/adt-ui-model",
+        "@lib//:kotlin-stdlib",
+        "@lib//:studio-platform",
+        "@lib//:studio-test-platform",
+        "//libraries/fastutil",
+        "//libraries/guava",
+        "//libraries/junit4",
+        "@lib//:truth",
     ],
 )
 ### auto-generated section `build intellij.android.adt.ui.model.tests` end

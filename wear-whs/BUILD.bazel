@@ -78,7 +78,6 @@ jvm_library(
         "//android/intellij.android.testutils:testutils_test_lib",
         "//android/adt-ui",
         "//android/android-common:common",
-        "//android/android:core",
         "//android/streaming",
         "@lib//:kotlin-stdlib",
         "@lib//:studio-platform",

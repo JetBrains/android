@@ -119,7 +119,6 @@ jvm_library(
         "//android/adt-ui-model:adt-ui-model-tests_test_lib",
         "//android/android-common:common",
         "//android/android:core",
-        "//android/deploy",
         "//android/execution/common",
         "//android/logcat",
         "//android/logcat:logcat-tests_test_lib",

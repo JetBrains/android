@@ -24,8 +24,6 @@
     <orderEntry type="library" scope="TEST" name="transport-proto" level="project" />
     <orderEntry type="library" scope="TEST" name="studio-proto" level="project" />
     <orderEntry type="library" scope="TEST" name="studio-grpc" level="project" />
-    <orderEntry type="module" module-name="android.sdktools.android-annotations" scope="TEST" />
-    <orderEntry type="module" module-name="android.sdktools.ddmlib-studio" scope="TEST" />
     <orderEntry type="module" module-name="app-inspection.inspector.api" scope="TEST" />
     <orderEntry type="library" scope="TEST" name="JUnit4" level="project" />
     <orderEntry type="module" module-name="intellij.android.adt.testutils" scope="TEST" />

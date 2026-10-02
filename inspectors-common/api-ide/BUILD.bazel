@@ -82,8 +82,8 @@ jvm_library(
         "@lib//:truth",
         "//android/codenavigation",
         "//android/adt-testutils:adt-testutils_test_lib",
-        "//android/adt-ui/src/test:android-adt-ui-tests_test_lib",
         "//android/gradle-declarative-lang-ide",
+        "//android/adt-ui/src/test:android-adt-ui-tests_test_lib",
         "//platform/scratch/plugin",
     ],
 )

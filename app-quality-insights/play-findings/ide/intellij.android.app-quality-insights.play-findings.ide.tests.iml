@@ -20,10 +20,7 @@
     <orderEntry type="module" module-name="intellij.platform.testFramework" scope="TEST" />
     <orderEntry type="module" module-name="intellij.platform.util" />
     <orderEntry type="module" scope="TEST" module-name="intellij.java.syntax" />
-    <orderEntry type="module" module-name="intellij.android.artwork" scope="TEST" />
-    <orderEntry type="module" module-name="intellij.android.common" scope="TEST" />
     <orderEntry type="module" module-name="intellij.android.app-quality-insights.api" scope="TEST" />
-    <orderEntry type="module" module-name="intellij.android.app-quality-insights.ui" scope="TEST" />
     <orderEntry type="module" module-name="intellij.android.app-quality-insights.ide" scope="TEST" />
     <orderEntry type="module" module-name="intellij.android.app-quality-insights.client" scope="TEST" />
     <orderEntry type="module" module-name="google-login" scope="TEST" />

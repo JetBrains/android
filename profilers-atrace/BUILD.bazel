@@ -50,12 +50,12 @@ jvm_library(
     visibility = ["//visibility:public"],
     deps = [
         # do not sort,
+        "@lib//:kotlin-stdlib",
         "@lib//:studio-platform",
         "@lib//:studio-test-platform",
-        "@lib//:kotlin-stdlib",
         "//libraries/junit4",
-        "@lib//:truth",
         "//android/profilers-atrace",
+        "@lib//:truth",
     ],
 )
 ### auto-generated section `build intellij.android.profilers.atrace.tests` end

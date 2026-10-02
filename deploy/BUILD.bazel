@@ -79,8 +79,8 @@ jvm_library(
     visibility = ["//visibility:public"],
     runtime_deps = [
         # do not sort,
-        "//platform/main/intellij.platform.monolith.main:monolith-main",
         "//community-resources:customization",
+        "//platform/main/intellij.platform.monolith.main:monolith-main",
     ],
     deps = [
         # do not sort,
@@ -88,7 +88,8 @@ jvm_library(
         "@lib//:studio-test-platform",
         "//libraries/guava",
         "//libraries/junit4",
-        "//android/android-common:common",
+        "//platform/testFramework",
+        "//android/deploy",
         "//libraries/mockito",
         "//android/project-system",
         "//platform/core-api:core",
@@ -101,8 +102,6 @@ jvm_library(
         "@lib//:truth",
         "//libraries/mockito-kotlin",
         "//android/adt-testutils:adt-testutils_test_lib",
-        "//platform/testFramework",
-        "//android/deploy",
     ],
 )
 ### auto-generated section `build intellij.android.deploy.tests` end

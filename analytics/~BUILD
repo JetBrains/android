@@ -29,18 +29,8 @@ iml_module(
     # do not sort: must match IML order
     test_deps = [
         "@intellij//:intellij-sdk",
-        "@intellij//:com.intellij.java",
         "//tools/adt/idea/analytics",
         "//tools/adt/idea/.idea/libraries:studio-analytics-proto",
-        "//tools/analytics-library/tracker:analytics-tracker",
-        "//tools/adt/idea/project-system:intellij.android.projectSystem",
-        "//tools/adt/idea/android-common:intellij.android.common",
-        "//tools/base/common:studio.android.sdktools.common",
-        "//tools/adt/idea/jps-model:intellij.android.jps.model",
-        "//tools/base/ddmlib-studio:studio.android.sdktools.ddmlib-studio",
-        "//tools/analytics-library/shared:analytics-shared",
-        "//tools/base/sdk-common:studio.android.sdktools.sdk-common",
-        "//tools/base/adblib:studio.android.sdktools.adblib",
         "//tools/adt/idea/.idea/libraries:junit4",
     ],
     test_friends = ["//tools/adt/idea/analytics"],
