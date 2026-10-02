@@ -445,12 +445,17 @@ public class IdeSdks {
   }
 
   private static void afterAndroidSdkPathUpdate(@NotNull File androidSdkPath) {
+    AndroidSdkEventListener[] eventListeners = AndroidSdkEventListener.EP_NAME.getExtensions();
+    for (AndroidSdkEventListener listener : eventListeners) {
+      listener.afterSdkPathChange(androidSdkPath);
+    }
+
     Project[] openProjects = ProjectManager.getInstance().getOpenProjects();
+    //noinspection RedundantLengthCheck
     if (openProjects.length == 0) {
       return;
     }
 
-    AndroidSdkEventListener[] eventListeners = AndroidSdkEventListener.EP_NAME.getExtensions();
     for (Project project : openProjects) {
       if (!ProjectSystemUtil.requiresAndroidModel(project)) {
         continue;
@@ -854,6 +859,15 @@ public class IdeSdks {
 
   public interface AndroidSdkEventListener {
     ExtensionPointName<AndroidSdkEventListener> EP_NAME = ExtensionPointName.create("com.android.ide.sdkEventListener");
+
+    /**
+     * Notifies the listener after the SDK path changes, before the IDE checks open projects.
+     *
+     * @param sdkPath the new Android SDK path.
+     */
+    @SuppressWarnings("IO_FILE_USAGE")
+    default void afterSdkPathChange(@NotNull File sdkPath) {
+    }
 
     /**
      * Notification that the path of the IDE's Android SDK path has changed.
