@@ -94,6 +94,7 @@ jvm_library(
         "//platform/execution-impl",
         "//platform/extensions",
         "//platform/platform-api:ide",
+        "//platform/platform-impl/color-picker",
         "//platform/ide-core",
         "//platform/platform-impl:ide-impl",
         "//platform/progress/shared:ide-progress",
