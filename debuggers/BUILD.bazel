@@ -141,6 +141,7 @@ jvm_library(
         "//libraries/jetbrains/annotations",
         "//libraries/junit4",
         "//libraries/kotlin/test:libraries-kotlinTest",
+        "//libraries/ktor/utils",
         "//libraries/mockito",
         "//libraries/mockito-kotlin",
         "@lib//:truth",
