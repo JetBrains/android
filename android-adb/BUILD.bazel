@@ -29,7 +29,6 @@ jvm_library(
     visibility = ["//visibility:public"],
     runtime_deps = [
         # do not sort,
-        "//android/analytics",
         "//plugins/color-schemes/warm-neon-color-scheme:color-scheme-warmNeon",
         "//platform/xdebugger-impl:debugger-impl",
         "//platform/platform-util-io:ide-util-io",
@@ -47,6 +46,7 @@ jvm_library(
         "//android/android-common:common",
         "//android/adt-ui",
         "//android/artwork",
+        "//android/analytics",
         "//platform/analysis-api:analysis",
         "//platform/util/concurrency",
         "//platform/core-api:core",
