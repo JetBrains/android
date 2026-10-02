@@ -35,8 +35,8 @@ jvm_library(
         "//android/layout-inspector",
         "//android/project-system",
         "//android/project-system-gradle:projectSystem-gradle",
-        "//platform/core-api:core",
         "//java/java-syntax:syntax",
+        "//platform/core-api:core",
     ],
 )
 ### auto-generated section `build intellij.android.layout-inspector.gradle` end

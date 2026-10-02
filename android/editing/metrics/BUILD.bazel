@@ -27,8 +27,8 @@ jvm_library(
     deps = [
         # do not sort,
         "@lib//:kotlin-stdlib",
-        "//libraries/protobuf",
         "@lib//:studio-platform-provided",
+        "//libraries/protobuf",
         "//platform/core-api:core",
         "//platform/editor-ui-api:editor-ui",
         "//platform/extensions",

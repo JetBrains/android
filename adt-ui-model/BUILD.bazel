@@ -17,13 +17,13 @@ jvm_library(
     visibility = ["//visibility:public"],
     deps = [
         # do not sort,
-        "//libraries/guava",
-        "//libraries/fastutil",
         "@lib//:kotlin-stdlib",
+        "//libraries/fastutil",
+        "//libraries/guava",
         "//platform/platform-api:ide",
         "//platform/util",
-        "//platform/util-rt",
         "//platform/util/base",
+        "//platform/util-rt",
     ],
 )
 ### auto-generated section `build intellij.android.adt.ui.model` end

@@ -20,8 +20,8 @@ jvm_library(
     visibility = ["//visibility:public"],
     deps = [
         # do not sort,
-        "//libraries/kotlin/reflect",
         "@lib//:kotlin-stdlib",
+        "//libraries/kotlin/reflect",
     ],
 )
 ### auto-generated section `build intellij.android.profilers.atrace` end

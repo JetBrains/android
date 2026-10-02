@@ -26,11 +26,11 @@ jvm_library(
     deps = [
         # do not sort,
         "@lib//:studio-platform-provided",
+        "//libraries/guava",
         "//libraries/jetbrains/annotations",
         "//libraries/protobuf",
-        "//libraries/guava",
-        "//platform/util",
         "//platform/core-api:core",
+        "//platform/util",
     ],
 )
 ### auto-generated section `build intellij.android.transportDatabase` end

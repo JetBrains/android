@@ -29,9 +29,9 @@ jvm_library(
     visibility = ["//visibility:public"],
     deps = [
         # do not sort,
+        "@lib//:kotlin-stdlib",
         "@lib//:studio-platform-provided",
         "//libraries/gradle",
-        "@lib//:kotlin-stdlib",
         "@lib//:javax-inject-provided",
         "//android/gradle-tooling/studio-gradle-tooling-api:android-gradle-tooling-api",
         "//platform/util",

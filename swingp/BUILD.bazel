@@ -30,8 +30,8 @@ jvm_library(
     deps = [
         # do not sort,
         "//libraries/asm",
-        "//libraries/guava",
         "//libraries/gson",
+        "//libraries/guava",
         "//libraries/http-client",
         "//libraries/jetbrains/annotations",
     ],

@@ -23,8 +23,8 @@ jvm_library(
         # do not sort,
         "@lib//:kotlin-stdlib",
         "@lib//:studio-platform-provided",
-        "//platform/extensions",
         "//platform/core-api:core",
+        "//platform/extensions",
         "//platform/util",
     ],
 )
