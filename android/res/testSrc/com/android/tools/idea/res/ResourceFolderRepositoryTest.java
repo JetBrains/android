@@ -67,6 +67,7 @@ import com.intellij.openapi.command.WriteCommandAction;
 import com.intellij.openapi.editor.Document;
 import com.intellij.openapi.fileEditor.FileDocumentManager;
 import com.intellij.openapi.module.Module;
+import com.intellij.openapi.fileTypes.FileTypeManager;
 import com.intellij.openapi.project.Project;
 import com.intellij.openapi.project.ProjectUtil;
 import com.intellij.openapi.util.io.FileUtil;
@@ -85,11 +86,13 @@ import com.intellij.psi.xml.XmlFile;
 import com.intellij.psi.xml.XmlTag;
 import com.intellij.testFramework.DumbModeTestUtils;
 import com.intellij.testFramework.EdtRule;
+import com.intellij.testFramework.ExtensionTestUtil;
 import com.intellij.testFramework.PlatformTestUtil;
 import com.intellij.testFramework.RunsInEdt;
 import com.intellij.testFramework.ServiceContainerUtil;
 import com.intellij.testFramework.VfsTestUtil;
 import com.intellij.testFramework.fixtures.CodeInsightTestFixture;
+import com.intellij.testFramework.fixtures.impl.CodeInsightTestFixtureImpl;
 import com.intellij.util.concurrency.SequentialTaskExecutor;
 import com.intellij.util.concurrency.ThreadingAssertions;
 import java.awt.Dimension;
@@ -198,6 +201,135 @@ public class ResourceFolderRepositoryTest {
     assertThat(resourceDirectories).isNotNull();
     assertThat(resourceDirectories).hasSize(1);
     return resourceDirectories.get(0);
+  }
+
+  private static String extraXmlLayout(String id) {
+    return "<View xmlns:android='http://schemas.android.com/apk/res/android' android:id='@+id/" + id + "'/>";
+  }
+
+  private void enableExtraXmlResources() {
+    ExtensionTestUtil.maskExtensions(XmlResourceFileExtensionProvider.EP_NAME,
+                                    List.of(() -> Set.of("axml")), myFixture.getTestRootDisposable());
+    var xmlFileType = Objects.requireNonNull(FileTypeManager.getInstance().findFileTypeByName("XML"));
+    CodeInsightTestFixtureImpl.associateExtensionTemporarily(xmlFileType, "axml", myFixture.getTestRootDisposable());
+  }
+
+  @Test
+  public void extraXmlResourcesWithoutProvider() {
+    ExtensionTestUtil.maskExtensions(XmlResourceFileExtensionProvider.EP_NAME, List.of(), myFixture.getTestRootDisposable());
+    myFixture.addFileToProject("res/values/standard.xml", "<resources><string name='standard'>XML</string></resources>");
+    myFixture.addFileToProject("res/values/extra.axml", "<resources><string name='extra'>AXML</string></resources>");
+    myFixture.addFileToProject("res/layout/standard.xml", extraXmlLayout("standard_id"));
+    myFixture.addFileToProject("res/layout/extra.axml", extraXmlLayout("extra_id"));
+    myFixture.copyFileToProject(DRAWABLE, "res/drawable/logo.png");
+    var repository = createRepository(false);
+    assertThat(repository.getResourceNames(RES_AUTO, ResourceType.STRING)).containsExactly("standard");
+    assertThat(repository.getResourceNames(RES_AUTO, ResourceType.ID)).containsExactly("standard_id");
+    assertThat(repository.getResourceNames(RES_AUTO, ResourceType.LAYOUT)).containsExactly("standard", "extra");
+    assertThat(repository.getResourceNames(RES_AUTO, ResourceType.DRAWABLE)).containsExactly("logo");
+  }
+
+  @Test
+  public void extraXmlResourcesInitialScan() {
+    enableExtraXmlResources();
+    myFixture.addFileToProject("res/values/extra.axml", "<resources><string name='extra'>AXML</string></resources>");
+    var layout = myFixture.addFileToProject("res/layout/extra.axml", extraXmlLayout("extra_id"));
+    myFixture.addFileToProject("res/values/standard.xml", "<resources><string name='standard'>XML</string></resources>");
+    myFixture.addFileToProject("res/values/unregistered.other", "<resources><string name='ignored'>Other</string></resources>");
+    myFixture.addFileToProject("res/layout/unregistered.other", extraXmlLayout("ignored_id"));
+    myFixture.copyFileToProject(DRAWABLE, "res/drawable/logo.png");
+    var repository = createRepository(false);
+    assertThat(repository.getResourceNames(RES_AUTO, ResourceType.STRING)).containsExactly("extra", "standard");
+    assertThat(repository.getResourceNames(RES_AUTO, ResourceType.ID)).containsExactly("extra_id");
+    assertThat(repository.getResourceNames(RES_AUTO, ResourceType.LAYOUT)).containsExactly("extra", "unregistered");
+    assertThat(repository.getResourceNames(RES_AUTO, ResourceType.DRAWABLE)).containsExactly("logo");
+    assertThat(getOnlyItem(repository, ResourceType.LAYOUT, "extra").getResourceValue().getValue())
+      .isEqualTo(layout.getVirtualFile().getPath());
+  }
+
+  @Test
+  @SuppressWarnings("SuspiciousPackagePrivateAccess")
+  public void extraXmlResourcesCacheReload() {
+    enableExtraXmlResources();
+    myFixture.addFileToProject("res/values/extra.axml", "<resources><string name='extra'>AXML</string></resources>");
+    myFixture.addFileToProject("res/layout/extra.axml", extraXmlLayout("extra_id"));
+    var repository = createRepository(true);
+    assertThat(repository.getNumXmlFilesLoadedInitiallyFromSources()).isEqualTo(2);
+    var reloaded = createRepository(false);
+    assertThat(reloaded.hasFreshFileCache()).isTrue();
+    assertThat(reloaded.getNumXmlFilesLoadedInitiallyFromSources()).isEqualTo(0);
+    assertThat(reloaded.getResourceNames(RES_AUTO, ResourceType.STRING)).containsExactly("extra");
+    assertThat(reloaded.getResourceNames(RES_AUTO, ResourceType.ID)).containsExactly("extra_id");
+    assertContainSameData(myFacet, repository, reloaded);
+  }
+
+  @Test
+  public void extraXmlResourcesPsiEditsAndDeletion() throws Exception {
+    enableExtraXmlResources();
+    var values = myFixture.addFileToProject("res/values/extra.axml", "<resources><string name='before'>AXML</string></resources>");
+    var layout = myFixture.addFileToProject("res/layout/extra.axml", extraXmlLayout("before_id"));
+    var repository = createRegisteredRepository();
+    var valuesDocument = PsiDocumentManager.getInstance(myProject).getDocument(values);
+    var layoutDocument = PsiDocumentManager.getInstance(myProject).getDocument(layout);
+    assertThat(valuesDocument).isNotNull();
+    assertThat(layoutDocument).isNotNull();
+    WriteCommandAction.runWriteCommandAction(myProject, () -> {
+      valuesDocument.setText("<resources><string name='after'>Changed</string></resources>");
+      layoutDocument.setText(extraXmlLayout("after_id"));
+    });
+    commitAndWaitForUpdates(repository);
+    assertThat(repository.getResourceNames(RES_AUTO, ResourceType.STRING)).containsExactly("after");
+    assertThat(getOnlyItem(repository, ResourceType.STRING, "after").getResourceValue().getValue()).isEqualTo("Changed");
+    assertThat(repository.getResourceNames(RES_AUTO, ResourceType.ID)).containsExactly("after_id");
+    assertThat(getOnlyItem(repository, ResourceType.LAYOUT, "extra").getResourceValue().getValue())
+      .isEqualTo(layout.getVirtualFile().getPath());
+    WriteAction.run(() -> {
+      values.getVirtualFile().delete(this);
+      layout.getVirtualFile().delete(this);
+    });
+    commitAndWaitForUpdates(repository);
+    assertThat(repository.getAllResources()).isEmpty();
+  }
+
+  @Test
+  public void extraXmlResourceInvalidFilenames() throws Exception {
+    enableExtraXmlResources();
+    var updates = new Semaphore(0);
+    var problems = Sets.<VirtualFile>newConcurrentHashSet();
+    var wolf = new MockWolfTheProblemSolver() {
+      @Override
+      public void reportProblemsFromExternalSource(@NotNull VirtualFile file, @NotNull Object source) {
+        problems.add(file);
+        updates.release();
+      }
+
+      @Override
+      public void clearProblemsFromExternalSource(@NotNull VirtualFile file, @NotNull Object source) {
+        problems.remove(file);
+        updates.release();
+      }
+    };
+    ServiceContainerUtil.registerOrReplaceServiceInstance(myProject, WolfTheProblemSolver.class, wolf, myFixture.getTestRootDisposable());
+    var valid = myFixture.addFileToProject("res/layout/valid.axml", "<View/>");
+    var invalidIdentifier = myFixture.addFileToProject("res/layout/FooBar.axml", "<View/>");
+    var invalid = myFixture.addFileToProject("res/layout/1st.axml", "<View/>");
+    var unregistered = myFixture.addFileToProject("res/layout/other.unregistered", "<View/>");
+    var repository = createRegisteredRepository();
+    assertThat(updates.tryAcquire(3, 10, TimeUnit.SECONDS)).isTrue();
+    assertThat(problems).containsExactly(invalidIdentifier.getVirtualFile(), invalid.getVirtualFile(), unregistered.getVirtualFile());
+    assertThat(repository.getResourceNames(RES_AUTO, ResourceType.LAYOUT)).containsExactly("valid", "FooBar", "other");
+    var document = PsiDocumentManager.getInstance(myProject).getDocument(valid);
+    WriteCommandAction.runWriteCommandAction(myProject, () -> document.setText(extraXmlLayout("new_id")));
+    commitAndWaitForUpdates(repository);
+    assertThat(problems).doesNotContain(valid.getVirtualFile());
+    WriteAction.run(() -> {
+      invalidIdentifier.getVirtualFile().rename(this, "fixed.axml");
+      invalid.getVirtualFile().rename(this, "also_fixed.axml");
+    });
+    commitAndWaitForUpdates(repository);
+    assertThat(updates.tryAcquire(2, 10, TimeUnit.SECONDS)).isTrue();
+    assertThat(problems).containsExactly(unregistered.getVirtualFile());
+    assertThat(repository.getResourceNames(RES_AUTO, ResourceType.LAYOUT)).containsExactly("valid", "fixed", "also_fixed", "other");
   }
 
   private @NotNull ResourceFolderRepository createRepository(boolean createCache) {

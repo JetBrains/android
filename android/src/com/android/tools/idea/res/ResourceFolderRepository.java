@@ -650,7 +650,7 @@ public final class ResourceFolderRepository extends LocalResourceRepository<Virt
   }
 
   private boolean checkResourceFilename(@NotNull PathString file, @NotNull ResourceFolderType folderType) {
-    if (FileResourceNameValidator.getErrorTextForFileResource(file.getFileName(), folderType) != null) {
+    if (FileResourceNameValidator.getErrorTextForFileResource(xmlResourceFilenameForValidation(file.getFileName()), folderType) != null) {
       VirtualFile virtualFile = FileExtensions.toVirtualFile(file);
       if (virtualFile != null) {
         ResourceFolderRepositoryBackgroundActions.getInstance(myFacet.getModule()).runInWolfQueue(() ->
@@ -662,7 +662,7 @@ public final class ResourceFolderRepository extends LocalResourceRepository<Virt
   }
 
   private boolean checkResourceFilename(@NotNull PsiFile file, @NotNull ResourceFolderType folderType) {
-    if (FileResourceNameValidator.getErrorTextForFileResource(file.getName(), folderType) != null) {
+    if (FileResourceNameValidator.getErrorTextForFileResource(xmlResourceFilenameForValidation(file.getName()), folderType) != null) {
       VirtualFile virtualFile = file.getVirtualFile();
       if (virtualFile != null) {
         ResourceFolderRepositoryBackgroundActions.getInstance(myFacet.getModule()).runInWolfQueue(() ->
@@ -671,6 +671,13 @@ public final class ResourceFolderRepository extends LocalResourceRepository<Virt
       }
     }
     return myPsiNameHelper.isIdentifier(SdkUtils.fileNameToResourceName(file.getName()));
+  }
+
+  private static @NotNull String xmlResourceFilenameForValidation(@NotNull String fileName) {
+    if (XmlResourceFileExtensionProvider.isAdditionalXmlFile(fileName)) {
+      return fileName.substring(0, fileName.lastIndexOf('.')) + ".xml";
+    }
+    return fileName;
   }
 
   /**
@@ -2463,12 +2470,12 @@ public final class ResourceFolderRepository extends LocalResourceRepository<Virt
     private void loadResourceFile(
         @NotNull PathString file, @NotNull FolderInfo folderInfo, @NotNull RepositoryConfiguration configuration) {
       if (folderInfo.resourceType == null) {
-        if (isXmlFile(file)) {
+        if (isXmlResourceFile(file)) {
           parseValueResourceFile(file, configuration);
         }
       }
       else if (myRepository.checkResourceFilename(file, folderInfo.folderType)) {
-        if (isXmlFile(file) && folderInfo.isIdGenerating) {
+        if (isXmlResourceFile(file) && folderInfo.isIdGenerating) {
           parseIdGeneratingResourceFile(file, configuration);
         }
 
@@ -2478,7 +2485,15 @@ public final class ResourceFolderRepository extends LocalResourceRepository<Virt
     }
 
     private static boolean isParsableFile(@NotNull VirtualFile file, @NotNull FolderInfo folderInfo) {
-      return (folderInfo.folderType == VALUES || folderInfo.isIdGenerating) && isXmlFile(file.getName());
+      return (folderInfo.folderType == VALUES || folderInfo.isIdGenerating) && isXmlResourceFile(file.getName());
+    }
+
+    private static boolean isXmlResourceFile(@NotNull PathString file) {
+      return isXmlFile(file) || XmlResourceFileExtensionProvider.isAdditionalXmlFile(file.getFileName());
+    }
+
+    private static boolean isXmlResourceFile(@NotNull String fileName) {
+      return isXmlFile(fileName) || XmlResourceFileExtensionProvider.isAdditionalXmlFile(fileName);
     }
 
     private void populateRepository() {

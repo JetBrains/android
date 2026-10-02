@@ -684,6 +684,9 @@
 
 
   <extensionPoints>
+    <!--suppress PluginXmlDynamicPlugin -->
+    <extensionPoint qualifiedName="com.android.tools.idea.res.xmlResourceFileExtension"
+                    interface="com.android.tools.idea.res.XmlResourceFileExtensionProvider"/>
     <extensionPoint qualifiedName="com.android.tools.idea.actions.exportProjectZipExcludesContributor"
                     interface="com.android.tools.idea.actions.ExportProjectZipExcludesContributor"/>
     <extensionPoint qualifiedName="com.android.customProjectTypeImporter" interface="com.android.tools.idea.project.CustomProjectTypeImporter"/>
