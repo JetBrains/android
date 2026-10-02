@@ -85,6 +85,7 @@ jvm_library(
         "//java/java-psi-impl:psi-impl",
         "//platform/analysis-api:analysis",
         "//platform/analysis-impl",
+        "//platform/code-style-api:codeStyle",
         "//platform/core-api:core",
         "//platform/core-impl",
         "//platform/core-ui",
