@@ -33,6 +33,7 @@ import com.intellij.codeInspection.LocalQuickFix;
 import com.intellij.codeInspection.ProblemDescriptor;
 import com.intellij.codeInspection.ProblemHighlightType;
 import com.intellij.codeInspection.ProblemsHolder;
+import com.intellij.ide.plugins.PluginManager;
 import com.intellij.openapi.application.ApplicationManager;
 import com.intellij.openapi.application.PathManager;
 import com.intellij.openapi.application.WriteAction;
@@ -170,6 +171,14 @@ public class ExternalAnnotationsSupport {
             }
           }
         }
+      }
+    }
+
+    if (root == null) {
+      var plugin = PluginManager.getPluginByClass(ExternalAnnotationsSupport.class);
+      if (plugin != null) {
+        var releaseLocation = plugin.getPluginPath().resolve("lib/resources/androidAnnotations.jar").toString();
+        root = fileManager.findFileByUrl("jar://" + FileUtil.toSystemIndependentName(releaseLocation) + "!/");
       }
     }
 
