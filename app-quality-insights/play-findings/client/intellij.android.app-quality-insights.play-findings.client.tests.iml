@@ -33,6 +33,7 @@
     <orderEntry type="module" module-name="google-login" scope="TEST" />
     <orderEntry type="library" scope="TEST" name="protobuf-kotlin" level="project" />
     <orderEntry type="library" scope="TEST" name="protobuf-java-util" level="project" />
+    <orderEntry type="library" scope="TEST" name="studio-plugin-intellij.libraries.grpc" level="project" />
     <orderEntry type="library" scope="TEST" name="JUnit4" level="project" />
     <orderEntry type="library" scope="TEST" name="truth" level="project" />
     <orderEntry type="library" scope="TEST" name="mockito" level="project" />

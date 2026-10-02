@@ -26,7 +26,6 @@ jvm_library(
         "//libraries/kotlinc/kotlin-compiler-common:libraries-kotlinc-kotlin-compiler-common",
         "//android/adt-testutils:adt-testutils_test_lib",
         "//android/adt-ui",
-        "//android/adt-ui/src/test:android-adt-ui-tests_test_lib",
         "//android/android-common:common",
         "//android/android:core",
         "//android/android:core-tests_test_lib",
@@ -49,6 +48,7 @@ jvm_library(
         "//libraries/mockito-kotlin",
         "@lib//:truth",
         "@lib//:javapoet",
+        "//android/adt-ui/src/test:android-adt-ui-tests_test_lib",
         "//android/intellij.android.testutils:testutils_test_lib",
         "//plugins/color-schemes/warm-neon-color-scheme:color-scheme-warmNeon",
         "//java/openapi:java",
@@ -84,6 +84,7 @@ jvm_library(
         "//platform/projectModel-api:projectModel",
         "//platform/projectModel-impl",
         "//platform/refactoring",
+        "//platform/scratch/plugin",
         "//platform/testFramework",
         "//platform/usageView",
         "//platform/util",
@@ -95,7 +96,6 @@ jvm_library(
         "//xml/dom-openapi:dom",
         "//xml/dom-impl",
         "//xml/xml-psi-api:psi",
-        "//platform/scratch/plugin",
     ],
 )
 ### auto-generated section `build intellij.android.core.res` end

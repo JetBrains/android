@@ -33,6 +33,7 @@
     <orderEntry type="module" module-name="intellij.android.app-quality-insights.client" scope="TEST" />
     <orderEntry type="library" scope="TEST" name="truth" level="project" />
     <orderEntry type="module" module-name="studio-grpc-testutils" scope="TEST" />
+    <orderEntry type="module" module-name="intellij.android.app-quality-insights.api.tests" scope="TEST" />
   </component>
   <component name="TestModuleProperties" production-module="intellij.android.app-quality-insights.play-vitals.model" />
 </module>

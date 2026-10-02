@@ -60,15 +60,15 @@ jvm_library(
         "//libraries/guava",
         "//libraries/jetbrains/annotations",
         "//libraries/junit4",
-        "//android/observable:observable-tests_test_lib",
-        "@lib//:truth",
+        "//platform/util/concurrency",
         "//platform/core-api:core",
         "//platform/platform-api:ide",
         "//platform/ide-core",
         "//platform/util",
         "//platform/util-rt",
-        "//platform/util/concurrency",
         "//android/wizard-model",
+        "@lib//:truth",
+        "//android/observable:observable-tests_test_lib",
     ],
 )
 ### auto-generated section `build intellij.android.wizard.model.tests` end
