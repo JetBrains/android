@@ -41,12 +41,13 @@ class OpenFileHandler : CliActionHandler {
         throw Exception("Failed to parse request", e)
       }
 
-    val file = parsedRequest.filePath
+    // Refresh before switching to the EDT: refreshing hits the disk, and the file may not be in the VFS cache yet if it was
+    // created outside of Studio.
+    val file = LocalFileSystem.getInstance().refreshAndFindFileByPath(parsedRequest.filePath) ?: throw Exception("File not found")
     try {
-      val virtualFile = LocalFileSystem.getInstance().findFileByPath(file) ?: throw Exception("File not found")
       val composite =
         try {
-          FileEditorManager.getInstance(project).requestOpenFile(virtualFile).get()
+          FileEditorManager.getInstance(project).requestOpenFile(file).get()
         } catch (e: ExecutionException) {
           throw e.cause ?: e
         }
