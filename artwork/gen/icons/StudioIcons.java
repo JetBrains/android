@@ -308,6 +308,19 @@ public final class StudioIcons {
       /** 16x16 */ public static final @NotNull Icon VOLUME_UP = load("studio/icons/emulator/toolbar/volume-up.svg", 637066512, 66);
     }
 
+    public static final class TV {
+      /** 16x16 */ public static final @NotNull Icon BACK = load("studio/icons/emulator/tv/back.svg", -805846447, 66);
+      /** 16x16 */ public static final @NotNull Icon CHEVRON_DOWN = load("studio/icons/emulator/tv/chevron-down.svg", 1712489281, 66);
+      /** 16x16 */ public static final @NotNull Icon CHEVRON_LEFT = load("studio/icons/emulator/tv/chevron-left.svg", -1490775815, 66);
+      /** 16x16 */ public static final @NotNull Icon CHEVRON_RIGHT = load("studio/icons/emulator/tv/chevron-right.svg", -180585326, 66);
+      /** 16x16 */ public static final @NotNull Icon CHEVRON_UP = load("studio/icons/emulator/tv/chevron-up.svg", 92881613, 66);
+      /** 16x16 */ public static final @NotNull Icon DASHBOARD = load("studio/icons/emulator/tv/dashboard.svg", 1097347094, 66);
+      /** 16x16 */ public static final @NotNull Icon HOME = load("studio/icons/emulator/tv/home.svg", -396544875, 66);
+      /** 16x16 */ public static final @NotNull Icon LIVE_CHANNELS = load("studio/icons/emulator/tv/live-channels.svg", 1936007702, 66);
+      /** 16x16 */ public static final @NotNull Icon SETTINGS = load("studio/icons/emulator/tv/settings.svg", -2006419325, 66);
+      /** 16x16 */ public static final @NotNull Icon WATCHLIST = load("studio/icons/emulator/tv/watchlist.svg", 85046761, 66);
+    }
+
     public static final class Wear {
       /** 16x16 */ public static final @NotNull Icon BUTTON_1 = load("studio/icons/emulator/wear/button-1.svg", -484127797, 66);
       /** 16x16 */ public static final @NotNull Icon BUTTON_2 = load("studio/icons/emulator/wear/button-2.svg", 1133594206, 66);
