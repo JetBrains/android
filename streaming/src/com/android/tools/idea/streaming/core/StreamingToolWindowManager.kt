@@ -339,68 +339,7 @@ internal class StreamingToolWindowManager @AnyThread constructor(private val too
 
     // Lazily initialize content since we can only have one frame.
     val messageBusConnection = project.messageBus.connect(this)
-    messageBusConnection.subscribe(
-      ToolWindowManagerListener.TOPIC,
-      object : ToolWindowManagerListener {
-
-        private var wasDetached = toolWindow.isDetached
-        private var lastDockedSize: Dimension? = null
-
-        init {
-          val decorator = toolWindow.decorator
-          decorator.addHierarchyListener { event ->
-            if (event.changeFlags and HierarchyEvent.PARENT_CHANGED.toLong() != 0L) {
-              if (!toolWindow.isDetached && decorator.width > 0 && decorator.height > 0) {
-                lastDockedSize = decorator.size
-              }
-            }
-          }
-        }
-
-        @Suppress("UnstableApiUsage")
-        override fun stateChanged(toolWindowManager: ToolWindowManager, toolWindow: ToolWindow, changeType: ToolWindowManagerEventType) {
-          if (toolWindow != this@StreamingToolWindowManager.toolWindow) {
-            return
-          }
-
-          when (changeType) {
-            ActivateToolWindow,
-            ShowToolWindow,
-            HideToolWindow,
-            MovedOrResized,
-            SetToolWindowType -> {
-              toolWindowManager.invokeLater {
-                if (!toolWindow.isDisposed) {
-                  if (toolWindow.isVisible) {
-                    val isDetached = toolWindow.isDetached
-                    val becameDetached = isDetached && !wasDetached
-                    wasDetached = isDetached
-                    initialContentUpdate = true
-                    try {
-                      onToolWindowShown()
-                    } finally {
-                      initialContentUpdate = false
-                    }
-                    if (becameDetached) {
-                      val preDetachedSize = lastDockedSize
-                      lastDockedSize = null
-                      ToolWindowSizeOptimizer.optimizeSize(this@StreamingToolWindowManager.toolWindow, preDetachedSize)
-                    }
-                  } else {
-                    if (!toolWindow.isDetached) {
-                      wasDetached = false
-                    }
-                    onToolWindowHidden()
-                  }
-                }
-              }
-            }
-            else -> {}
-          }
-        }
-      },
-    )
-
+    messageBusConnection.subscribe(ToolWindowManagerListener.TOPIC, MyToolWindowManagerListener())
     messageBusConnection.subscribe(DeviceHeadsUpListener.TOPIC, MyDeviceHeadsUpListener())
   }
 
@@ -1275,6 +1214,66 @@ internal class StreamingToolWindowManager @AnyThread constructor(private val too
       block()
     } else {
       invokeLater(block)
+    }
+  }
+
+  @AnyThread
+  private inner class MyToolWindowManagerListener : ToolWindowManagerListener {
+
+    private var wasDetached = toolWindow.isDetached
+    private var lastDockedSize: Dimension? = null
+
+    init {
+      val decorator = toolWindow.decorator
+      decorator.addHierarchyListener { event ->
+        if (event.changeFlags and HierarchyEvent.PARENT_CHANGED.toLong() != 0L) {
+          if (!toolWindow.isDetached && decorator.width > 0 && decorator.height > 0) {
+            lastDockedSize = decorator.size
+          }
+        }
+      }
+    }
+
+    @Suppress("UnstableApiUsage")
+    override fun stateChanged(toolWindowManager: ToolWindowManager, toolWindow: ToolWindow, changeType: ToolWindowManagerEventType) {
+      if (toolWindow != this@StreamingToolWindowManager.toolWindow) {
+        return
+      }
+
+      when (changeType) {
+        ActivateToolWindow,
+        ShowToolWindow,
+        HideToolWindow,
+        MovedOrResized,
+        SetToolWindowType -> {
+          toolWindowManager.invokeLater {
+            if (!toolWindow.isDisposed) {
+              if (toolWindow.isVisible) {
+                val isDetached = toolWindow.isDetached
+                val becameDetached = isDetached && !wasDetached
+                wasDetached = isDetached
+                initialContentUpdate = true
+                try {
+                  onToolWindowShown()
+                } finally {
+                  initialContentUpdate = false
+                }
+                if (becameDetached) {
+                  val preDetachedSize = lastDockedSize
+                  lastDockedSize = null
+                  ToolWindowSizeOptimizer.optimizeSize(this@StreamingToolWindowManager.toolWindow, preDetachedSize)
+                }
+              } else {
+                if (!toolWindow.isDetached) {
+                  wasDetached = false
+                }
+                onToolWindowHidden()
+              }
+            }
+          }
+        }
+        else -> {}
+      }
     }
   }
 
