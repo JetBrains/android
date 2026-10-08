@@ -159,6 +159,11 @@
     <notificationGroup id="Compose Preview Notification" displayType="NONE"/>
 
     <postStartupActivity implementation="com.android.tools.idea.compose.preview.ComposeNewPreviewNotificationManager$MyStartupActivity"/>
+
+    <lang.foldingBuilder language="kotlin" implementationClass="com.android.tools.idea.compose.preview.ComposePreviewFoldingBuilder" order="first"/>
+<!--  JetBrains patch: codeFoldingOptionsProvider is a frontend extension registered in a shared module. The Android plugin is not split into frontend and backend modules, so there is no frontend descriptor to move it into.-->
+    <!--suppress SplitModeXmlApiUsage -->
+    <codeFoldingOptionsProvider instance="com.android.tools.idea.compose.preview.ComposePreviewCodeFoldingOptionsProvider"/>
   </extensions>
 
   <extensions defaultExtensionNs="com.android.tools.idea.designer">
