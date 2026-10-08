@@ -138,6 +138,7 @@ jvm_library(
         "@lib//:studio-test-platform",
         "//libraries/junit4",
         "//libraries/kotlin/test:libraries-kotlinTest",
+        "//libraries/kotlinx/collections-immutable:libraries-kotlinx-collections-immutable",
         "//libraries/kotlinx/coroutines/core",
         "//libraries/mockito",
         "//platform/analysis-api:analysis",
