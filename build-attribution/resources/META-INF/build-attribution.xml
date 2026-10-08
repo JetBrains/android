@@ -49,10 +49,6 @@
             class="com.android.build.attribution.ui.OpenBuildAnalyzerAction">
       <add-to-group group-id="BuildMenu" anchor="last"/>
     </action>
-    <action id="Android.OpenBuildAnalyzerResultsAction"
-            class="com.android.build.attribution.ui.OpenBuildAnalyzerResultsAction">
-      <add-to-group group-id="BuildMenu" anchor="last"/>
-    </action>
   </actions>
   <projectListeners>
     <listener
