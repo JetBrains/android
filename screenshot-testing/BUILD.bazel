@@ -116,6 +116,8 @@ jvm_library(
         "//android/intellij.android.testutils:testutils_test_lib",
         "//plugins/gradle",
         "//java/testFramework",
+        "//java/java-psi-api:psi",
+        "//java/java-frontback-psi-api:frontback-psi",
         "//plugins/kotlin/base/util",
         "//libraries/junit4",
         "//libraries/kotlin/test:libraries-kotlinTest",
