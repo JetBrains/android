@@ -1,4 +1,5 @@
 load("@community//build:jps_module.bzl", "jps_module")
+load("@community//build:tests-options.bzl", "jps_test")
 load("@rules_jvm//:jvm.bzl", "jvm_library")
 
 ### auto-generated section `build intellij.android.cli-server.command-handler` start
@@ -46,3 +47,55 @@ jps_module(
     exports = ["resources/META-INF/cli-command-handler.xml"],
 )
 ### auto-generated section `iml intellij.android.cli-server.command-handler` end
+
+### auto-generated section `build intellij.android.cli-server.command-handler.tests` start
+jvm_library(
+    name = "android-cli-server-command-handler-tests_test_lib",
+    testonly = True,
+    srcs = glob(
+        [
+            "testSrc/**/*.kt",
+            "testSrc/**/*.java",
+            "testSrc/**/*.form",
+        ],
+        allow_empty = True,
+    ),
+    associates = ["//android/cli-server/command-handler"],
+    visibility = ["//visibility:public"],
+    runtime_deps = [
+        # do not sort,
+        "//platform/main/intellij.platform.monolith.main:monolith-main",
+        "//community-resources:customization",
+    ],
+    deps = [
+        # do not sort,
+        "@lib//:kotlin-stdlib",
+        "@lib//:studio-platform",
+        "@lib//:studio-test-platform",
+        "@lib//:truth",
+        "//android/cli-server/server",
+        "//android/adt-testutils:adt-testutils_test_lib",
+        "//libraries/junit4",
+        "//libraries/protobuf",
+        "//platform/analysis-api:analysis",
+        "//platform/core-api:core",
+        "//platform/platform-impl:ide-impl",
+        "//platform/testFramework",
+    ],
+)
+### auto-generated section `build intellij.android.cli-server.command-handler.tests` end
+
+### auto-generated section `iml intellij.android.cli-server.command-handler.tests` start
+jps_module(
+    name = "intellij.android.cli-server.command-handler.tests",
+    resources = False,
+    target = "android-cli-server-command-handler-tests_test_lib",
+)
+### auto-generated section `iml intellij.android.cli-server.command-handler.tests` end
+
+### auto-generated section `test intellij.android.cli-server.command-handler.tests` start
+jps_test(
+    name = "android-cli-server-command-handler-tests_test",
+    runtime_deps = [":android-cli-server-command-handler-tests_test_lib"],
+)
+### auto-generated section `test intellij.android.cli-server.command-handler.tests` end
