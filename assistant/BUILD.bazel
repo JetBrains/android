@@ -90,6 +90,7 @@ jvm_library(
         "//libraries/mockito-kotlin",
         "@lib//:truth",
         "//libraries/guava",
+        "//libraries/jaxb",
         "//android/artwork",
         "//android/android:core",
         "//android/adt-testutils:adt-testutils_test_lib",
