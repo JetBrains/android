@@ -14,5 +14,6 @@ public final class AndroidStreamingIcons {
   private static @NotNull Icon load(@NotNull String path, int cacheKey, int flags) {
     return IconManager.getInstance().loadRasterizedIcon(path, AndroidStreamingIcons.class.getClassLoader(), cacheKey, flags);
   }
-  /** 16x16 */ public static final @NotNull Icon ZoomFitView = load("icons/zoom-fit-view.svg", -70700135, 66);
+  /** 16x16 */ public static final @NotNull Icon Cellular = load("icons/cellular.svg", 1297226650, 66);
+  /** 16x16 */ public static final @NotNull Icon Displays = load("icons/displays.svg", -1197752924, 66);
 }
