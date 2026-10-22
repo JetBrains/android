@@ -22,7 +22,6 @@ import com.android.annotations.concurrency.Slow
 import com.android.tools.idea.fileTypes.FontFileType
 import com.android.tools.idea.gradle.feature.flags.DeclarativeStudioSupport
 import com.android.tools.idea.lang.aidl.AidlFileType
-import com.android.tools.idea.lang.rs.AndroidRenderscriptFileType
 import com.intellij.gradle.java.groovy.config.GradleFileType
 import com.intellij.ide.highlighter.JavaFileType
 import com.intellij.ide.highlighter.XmlFileType
@@ -79,8 +78,13 @@ internal fun isRelevantFile(file: VirtualFile): Boolean {
 
   // Unable to determine based on filename, use the slow method.
   val fileType = file.fileType
-  return fileType == AndroidRenderscriptFileType.INSTANCE || isRelevantFileType(fileType)
+  // Rider hook (RIDER-140168): Rider does not pack intellij.android.lang, so this code must not load AndroidRenderscriptFileType.
+  // The name below must match AndroidRenderscriptFileType.getName().
+  // Check this line again at each merge of a new Android Studio.
+  return fileType.name == RENDERSCRIPT_FILE_TYPE_NAME || isRelevantFileType(fileType)
 }
+
+private const val RENDERSCRIPT_FILE_TYPE_NAME = "Android RenderScript"
 
 private fun isRelevantFileType(fileType: FileType): Boolean {
   // fail fast for vital file type
