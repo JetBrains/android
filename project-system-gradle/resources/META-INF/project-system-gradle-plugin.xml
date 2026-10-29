@@ -349,6 +349,10 @@
     <rendering.tokens.buildSystemFilePreviewServices implementation="com.android.tools.idea.rendering.tokens.GradleBuildSystemFilePreviewServices"/>
     <liveedit.tokens.buildSystemLiveEditServices implementation="com.android.tools.idea.run.deployment.liveedit.tokens.GradleBuildSystemLiveEditServices"/>
   </extensions>
+  <!-- JetBrains patch: gives GradleModelSource the AGP version in use, because gradle-dsl cannot depend on this module. -->
+  <extensions defaultExtensionNs="com.android.tools.idea.gradle.dsl">
+    <agpVersionInUseProvider implementation="com.android.tools.idea.gradle.util.GradleAgpVersionInUseProvider"/>
+  </extensions>
 
   <extensions defaultExtensionNs="com.android.tools.idea.memorysettings">
     <memorySettingsToken implementation="com.android.tools.idea.memorysettings.MemorySettingsGradleToken"/>

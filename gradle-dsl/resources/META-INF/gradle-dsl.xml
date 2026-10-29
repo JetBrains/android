@@ -10,6 +10,10 @@
                     dynamic="true" />
     <extensionPoint qualifiedName="com.android.tools.idea.versionCatalogFilesGradleModel"
                     interface="com.android.tools.idea.gradle.dsl.model.VersionCatalogFilesModel"/>
+    <!-- JetBrains patch: GradleModelSource lives in gradle-dsl here, so it gets the AGP version in use from intellij.android.projectSystem.gradle through this extension point. -->
+    <extensionPoint qualifiedName="com.android.tools.idea.gradle.dsl.agpVersionInUseProvider"
+                    interface="com.android.tools.idea.gradle.dsl.model.AgpVersionInUseProvider"
+                    dynamic="true" />
   </extensionPoints>
 
   <extensions defaultExtensionNs="com.android.tools.idea.gradle.dsl">

@@ -24,6 +24,7 @@ import com.android.tools.idea.gradle.dsl.api.GradleVersionCatalogsModel;
 import com.android.tools.idea.gradle.dsl.api.ProjectBuildModel;
 import com.android.tools.idea.gradle.dsl.parser.files.GradleSettingsFile;
 import com.android.tools.idea.gradle.dsl.parser.files.GradleVersionCatalogFile;
+import com.android.tools.idea.gradle.dsl.parser.semantics.AndroidGradlePluginVersion;
 import com.google.common.base.Strings;
 import com.intellij.openapi.externalSystem.util.ExternalSystemApiUtil;
 import com.intellij.openapi.externalSystem.ExternalSystemModulePropertyManager;
@@ -177,17 +178,14 @@ public final class GradleModelSource extends GradleModelProvider {
 
   @NotNull
   private static BuildModelContext createContext(@NotNull Project project) {
-    // JetBrains patch: AGP version in use is not propagated to BuildModelContext.
-    //  GradleModelSource lives in gradle-dsl here, and the reader (GradleProjectSystemUtil) is in intellij.android.projectSystem.gradle,
-    //  which depends on gradle-dsl. Without it compileSdk is always written in the assignment form and packaging() falls back to
-    //  packagingOptions. An extension point in gradle-dsl implemented in projectSystem.gradle would enable it.
-    //  BuildModelContext context = BuildModelContext.create(project, myResolvedConfigurationFileLocationProvider);
-    //  AgpVersion agpVersion = GradleProjectSystemUtil.getAndroidGradleModelVersionInUse(project);
-    //  if (agpVersion != null) {
-    //    context.setAgpVersion(AndroidGradlePluginVersion.Companion.parse(agpVersion.toString()));
-    //  }
-    //  return context;
-    return BuildModelContext.create(project, myResolvedConfigurationFileLocationProvider);
+    BuildModelContext context = BuildModelContext.create(project, myResolvedConfigurationFileLocationProvider);
+    // JetBrains patch: the AGP version in use comes through AgpVersionInUseProvider instead of GradleProjectSystemUtil, because
+    //  GradleModelSource lives in gradle-dsl here and intellij.android.projectSystem.gradle, which has the reader, depends on gradle-dsl.
+    AndroidGradlePluginVersion agpVersion = AgpVersionInUseProvider.EP.computeSafeIfAny(provider -> provider.getAgpVersionInUse(project));
+    if (agpVersion != null) {
+      context.setAgpVersion(agpVersion);
+    }
+    return context;
   }
 
   private static class ResolvedConfigurationFileLocationProviderImpl
