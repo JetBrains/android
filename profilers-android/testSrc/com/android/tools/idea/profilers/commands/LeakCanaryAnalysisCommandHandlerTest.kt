@@ -17,6 +17,7 @@ package com.android.tools.idea.profilers.commands
 
 import com.android.tools.profiler.proto.Commands
 import com.android.tools.profiler.proto.Common
+import com.android.tools.profiler.proto.LeakCanary.LeakCanaryAnalysisData
 import com.android.tools.profiler.proto.Transport
 import com.android.tools.profiler.proto.TransportServiceGrpc
 import com.google.common.truth.Truth.assertThat
@@ -62,7 +63,9 @@ class LeakCanaryAnalysisCommandHandlerTest {
 
     // Create a fake SEND_LEAKCANARY_ANALYSIS command
     val dataPayload = "fake_shark_analysis_json_or_string"
-    val analysisCmd = Commands.SendLeakCanaryAnalysisData.newBuilder().setData(dataPayload).build()
+    // TODO studio-merge: the proto message is LeakCanaryAnalysisData since 9de45da7f4941
+    //  "Support LeakCanary multi-occurrence adapter, Protobuf persistence, and UI"
+    val analysisCmd = LeakCanaryAnalysisData.newBuilder().setData(dataPayload).build()
     val command =
       Commands.Command.newBuilder()
         .setType(Commands.Command.CommandType.SEND_LEAKCANARY_ANALYSIS)

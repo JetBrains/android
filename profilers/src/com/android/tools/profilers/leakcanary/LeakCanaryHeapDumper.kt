@@ -19,7 +19,7 @@ import com.android.tools.idea.transport.poller.TransportEventListener
 import com.android.tools.leakcanarylib.LeakCanaryParser
 import com.android.tools.leakcanarylib.data.Analysis
 import com.android.tools.profiler.proto.Commands
-import com.android.tools.profiler.proto.Commands.SendLeakCanaryAnalysisData
+import com.android.tools.profiler.proto.LeakCanary.LeakCanaryAnalysisData
 import com.android.tools.profiler.proto.Common
 import com.android.tools.profiler.proto.Memory
 import com.android.tools.profiler.proto.Transport
@@ -257,7 +257,9 @@ class LeakCanaryHeapDumper(private val profilers: StudioProfilers) {
 
   /** Sends the LeakCanary analysis result to the transport pipeline. */
   private fun sendAnalysisResultCommand(analysis: Analysis) {
-    val analysisData = SendLeakCanaryAnalysisData.newBuilder().setData(analysis.toString()).build()
+    // TODO studio-merge: the proto message is LeakCanaryAnalysisData since 9de45da7f4941
+    //  "Support LeakCanary multi-occurrence adapter, Protobuf persistence, and UI"
+    val analysisData = LeakCanaryAnalysisData.newBuilder().setData(analysis.toString()).build()
 
     val command =
       Commands.Command.newBuilder()
