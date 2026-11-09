@@ -174,6 +174,7 @@ public class ExternalAnnotationsSupport {
       }
     }
 
+    // JetBrains patch (RIDER-140168): Look up androidAnnotations.jar in the owning plugin directory.
     if (root == null) {
       var plugin = PluginManager.getPluginByClass(ExternalAnnotationsSupport.class);
       if (plugin != null) {

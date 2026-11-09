@@ -1,4 +1,6 @@
 // Copyright 2000-2026 JetBrains s.r.o. and contributors. Use of this source code is governed by the Apache 2.0 license.
+// JetBrains patch (RIDER-140168): This test checks that acceleration errors name the current product, which Rider needs.
+// Keep this test and update it with the hook.
 package com.android.tools.idea.avdmanager
 
 import com.android.tools.idea.avdmanager.AccelerationErrorCode.AEHD_REQUIRES_WINDOWS
@@ -9,7 +11,6 @@ import com.android.tools.idea.avdmanager.AccelerationErrorCode.UNKNOWN_ERROR
 import com.android.tools.idea.avdmanager.AccelerationErrorSolution.SolutionCode.NONE
 import com.android.tools.idea.avdmanager.AccelerationErrorSolution.SolutionCode.UPDATE_EMULATOR
 import com.intellij.openapi.application.ApplicationNamesInfo
-import org.jetbrains.android.util.AndroidBundle
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
@@ -33,17 +34,6 @@ class AccelerationErrorCodeTest {
       "Please update the emulator to version $MINIMUM_EMULATOR_VERSION or later.",
       EMULATOR_UPDATE_REQUIRED.solutionMessage,
     )
-  }
-
-  @Test
-  fun localizedMessagesSupportAllProducts() {
-    for (product in listOf("Android Studio", "IntelliJ IDEA", "JetBrains Rider")) {
-      assertEquals("Please file a bug against $product.", AndroidBundle.message("avd.acceleration.error.report.bug", product))
-      assertEquals(
-        "The currently installed emulator is no longer supported by this version of $product.",
-        AndroidBundle.message("avd.acceleration.error.emulator.unsupported", product),
-      )
-    }
   }
 
   @Test

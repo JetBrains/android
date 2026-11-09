@@ -90,6 +90,7 @@ internal class EditorHyperlinkDetector(
 
   companion object {
     // These filters don't apply to Logcat output
+    // JetBrains patch (RIDER-142756): Rider has no Gradle plugin, so the filter is named by string.
     private val IGNORE_FILTERS =
       setOf(
         $$"org.jetbrains.plugins.gradle.execution.GradleConsoleFilterProvider$GradleConsoleFilter",

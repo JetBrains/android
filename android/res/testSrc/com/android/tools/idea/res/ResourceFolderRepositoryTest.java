@@ -203,6 +203,7 @@ public class ResourceFolderRepositoryTest {
     return resourceDirectories.get(0);
   }
 
+  // JetBrains patch (RIDER-140168): Tests for extra XML resource extensions (e.g. .axml).
   private static String extraXmlLayout(String id) {
     return "<View xmlns:android='http://schemas.android.com/apk/res/android' android:id='@+id/" + id + "'/>";
   }

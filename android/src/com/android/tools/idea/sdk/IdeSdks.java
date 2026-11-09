@@ -445,17 +445,15 @@ public class IdeSdks {
   }
 
   private static void afterAndroidSdkPathUpdate(@NotNull File androidSdkPath) {
-    AndroidSdkEventListener[] eventListeners = AndroidSdkEventListener.EP_NAME.getExtensions();
-    for (AndroidSdkEventListener listener : eventListeners) {
-      listener.afterSdkPathChange(androidSdkPath);
-    }
+    // JetBrains patch (RIDER-140168): Rider has no Android project, so notify SDK path listeners before the open-project check.
+    AndroidSdkEventListener.EP_NAME.forEachExtensionSafe(listener -> listener.afterSdkPathChange(androidSdkPath));
 
     Project[] openProjects = ProjectManager.getInstance().getOpenProjects();
-    //noinspection RedundantLengthCheck
     if (openProjects.length == 0) {
       return;
     }
 
+    AndroidSdkEventListener[] eventListeners = AndroidSdkEventListener.EP_NAME.getExtensions();
     for (Project project : openProjects) {
       if (!ProjectSystemUtil.requiresAndroidModel(project)) {
         continue;
@@ -860,6 +858,7 @@ public class IdeSdks {
   public interface AndroidSdkEventListener {
     ExtensionPointName<AndroidSdkEventListener> EP_NAME = ExtensionPointName.create("com.android.ide.sdkEventListener");
 
+    // JetBrains patch (RIDER-140168): Notify listeners before the open-project check.
     /**
      * Notifies the listener after the SDK path changes, before the IDE checks open projects.
      *

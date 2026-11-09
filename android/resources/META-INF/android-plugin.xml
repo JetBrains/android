@@ -684,6 +684,7 @@
 
 
   <extensionPoints>
+    <!-- JetBrains patch (RIDER-140168): Allow plugins to register additional XML resource file extensions (e.g. .axml). -->
     <!--suppress PluginXmlDynamicPlugin -->
     <extensionPoint qualifiedName="com.android.tools.idea.res.xmlResourceFileExtension"
                     interface="com.android.tools.idea.res.XmlResourceFileExtensionProvider"/>

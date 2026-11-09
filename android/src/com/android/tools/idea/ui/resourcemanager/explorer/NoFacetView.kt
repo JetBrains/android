@@ -42,6 +42,7 @@ private const val SYNC_LINK = "#sync"
 private const val NEW_MODULE_LINK = "#newmodule"
 
 @Language("HTML")
+// JetBrains patch (RIDER-140168): Show the "Add Android module" link only when the NewModule action exists.
 private fun noFacetText(hasNewModuleAction: Boolean) =
   """
   |<p>
@@ -76,6 +77,7 @@ class NoFacetView(val project: Project) : JPanel(VerticalFlowLayout(VerticalFlow
       border = JBUI.Borders.empty(32)
       font = StartupUiUtil.labelFont
       cursor = Cursor.getDefaultCursor()
+      // JetBrains patch (RIDER-140168): Show the "Add Android module" link only when the NewModule action exists.
       text = "<html><center>${noFacetText(androidNewModuleAction != null)}<center></html>"
       isEditable = false
       isFocusable = true
@@ -96,6 +98,7 @@ class NoFacetView(val project: Project) : JPanel(VerticalFlowLayout(VerticalFlow
   }
 
   private fun newModule(e: HyperlinkEvent, project: Project) {
+    // JetBrains patch (RIDER-140168): Guard against a missing NewModule action.
     val action = androidNewModuleAction ?: return
     val anActionEvent = AnActionEvent.createEvent(SimpleDataContext.getProjectContext(project), null, "", ActionUiKind.NONE, e.inputEvent)
     action.update(anActionEvent)

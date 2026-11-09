@@ -1,4 +1,6 @@
 // Copyright 2000-2026 JetBrains s.r.o. and contributors. Use of this source code is governed by the Apache 2.0 license.
+// JetBrains patch (RIDER-140168): This test checks that the annotations JAR comes from the owning plugin path, which Rider needs.
+// Keep this test and update it with the hook.
 package com.android.tools.idea.startup
 
 import com.android.prefs.AndroidLocationsSingleton

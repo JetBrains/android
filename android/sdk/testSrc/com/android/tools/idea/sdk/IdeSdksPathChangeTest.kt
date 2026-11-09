@@ -1,4 +1,6 @@
 // Copyright 2000-2026 JetBrains s.r.o. and contributors. Use of this source code is governed by the Apache 2.0 license.
+// JetBrains patch (RIDER-140168): This test checks that the SDK path listeners run before the open-project check, which Rider needs.
+// Keep this test and update it with the hook.
 @file:Suppress("IO_FILE_USAGE")
 
 package com.android.tools.idea.sdk

@@ -78,12 +78,11 @@ internal fun isRelevantFile(file: VirtualFile): Boolean {
 
   // Unable to determine based on filename, use the slow method.
   val fileType = file.fileType
-  // Rider hook (RIDER-140168): Rider does not pack intellij.android.lang, so this code must not load AndroidRenderscriptFileType.
-  // The name below must match AndroidRenderscriptFileType.getName().
-  // Check this line again at each merge of a new Android Studio.
+  // JetBrains patch (RIDER-140168): Rider does not pack intellij.android.lang, so match the RenderScript file type by name.
   return fileType.name == RENDERSCRIPT_FILE_TYPE_NAME || isRelevantFileType(fileType)
 }
 
+// JetBrains patch (RIDER-140168): RenderScript file type name used to avoid depending on intellij.android.lang.
 private const val RENDERSCRIPT_FILE_TYPE_NAME = "Android RenderScript"
 
 private fun isRelevantFileType(fileType: FileType): Boolean {

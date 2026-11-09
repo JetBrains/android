@@ -32,6 +32,7 @@ object CodeVersionAdapter {
    */
   @JvmStatic
   fun getCodeVersion(): String? {
+    // JetBrains patch (RIDER-140168): Read the cache version from the owning plugin before falling back to ANDROID_PLUGIN_ID.
     val descriptor = getPluginByClass(CodeVersionAdapter::class.java) ?: getPlugin(PluginId.getId(ANDROID_PLUGIN_ID))
     return descriptor?.version
   }
