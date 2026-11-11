@@ -66,10 +66,7 @@ class IdeSdksPathChangeTest : HeavyPlatformTestCase() {
       }
     }
     ExtensionTestUtil.maskExtensions(IdeSdks.AndroidSdkEventListener.EP_NAME, listOf(listener), testRootDisposable)
-    `when`(projectManager.openProjects).thenAnswer {
-      trace.add("projects")
-      emptyArray<Project>()
-    }
+    recordOpenProjectChecks { trace.add("projects") }
 
     assertEmpty(WriteAction.computeAndWait<List<com.intellij.openapi.projectRoots.Sdk>, RuntimeException> {
       IdeSdks.getInstance().setAndroidSdkPath(path)
@@ -129,10 +126,7 @@ class IdeSdksPathChangeTest : HeavyPlatformTestCase() {
     point.registerExtensions(listOf(descriptor), DefaultPluginDescriptor(PluginId.getId("sdk-path-change-test"), javaClass.classLoader), null)
     try {
       assertEmpty(LazyLegacyListener.trace)
-      `when`(projectManager.openProjects).thenAnswer {
-        LazyLegacyListener.trace.add("projects")
-        emptyArray<Project>()
-      }
+      recordOpenProjectChecks { LazyLegacyListener.trace.add("projects") }
       WriteAction.runAndWait<RuntimeException> { IdeSdks.getInstance().setAndroidSdkPath(sdk.toFile()) }
       assertEquals(listOf("init", "projects"), LazyLegacyListener.trace)
     }
@@ -144,6 +138,19 @@ class IdeSdksPathChangeTest : HeavyPlatformTestCase() {
         },
         { LazyLegacyListener.trace.clear() },
       )
+    }
+  }
+
+  /**
+   * Records only the calls of the test thread.
+   * The platform calls `ProjectManager.getOpenProjects` also from pooled threads, for example in `FileBasedIndexImpl.SimpleFlusher`.
+   * The SDK path code runs on the test thread.
+   */
+  private fun recordOpenProjectChecks(record: () -> Unit) {
+    val testThread = Thread.currentThread()
+    `when`(projectManager.openProjects).thenAnswer {
+      if (Thread.currentThread() === testThread) record()
+      emptyArray<Project>()
     }
   }
 
