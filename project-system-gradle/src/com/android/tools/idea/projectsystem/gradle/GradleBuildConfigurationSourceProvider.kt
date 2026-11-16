@@ -30,7 +30,6 @@ import com.intellij.openapi.vfs.VfsUtil
 import com.intellij.openapi.vfs.VirtualFile
 import java.util.Comparator
 import org.jetbrains.android.facet.AndroidRootUtil
-import org.jetbrains.kotlin.utils.yieldIfNotNull
 import org.jetbrains.plugins.gradle.service.resolve.getVersionCatalogFiles
 
 private const val BUILD_ORDER_BASE = 1_000_000
@@ -93,12 +92,11 @@ class GradleBuildConfigurationSourceProvider(private val project: Project) : Bui
 
   private fun findConfigurationFiles() = sequence {
     holderModules.forEachIndexed { index, module ->
-      yieldIfNotNull(
-        GradleProjectSystemUtil.getGradleModuleModel(module.module)
-          ?.buildFilePath
-          ?.let { VfsUtil.findFileByIoFile(it, false) }
-          ?.describe(module.projectDisplayName, module.orderBase + index)
-      )
+      GradleProjectSystemUtil.getGradleModuleModel(module.module)
+        ?.buildFilePath
+        ?.let { VfsUtil.findFileByIoFile(it, false) }
+        ?.describe(module.projectDisplayName, module.orderBase + index)
+        ?.let { yield(it) }
 
       // include all .gradle and ProGuard files from each module
       for (file in findAllGradleScriptsInModule(module.module)) {
@@ -118,22 +116,19 @@ class GradleBuildConfigurationSourceProvider(private val project: Project) : Bui
     val projectRootFolder = project.baseDir
     if (projectRootFolder != null) {
 
-      yieldIfNotNull(projectRootFolder.findChild(SdkConstants.FN_GRADLE_PROPERTIES)?.describe("Project Properties", BUILD_WIDE_ORDER_BASE))
+      projectRootFolder.findChild(SdkConstants.FN_GRADLE_PROPERTIES)?.describe("Project Properties", BUILD_WIDE_ORDER_BASE)?.let { yield(it) }
 
-      yieldIfNotNull(
-        projectRootFolder
-          .findFileByRelativePath(FileUtilRt.toSystemIndependentName(GradleProjectSystemUtil.GRADLEW_PROPERTIES_PATH))
-          ?.describe("Gradle Version", BUILD_WIDE_ORDER_BASE)
-      )
+      projectRootFolder
+        .findFileByRelativePath(FileUtilRt.toSystemIndependentName(GradleProjectSystemUtil.GRADLEW_PROPERTIES_PATH))
+        ?.describe("Gradle Version", BUILD_WIDE_ORDER_BASE)
+        ?.let { yield(it) }
 
-      yieldIfNotNull(projectRootFolder.findChild(SdkConstants.FN_SETTINGS_GRADLE)?.describe("Project Settings", BUILD_WIDE_ORDER_BASE))
+      projectRootFolder.findChild(SdkConstants.FN_SETTINGS_GRADLE)?.describe("Project Settings", BUILD_WIDE_ORDER_BASE)?.let { yield(it) }
 
-      yieldIfNotNull(projectRootFolder.findChild(SdkConstants.FN_SETTINGS_GRADLE_KTS)?.describe("Project Settings", BUILD_WIDE_ORDER_BASE))
+      projectRootFolder.findChild(SdkConstants.FN_SETTINGS_GRADLE_KTS)?.describe("Project Settings", BUILD_WIDE_ORDER_BASE)?.let { yield(it) }
 
       if (DeclarativeStudioSupport.isEnabled()) {
-        yieldIfNotNull(
-          projectRootFolder.findChild(SdkConstants.FN_SETTINGS_GRADLE_DECLARATIVE)?.describe("Project Settings", BUILD_WIDE_ORDER_BASE)
-        )
+        projectRootFolder.findChild(SdkConstants.FN_SETTINGS_GRADLE_DECLARATIVE)?.describe("Project Settings", BUILD_WIDE_ORDER_BASE)?.let { yield(it) }
       }
 
       ModuleManager.getInstance(project)
@@ -143,7 +138,7 @@ class GradleBuildConfigurationSourceProvider(private val project: Project) : Bui
         .toSet()
         .forEach { yield(it.value.describe("Version Catalog \"${it.key}\"", BUILD_WIDE_ORDER_BASE)) }
 
-      yieldIfNotNull(projectRootFolder.findChild(SdkConstants.FN_LOCAL_PROPERTIES)?.describe("SDK Location", BUILD_WIDE_ORDER_BASE))
+      projectRootFolder.findChild(SdkConstants.FN_LOCAL_PROPERTIES)?.describe("SDK Location", BUILD_WIDE_ORDER_BASE)?.let { yield(it) }
     }
 
     if (!ApplicationManager.getApplication().isUnitTestMode) {

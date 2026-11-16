@@ -36,7 +36,6 @@ import java.util.concurrent.atomic.AtomicBoolean
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.future.await
 import kotlinx.coroutines.job
-import org.jetbrains.kotlin.utils.identity
 
 /**
  * Render configuration to be used when rendering the given [model].
@@ -181,7 +180,7 @@ class LayoutlibSceneRenderConfiguration(
   var sessionClockProvider: () -> SessionClock = ::RealTimeSessionClock
 
   /** No-op in production, intended to be used for testing purposes only. */
-  private var wrapRenderTaskBuilder: (RenderTaskBuilder) -> RenderTaskBuilder = identity()
+  private var wrapRenderTaskBuilder: (RenderTaskBuilder) -> RenderTaskBuilder = { it }
 
   @TestOnly
   fun setRenderTaskBuilderWrapperForTest(wrapper: (RenderTaskBuilder) -> RenderTaskBuilder) {

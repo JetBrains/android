@@ -31,7 +31,6 @@ jvm_library(
         "//libraries/jetbrains/annotations",
         "@lib//:kotlin-stdlib",
         "//libraries/kotlinx/coroutines/core",
-        "//libraries/kotlinc/kotlin-compiler-common:libraries-kotlinc-kotlin-compiler-common",
         "//libraries/protobuf",
         "//android/adt-ui",
         "//android/analytics",

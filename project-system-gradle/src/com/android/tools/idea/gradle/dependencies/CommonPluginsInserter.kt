@@ -33,8 +33,8 @@ import com.android.tools.idea.gradle.dsl.api.settings.PluginManagementModel
 import com.android.tools.idea.gradle.dsl.api.settings.PluginsBlockModel
 import com.intellij.openapi.diagnostic.Logger
 import com.intellij.psi.PsiFile
+import com.intellij.util.containers.ContainerUtil
 import org.gradle.api.plugins.JavaPlatformPlugin.CLASSPATH_CONFIGURATION_NAME
-import org.jetbrains.kotlin.utils.addIfNotNull
 
 open class CommonPluginsInserter(private val projectModel: ProjectBuildModel) : PluginsInserter {
   /**
@@ -188,7 +188,7 @@ open class CommonPluginsInserter(private val projectModel: ProjectBuildModel) : 
     if (plugin != null) {
       plugin.version().resolve().setValue(version)
       val result = mutableSetOf<PsiFile>()
-      result.addIfNotNull(psiFile)
+      ContainerUtil.addIfNotNull(result, psiFile)
       return TryAddResult(result, true)
     }
     return TryAddResult.failed()
@@ -243,7 +243,7 @@ open class CommonPluginsInserter(private val projectModel: ProjectBuildModel) : 
     val buildscriptDependencies = buildModel.buildscript().dependencies()
     if (!buildscriptDependencies.hasArtifact(matcher)) {
       buildscriptDependencies.addArtifact(CLASSPATH_CONFIGURATION_NAME, dependency, excludes).also {
-        updatedFiles.addIfNotNull(buildModel.psiFile)
+        ContainerUtil.addIfNotNull(updatedFiles, buildModel.psiFile)
       }
     }
     return updatedFiles
@@ -268,7 +268,7 @@ open class CommonPluginsInserter(private val projectModel: ProjectBuildModel) : 
         "${parsedDependency.group}:${parsedDependency.name}:\$$variableName",
         excludes,
       )
-      updatedFiles.addIfNotNull(buildModel.psiFile)
+      ContainerUtil.addIfNotNull(updatedFiles, buildModel.psiFile)
     }
     return updatedFiles
   }
@@ -319,7 +319,7 @@ open class CommonPluginsInserter(private val projectModel: ProjectBuildModel) : 
     if (isSingleModuleProject() && !projectPlugins.hasPlugin(matcher)) {
       // need to have version here as it's a single module plugin
       projectPlugins.applyPlugin(pluginId, version, null)
-      changedFiles.addIfNotNull(projectPlugins.psiElement?.containingFile)
+      ContainerUtil.addIfNotNull(changedFiles, projectPlugins.psiElement?.containingFile)
     } else {
       // Insert plugins for module in case
       // - buildModel is a separate module
@@ -327,7 +327,7 @@ open class CommonPluginsInserter(private val projectModel: ProjectBuildModel) : 
 
       if (!projectPlugins.hasPlugin(matcher)) {
         projectPlugins.applyPlugin(pluginId, version, apply)
-        changedFiles.addIfNotNull(projectPlugins.psiElement?.containingFile)
+        ContainerUtil.addIfNotNull(changedFiles, projectPlugins.psiElement?.containingFile)
       }
       if (moduleInsertion) {
         addPlugin(pluginId, buildModel, matcher)?.also { changedFiles.add(it) }
@@ -368,7 +368,7 @@ open class CommonPluginsInserter(private val projectModel: ProjectBuildModel) : 
   ): Set<PsiFile> {
     val changedFiles = mutableSetOf<PsiFile>()
     settingsPlugins.applyPlugin(pluginId, version, apply)
-    changedFiles.addIfNotNull(projectModel.projectSettingsModel?.psiFile)
+    ContainerUtil.addIfNotNull(changedFiles, projectModel.projectSettingsModel?.psiFile)
     return changedFiles
   }
 
@@ -381,7 +381,7 @@ open class CommonPluginsInserter(private val projectModel: ProjectBuildModel) : 
 
     settingsFile?.plugins()?.let {
       it.applyPlugin(pluginId, version)
-      changedFiles.addIfNotNull(projectModel.projectSettingsModel?.psiFile)
+      ContainerUtil.addIfNotNull(changedFiles, projectModel.projectSettingsModel?.psiFile)
     }
 
     return changedFiles
@@ -419,7 +419,7 @@ open class CommonPluginsInserter(private val projectModel: ProjectBuildModel) : 
     val version = dependencyObject.version
     if (version != null && artifact != null) {
       artifact.version().resolve().setValue(version.toString())
-      updatedFiles.addIfNotNull(buildModel.psiFile)
+      ContainerUtil.addIfNotNull(updatedFiles, buildModel.psiFile)
       return TryAddResult(updatedFiles, true)
     }
     return TryAddResult.failed()

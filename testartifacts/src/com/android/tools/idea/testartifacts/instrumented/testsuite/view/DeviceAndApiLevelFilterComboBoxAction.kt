@@ -32,7 +32,6 @@ import java.util.TreeSet
 import javax.swing.Icon
 import javax.swing.JComponent
 import javax.swing.plaf.basic.BasicHTML
-import org.jetbrains.kotlin.utils.alwaysTrue
 
 private const val ALL_DEVICES: String = "All devices"
 
@@ -42,7 +41,7 @@ class DeviceAndApiLevelFilterComboBoxAction : ComboBoxAction(), DumbAware {
   private val myAvailableDevices: MutableSet<AndroidDevice> = mutableSetOf()
   private var myText: String = ALL_DEVICES
   private var myIcon: Icon? = StudioIcons.DeviceExplorer.MULTIPLE_DEVICES
-  private var myFilter: ((AndroidDevice) -> Boolean) = alwaysTrue()
+  private var myFilter: ((AndroidDevice) -> Boolean) = { true }
   val filter: ((AndroidDevice) -> Boolean)
     get() = { myFilter(it) }
 
@@ -64,7 +63,7 @@ class DeviceAndApiLevelFilterComboBoxAction : ComboBoxAction(), DumbAware {
   fun createActionGroup(): DefaultActionGroup {
     val actionGroup = DefaultActionGroup()
 
-    actionGroup.add(createFilterAction(ALL_DEVICES, StudioIcons.DeviceExplorer.MULTIPLE_DEVICES, alwaysTrue()))
+    actionGroup.add(createFilterAction(ALL_DEVICES, StudioIcons.DeviceExplorer.MULTIPLE_DEVICES) { true })
     actionGroup.addSeparator()
 
     val apiLevelGroup = DefaultActionGroup("API level", true)

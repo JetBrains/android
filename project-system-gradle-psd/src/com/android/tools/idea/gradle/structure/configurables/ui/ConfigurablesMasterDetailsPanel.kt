@@ -41,7 +41,6 @@ import javax.swing.event.TreeModelEvent
 import javax.swing.event.TreeModelListener
 import javax.swing.tree.TreeNode
 import javax.swing.tree.TreePath
-import org.jetbrains.kotlin.utils.addIfNotNull
 
 const val PROPERTY_PLACE_NAME: String = "android.psd.property"
 
@@ -139,9 +138,9 @@ abstract class ConfigurablesMasterDetailsPanel<ModelT>(
     }
 
     return ArrayList<AnAction>().apply {
-      addIfNotNull(createActionInstance)
-      addIfNotNull(removeActionInstance)
-      addIfNotNull(renameActionInstance)
+      createActionInstance?.let { add(it) }
+      removeActionInstance?.let { add(it) }
+      renameActionInstance?.let { add(it) }
     }
   }
 

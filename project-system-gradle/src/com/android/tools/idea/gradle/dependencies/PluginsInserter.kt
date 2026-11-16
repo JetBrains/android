@@ -20,8 +20,8 @@ import com.android.tools.idea.gradle.dsl.api.GradleBuildModel
 import com.android.tools.idea.gradle.dsl.api.dependencies.ArtifactDependencySpec
 import com.android.tools.idea.gradle.dsl.api.repositories.RepositoriesModel
 import com.intellij.psi.PsiFile
+import com.intellij.util.containers.ContainerUtil
 import org.gradle.api.plugins.JavaPlatformPlugin.CLASSPATH_CONFIGURATION_NAME
-import org.jetbrains.kotlin.utils.addIfNotNull
 
 interface PluginsInserter {
 
@@ -65,7 +65,7 @@ interface PluginsInserter {
       if (succeed) {
         val set = mutableSetOf<PsiFile>()
         set.addAll(changedFiles)
-        set.addIfNotNull(f())
+        ContainerUtil.addIfNotNull(set, f())
         return TryAddResult(set, true)
       }
       return this

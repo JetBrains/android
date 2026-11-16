@@ -20,7 +20,6 @@ import com.android.tools.asdriver.tests.AndroidSystem
 import com.android.tools.asdriver.tests.MavenRepo
 import com.android.tools.idea.layoutinspector.runningdevices.ui.ActiveTabState
 import java.util.concurrent.TimeUnit
-import org.jetbrains.kotlin.utils.join
 import org.junit.Rule
 import org.junit.Test
 
@@ -32,16 +31,13 @@ class OnDeviceRenderingIntegrationTest {
     val project = AndroidProject("tools/adt/idea/layout-inspector/integration/testData/projects/emptyApplication")
 
     system.installation.addVmOption(
-      join(
-        listOf(
-          // Enable debug logging
-          "-Didea.log.debug.categories=#${LayoutInspector::class.java.name},${ActiveTabState::class.java.name}",
-          "-Dlayout.inspector.dynamic.layout.inspector.enable.auto.connect.foreground=true",
-          "-Dlayout.inspector.dynamic.layout.inspector.enable.running.devices=true",
-          "-Dlayout.inspector.dynamic.layout.inspector.on.device.rendering=true",
-        ),
-        "\n",
-      )
+      listOf(
+        // Enable debug logging
+        "-Didea.log.debug.categories=#${LayoutInspector::class.java.name},${ActiveTabState::class.java.name}",
+        "-Dlayout.inspector.dynamic.layout.inspector.enable.auto.connect.foreground=true",
+        "-Dlayout.inspector.dynamic.layout.inspector.enable.running.devices=true",
+        "-Dlayout.inspector.dynamic.layout.inspector.on.device.rendering=true",
+      ).joinToString("\n")
     )
 
     // Create a maven repo and set it up in the installation and environment

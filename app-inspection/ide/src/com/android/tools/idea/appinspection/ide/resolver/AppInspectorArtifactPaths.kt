@@ -28,7 +28,6 @@ import java.nio.file.Paths
 import java.nio.file.StandardCopyOption
 import java.util.concurrent.ConcurrentHashMap
 import kotlin.io.path.exists
-import org.jetbrains.kotlin.utils.ThreadSafe
 
 @VisibleForTesting const val INSPECTOR_JARS_DIR = "inspector-jars"
 
@@ -44,7 +43,6 @@ const val INSPECTOR_JAR = "inspector.jar"
  *
  * The directory structure follows the following scheme: $cache_dir/&lt;group_id&gt;/&lt;artifact_id&gt;/&lt;version&gt;/inspector.jar
  */
-@ThreadSafe
 class AppInspectorArtifactPaths(private val fileService: FileService) {
 
   /**

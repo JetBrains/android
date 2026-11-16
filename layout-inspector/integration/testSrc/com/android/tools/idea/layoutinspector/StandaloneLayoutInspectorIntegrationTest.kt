@@ -21,7 +21,6 @@ import com.android.tools.asdriver.tests.MavenRepo
 import java.nio.charset.StandardCharsets
 import java.nio.file.Files
 import java.util.concurrent.TimeUnit
-import org.jetbrains.kotlin.utils.join
 import org.junit.Rule
 import org.junit.Test
 
@@ -34,14 +33,11 @@ class StandaloneLayoutInspectorIntegrationTest {
     val project = AndroidProject("tools/adt/idea/layout-inspector/integration/testData/projects/emptyApplication")
 
     system.installation.addVmOption(
-      join(
-        listOf(
-          "-Didea.log.debug.categories=#com.android.tools.idea.layoutinspector.LayoutInspector",
-          "-Dlayout.inspector.dynamic.layout.inspector.enable.auto.connect.foreground=true",
-          "-Dlayout.inspector.dynamic.layout.inspector.enable.running.devices=false",
-        ),
-        "\n",
-      )
+      listOf(
+        "-Didea.log.debug.categories=#com.android.tools.idea.layoutinspector.LayoutInspector",
+        "-Dlayout.inspector.dynamic.layout.inspector.enable.auto.connect.foreground=true",
+        "-Dlayout.inspector.dynamic.layout.inspector.enable.running.devices=false",
+      ).joinToString("\n")
     )
 
     // Create a maven repo and set it up in the installation and environment

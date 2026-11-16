@@ -38,7 +38,6 @@ import org.jetbrains.kotlin.lexer.KtTokens
 import org.jetbrains.kotlin.psi.KtBlockExpression
 import org.jetbrains.kotlin.psi.KtNamedFunction
 import org.jetbrains.kotlin.psi.KtPsiFactory
-import org.jetbrains.kotlin.utils.join
 
 class AddSuperCallFix(element: PsiElement, private val superMethod: PsiMethod) : PsiBasedModCommandAction<PsiElement>(element) {
 
@@ -134,7 +133,7 @@ class AddSuperCallFix(element: PsiElement, private val superMethod: PsiMethod) :
       }
 
       append("super.${method.name}(")
-      append(join(method.parameterList.parameters.map { it.name }, ","))
+      append(method.parameterList.parameters.joinToString(",") { it.name })
       append(");")
     }
   }
@@ -157,7 +156,7 @@ class AddSuperCallFix(element: PsiElement, private val superMethod: PsiMethod) :
       append("super")
       qualifiedClass?.let { append("<${it}>") }
       append(".${method.name}(")
-      append(join(method.valueParameters.map { it.name ?: "" }, ","))
+      append(method.valueParameters.joinToString(",") { it.name ?: "" })
       append(")")
     }
   }

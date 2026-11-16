@@ -50,7 +50,6 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import org.jetbrains.kotlin.utils.findIsInstanceAnd
 
 /**
  * Minimum duration for the timeline. For transitions as snaps duration is 0. Minimum timeline duration allows to interact with timeline
@@ -238,7 +237,7 @@ abstract class AnimationPreview<T : AnimationManager>(
       val component = newSelection?.component ?: return
       // If single supported animation tab is selected.
       // We assume here only supported animations could be opened.
-      selectedAnimation = animations.findIsInstanceAnd<SupportedAnimationManager> { it.tab.component == component }
+      selectedAnimation = animations.filterIsInstance<SupportedAnimationManager>().firstOrNull { it.tab.component == component }
       if (component is AllTabPanel) { // If coordination tab is selected.
         component.addTimeline(timeline)
       } else {

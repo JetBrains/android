@@ -30,7 +30,6 @@ import com.intellij.testFramework.RuleChain
 import com.intellij.testFramework.RunsInEdt
 import java.awt.Dimension
 import org.jetbrains.android.UndisposedAndroidObjectsCheckerRule
-import org.jetbrains.kotlin.utils.keysToMap
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -189,6 +188,6 @@ class BuildAnalyzerComboBoxViewTest {
 
   private fun grabElementsVisibilityStatus(names: Set<String>): Map<String, Boolean> {
     val descendants = TreeWalker(view.wholePanel).descendants()
-    return names.keysToMap { name -> descendants.find { it.name == name }?.isVisible == true }
+    return names.associateWith { name -> descendants.find { it.name == name }?.isVisible == true }
   }
 }

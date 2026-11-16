@@ -36,10 +36,8 @@ import java.nio.file.NoSuchFileException
 import java.nio.file.Path
 import java.nio.file.Paths
 import java.util.concurrent.Executor
-import org.jetbrains.kotlin.utils.ThreadSafe
 
 /** Cache of AAR resource repositories. */
-@ThreadSafe
 open class AarResourceRepositoryCache protected constructor() {
   private val myProtoRepositories = CacheBuilder.newBuilder().softValues().build<Path, AarProtoResourceRepository>()
   private val mySourceRepositories = CacheBuilder.newBuilder().softValues().build<ResourceFolder, AarSourceResourceRepository>()

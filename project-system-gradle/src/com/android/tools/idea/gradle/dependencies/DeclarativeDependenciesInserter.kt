@@ -22,7 +22,7 @@ import com.android.tools.idea.gradle.dsl.api.dependencies.ArtifactDependencySpec
 import com.android.tools.idea.gradle.dsl.api.dependencies.DependenciesModel
 import com.android.tools.idea.gradle.dsl.parser.elements.GradleDslElement
 import com.intellij.psi.PsiFile
-import org.jetbrains.kotlin.utils.addIfNotNull
+import com.intellij.util.containers.ContainerUtil
 
 /** We assume for now that declarative project is pure (no non-declarative modules) and no version catalog in it. */
 class DeclarativeDependenciesInserter : DependenciesInserter() {
@@ -115,7 +115,7 @@ class DeclarativeDependenciesInserter : DependenciesInserter() {
     changedFiles: MutableSet<PsiFile>,
   ): MutableSet<PsiFile> {
     if (!dependenciesModel.hasArtifact(matcher)) {
-      dependenciesModel.addArtifact(configuration, dependency).also { changedFiles.addIfNotNull(dependenciesModel.holder.getFile()) }
+      dependenciesModel.addArtifact(configuration, dependency).also { ContainerUtil.addIfNotNull(changedFiles, dependenciesModel.holder.getFile()) }
     }
     return changedFiles
   }
@@ -137,7 +137,7 @@ class DeclarativeDependenciesInserter : DependenciesInserter() {
 
     if (!buildscriptDependencies.hasArtifact(matcher)) {
       buildscriptDependencies.addPlatformArtifact(configuration, dependency, enforced).also {
-        changedFiles.addIfNotNull(parsedModel.psiFile)
+        ContainerUtil.addIfNotNull(changedFiles, parsedModel.psiFile)
       }
     }
     return changedFiles

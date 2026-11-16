@@ -23,7 +23,6 @@ import com.google.wireless.android.sdk.stats.AndroidStudioEvent
 import com.google.wireless.android.sdk.stats.BuildErrorMessage
 import com.intellij.build.events.BuildIssueEvent
 import com.intellij.build.events.MessageEvent
-import org.jetbrains.kotlin.utils.filterIsInstanceAnd
 import org.junit.Test
 
 class TomlErrorTest : AbstractSyncFailureIntegrationTest() {
@@ -38,7 +37,7 @@ class TomlErrorTest : AbstractSyncFailureIntegrationTest() {
           events.firstOrNull()?.let { expect.that(it.message).isEqualTo("Invalid TOML catalog definition.") }
         }
         // Make sure no additional error build issue events are generated
-        expect.that(buildEvents.filterIsInstanceAnd<MessageEvent> { it !is BuildIssueEvent }).isEmpty()
+        expect.that(buildEvents.filterIsInstance<MessageEvent>().filter { it !is BuildIssueEvent }).isEmpty()
         expect.that(buildEvents.finishEventFailures()).isEmpty()
       },
       verifyFailureReported = {

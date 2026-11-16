@@ -19,7 +19,6 @@ import com.android.tools.idea.layoutinspector.LayoutInspectorBundle
 import com.intellij.openapi.application.edtWriteAction
 import com.intellij.openapi.editor.Editor
 import com.intellij.openapi.editor.ex.FoldingModelEx
-import org.jetbrains.kotlin.utils.indexOfFirst
 
 private const val RECORD_READ_OF = "at androidx.compose.runtime.CompositionImpl.recordReadOf"
 private const val SNAPSHOT_READABLE = "at androidx.compose.runtime.snapshots.SnapshotKt.readable"
@@ -160,7 +159,7 @@ internal class RecompositionFoldingDetector(private val editor: Editor) {
    */
   private fun foldDetailedValue(start: Int): Int {
     // Find the end of the value by searching for the empty line before the stacktrace:
-    val next = lines.indexOfFirst(start) { it.isEmpty() }
+    val next = (start..lines.lastIndex).firstOrNull { lines[it].isEmpty() } ?: -1
     if (next > start) {
       val placeholderText = LayoutInspectorBundle.message("layout.inspector.value.folding.hint")
       editor.foldingModel.addFoldRegion(startOffset(start), endOffset(next), placeholderText)?.let { it.isExpanded = false }
@@ -262,7 +261,7 @@ internal class RecompositionFoldingDetector(private val editor: Editor) {
    * empty line.
    */
   private fun foldEndOfException(start: Int): Int {
-    var next = lines.indexOfFirst(start) { it.isEmpty() }
+    var next = (start..lines.lastIndex).firstOrNull { lines[it].isEmpty() } ?: -1
     if (next < 0) {
       return start
     }

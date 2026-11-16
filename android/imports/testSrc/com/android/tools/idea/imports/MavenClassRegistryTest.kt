@@ -29,7 +29,6 @@ import kotlinx.coroutines.test.TestCoroutineScheduler
 import kotlinx.coroutines.test.TestScope
 import kotlinx.serialization.json.Json
 import org.jetbrains.kotlin.name.FqName
-import org.jetbrains.kotlin.utils.mapToSetOrEmpty
 import org.junit.Assert.assertThrows
 import org.junit.Rule
 import org.junit.Test
@@ -622,8 +621,8 @@ class MavenClassRegistryTest {
     // Check if we have a valid built-in index file.
     Json.parseToJsonElement(data)
 
-    val ids = mavenClassRegistry.lookup.coordinateList.mapToSetOrEmpty { "${it.groupId}:${it.artifactId}" }
-    assertThat(ids).containsAllIn(GoogleMavenArtifactId.entries.mapToSetOrEmpty { it.toString() })
+    val ids = mavenClassRegistry.lookup.coordinateList.mapTo(mutableSetOf()) { "${it.groupId}:${it.artifactId}" }.ifEmpty { emptySet() }
+    assertThat(ids).containsAllIn(GoogleMavenArtifactId.entries.mapTo(mutableSetOf()) { it.toString() }.ifEmpty { emptySet() })
   }
 
   @Test

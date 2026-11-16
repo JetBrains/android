@@ -27,7 +27,7 @@ import com.android.tools.idea.gradle.dsl.api.dependencies.ArtifactDependencySpec
 import com.android.tools.idea.gradle.dsl.api.settings.PluginsBlockModel
 import com.intellij.openapi.diagnostic.Logger
 import com.intellij.psi.PsiFile
-import org.jetbrains.kotlin.utils.addIfNotNull
+import com.intellij.util.containers.ContainerUtil
 
 class DeclarativePluginsInserter(private val projectModel: ProjectBuildModel) : CommonPluginsInserter(projectModel) {
   override fun applySettingsPlugin(pluginId: String, version: String): Set<PsiFile> {
@@ -35,7 +35,7 @@ class DeclarativePluginsInserter(private val projectModel: ProjectBuildModel) : 
 
     getSettingsModel()?.plugins()?.let {
       it.applyPlugin(pluginId, version)
-      changedFiles.addIfNotNull(projectModel.declarativeSettingsModel?.psiFile)
+      ContainerUtil.addIfNotNull(changedFiles, projectModel.declarativeSettingsModel?.psiFile)
     }
 
     return changedFiles
@@ -158,7 +158,7 @@ class DeclarativePluginsInserter(private val projectModel: ProjectBuildModel) : 
     if (plugin != null) {
       plugin.version().resolve().setValue(version)
       val result = mutableSetOf<PsiFile>()
-      result.addIfNotNull(projectModel.declarativeSettingsModel?.psiFile)
+      ContainerUtil.addIfNotNull(result, projectModel.declarativeSettingsModel?.psiFile)
       return result
     }
     return setOf()
@@ -186,7 +186,7 @@ class DeclarativePluginsInserter(private val projectModel: ProjectBuildModel) : 
     return declarativeBuildModel.let { model ->
       if (model.existingAndroidElement() == null) {
         model.createAndroidElement(type)
-        changedFiles.addIfNotNull(model.psiFile)
+        ContainerUtil.addIfNotNull(changedFiles, model.psiFile)
       }
       changedFiles
     }

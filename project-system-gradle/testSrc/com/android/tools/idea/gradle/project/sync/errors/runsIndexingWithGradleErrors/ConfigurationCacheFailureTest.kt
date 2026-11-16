@@ -37,7 +37,6 @@ import com.intellij.build.events.impl.FinishBuildEventImpl
 import com.intellij.util.containers.ContainerUtil
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
-import org.jetbrains.kotlin.utils.filterIsInstanceAnd
 import org.junit.After
 import org.junit.Before
 import org.junit.Rule
@@ -99,7 +98,7 @@ class ConfigurationCacheFailureTest {
         events.firstOrNull()?.let { expect.that(it.message).isEqualTo("Configuration cache problems found in this build.") }
       }
       // Make sure no additional error build issue events are generated
-      expect.that(buildEvents.filterIsInstanceAnd<MessageEvent> { it !is BuildIssueEvent }).isEmpty()
+      expect.that(buildEvents.filterIsInstance<MessageEvent>().filter { it !is BuildIssueEvent }).isEmpty()
       expect.that(buildEvents.finishEventFailures()).isEmpty()
 
       val reportedFailureDetails =

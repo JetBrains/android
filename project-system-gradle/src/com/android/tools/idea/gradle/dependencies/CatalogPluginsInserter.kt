@@ -27,8 +27,8 @@ import com.android.tools.idea.gradle.dsl.api.dependencies.VersionDeclarationMode
 import com.android.tools.idea.gradle.dsl.api.ext.ReferenceTo
 import com.android.tools.idea.gradle.dsl.api.settings.PluginsBlockModel
 import com.intellij.psi.PsiFile
+import com.intellij.util.containers.ContainerUtil
 import org.gradle.api.plugins.JavaPlatformPlugin
-import org.jetbrains.kotlin.utils.addIfNotNull
 
 class CatalogPluginsInserter(private val projectModel: ProjectBuildModel) : CommonPluginsInserter(projectModel) {
 
@@ -43,7 +43,7 @@ class CatalogPluginsInserter(private val projectModel: ProjectBuildModel) : Comm
       val reference = ReferenceTo(getCatalogModel().libraries().findProperty(alias), buildscriptDependencies)
       if (!buildscriptDependencies.hasArtifact(matcher)) {
         buildscriptDependencies.addArtifact(JavaPlatformPlugin.CLASSPATH_CONFIGURATION_NAME, reference, excludes).also {
-          updatedFiles.addIfNotNull(buildModel.psiFile)
+          ContainerUtil.addIfNotNull(updatedFiles, buildModel.psiFile)
         }
       }
     }
@@ -75,7 +75,7 @@ class CatalogPluginsInserter(private val projectModel: ProjectBuildModel) : Comm
       val reference = ReferenceTo(getCatalogModel().libraries().findProperty(alias), buildscriptDependencies)
       if (!buildscriptDependencies.hasArtifact(matcher)) {
         buildscriptDependencies.addArtifact(JavaPlatformPlugin.CLASSPATH_CONFIGURATION_NAME, reference, excludes).also {
-          updatedFiles.addIfNotNull(buildModel.psiFile)
+          ContainerUtil.addIfNotNull(updatedFiles, buildModel.psiFile)
         }
       }
     }
@@ -98,7 +98,7 @@ class CatalogPluginsInserter(private val projectModel: ProjectBuildModel) : Comm
       val reference = ReferenceTo(getCatalogModel().plugins().findProperty(alias))
       if (moduleInsertion && !buildModel.hasPlugin(matcher)) {
         buildModel.applyPlugin(reference, null)
-        changedFiles.addIfNotNull(buildModel.psiFile)
+        ContainerUtil.addIfNotNull(changedFiles, buildModel.psiFile)
       }
     }
   }
@@ -123,11 +123,11 @@ class CatalogPluginsInserter(private val projectModel: ProjectBuildModel) : Comm
       val reference = ReferenceTo(getCatalogModel().plugins().findProperty(alias))
       if (insertProjectPlugins) {
         projectPlugins.applyPlugin(reference, apply)
-        changedFiles.addIfNotNull(projectPlugins.psiElement?.containingFile)
+        ContainerUtil.addIfNotNull(changedFiles, projectPlugins.psiElement?.containingFile)
       }
       if (!buildModel.hasPlugin(matcher) && moduleInsertion) {
         buildModel.applyPlugin(reference, null)
-        changedFiles.addIfNotNull(buildModel.psiFile)
+        ContainerUtil.addIfNotNull(changedFiles, buildModel.psiFile)
       }
     }
   }
@@ -146,7 +146,7 @@ class CatalogPluginsInserter(private val projectModel: ProjectBuildModel) : Comm
       val reference = ReferenceTo(getCatalogModel().plugins().findProperty(alias))
       if (!buildModel.hasPlugin(matcher)) {
         buildModel.applyPlugin(reference, null)
-        changedFiles.addIfNotNull(buildModel.psiElement?.containingFile)
+        ContainerUtil.addIfNotNull(changedFiles, buildModel.psiElement?.containingFile)
       }
     }
   }
@@ -170,7 +170,7 @@ class CatalogPluginsInserter(private val projectModel: ProjectBuildModel) : Comm
   ): Set<PsiFile> {
     val (alias, changedFile) = getOrAddPluginToCatalog(pluginId, version, matcher)
     val changedFiles = mutableSetOf<PsiFile>()
-    changedFiles.addIfNotNull(changedFile)
+    ContainerUtil.addIfNotNull(changedFiles, changedFile)
     alias ?: return changedFiles
     handler.invoke(alias, changedFiles)
     return changedFiles

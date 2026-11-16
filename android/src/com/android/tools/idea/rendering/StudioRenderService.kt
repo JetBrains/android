@@ -31,7 +31,6 @@ import com.intellij.openapi.util.Key
 import com.intellij.openapi.util.ShutDownTracker
 import org.jetbrains.android.sdk.getInstance
 import org.jetbrains.annotations.TestOnly
-import org.jetbrains.kotlin.utils.identity
 
 /** Studio-specific [RenderService] management. */
 open class StudioRenderService {
@@ -77,7 +76,7 @@ fun RenderService.taskBuilder(
   buildTarget: AndroidBuildTargetReference,
   configuration: Configuration,
   logger: RenderLogger = createLogger(buildTarget.project),
-  wrapRenderModule: (RenderModelModule) -> RenderModelModule = identity(),
+  wrapRenderModule: (RenderModelModule) -> RenderModelModule = { it },
 ): RenderService.RenderTaskBuilder = taskBuilder(wrapRenderModule(AndroidFacetRenderModelModule(buildTarget)), configuration, logger)
 
 fun getLayoutLibrary(module: Module, target: IAndroidTarget?): LayoutLibrary? {

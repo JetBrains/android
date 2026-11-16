@@ -32,7 +32,6 @@ jvm_library(
         # do not sort,
         "@lib//:studio-platform-provided",
         "//libraries/guava",
-        "//libraries/kotlinc/kotlin-compiler-common:libraries-kotlinc-kotlin-compiler-common",
         "@lib//:kotlin-stdlib",
         "//libraries/protobuf",
         "//java/openapi:java",

@@ -137,6 +137,7 @@ import com.intellij.psi.xml.XmlTokenType
 import com.intellij.ui.ColorUtil
 import com.intellij.ui.scale.JBUIScale
 import com.intellij.util.Processor
+import com.intellij.util.SmartList
 import com.intellij.util.text.nullize
 import com.intellij.util.ui.ColorIcon
 import com.intellij.util.ui.ColorsIcon
@@ -167,8 +168,6 @@ import org.jetbrains.annotations.Contract
 import org.jetbrains.kotlin.idea.references.mainReference
 import org.jetbrains.kotlin.psi.KtSimpleNameExpression
 import org.jetbrains.kotlin.util.capitalizeDecapitalize.toLowerCaseAsciiOnly
-import org.jetbrains.kotlin.utils.SmartList
-import org.jetbrains.kotlin.utils.filterIsInstanceAndTo
 
 private const val RESOURCE_CLASS_SUFFIX = "." + AndroidUtils.R_CLASS_NAME
 private const val ROOT_TAG_PROPERTY = "ROOT_TAG"
@@ -1849,7 +1848,7 @@ fun getIdDeclarationAttribute(project: Project, idResource: ResourceItem): XmlAt
   }
   // TODO: Consider storing XmlAttribute instead of XmlTag in PsiResourceItem.
   val scope = (idResource as? PsiResourceItem)?.tag ?: getItemPsiFile(project, idResource)
-  val attributes: Collection<XmlAttribute> = SyntaxTraverser.psiTraverser(scope).traverse().filterIsInstanceAndTo(SmartList(), predicate)
+  val attributes: Collection<XmlAttribute> = SyntaxTraverser.psiTraverser(scope).traverse().filterIsInstance<XmlAttribute>().filterTo(SmartList(), predicate)
   return attributes.firstOrNull { it.name == "android:id" } ?: attributes.firstOrNull()
 }
 

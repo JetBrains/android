@@ -54,8 +54,8 @@ import com.intellij.psi.util.TypeConversionUtil
 import com.intellij.psi.util.parentOfType
 import com.intellij.psi.xml.XmlAttribute
 import com.intellij.psi.xml.XmlTag
+import com.intellij.util.containers.ContainerUtil
 import org.jetbrains.android.facet.AndroidFacet
-import org.jetbrains.kotlin.utils.addIfNotNull
 
 /** This handles annotation in the data binding expressions (inside `@{}`). */
 class DataBindingExpressionAnnotator : PsiDbVisitor(), Annotator {
@@ -166,9 +166,9 @@ class DataBindingExpressionAnnotator : PsiDbVisitor(), Annotator {
     val nameSet = mutableSetOf<String>()
     AnnotatedElementsSearch.searchElements(inverseMethodAnnotation, moduleScope, PsiMethod::class.java).findAll().forEach { annotatedMethod
       ->
-      nameSet.addIfNotNull(annotatedMethod.name)
+      ContainerUtil.addIfNotNull(nameSet, annotatedMethod.name)
       val annotation = AnnotationUtil.findAnnotation(annotatedMethod, mode.inverseMethod) ?: return@forEach
-      nameSet.addIfNotNull((annotation.findAttributeValue(null) as? PsiLiteralExpression)?.value as? String)
+      ContainerUtil.addIfNotNull(nameSet, (annotation.findAttributeValue(null) as? PsiLiteralExpression)?.value as? String)
     }
     return nameSet
   }

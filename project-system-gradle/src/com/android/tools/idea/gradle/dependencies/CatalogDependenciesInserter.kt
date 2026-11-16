@@ -34,7 +34,7 @@ import com.android.tools.idea.gradle.dsl.api.ext.GradlePropertyModel
 import com.android.tools.idea.gradle.dsl.api.ext.ReferenceTo
 import com.intellij.openapi.diagnostic.Logger
 import com.intellij.psi.PsiFile
-import org.jetbrains.kotlin.utils.addIfNotNull
+import com.intellij.util.containers.ContainerUtil
 
 @Suppress("AddDependencyUsage")
 class CatalogDependenciesInserter(private val projectModel: ProjectBuildModel) : DependenciesInserter() {
@@ -51,7 +51,7 @@ class CatalogDependenciesInserter(private val projectModel: ProjectBuildModel) :
       val reference = ReferenceTo(getCatalogModel().libraries().findProperty(alias), buildscriptDependencies)
       if (!buildscriptDependencies.hasArtifact(matcher)) {
         buildscriptDependencies.addPlatformArtifact(configuration, reference, enforced).also {
-          updatedFiles.addIfNotNull(parsedModel.psiFile)
+          ContainerUtil.addIfNotNull(updatedFiles, parsedModel.psiFile)
         }
       }
     }
@@ -69,7 +69,7 @@ class CatalogDependenciesInserter(private val projectModel: ProjectBuildModel) :
       val dependenciesModel = getDependenciesModel(sourceSetName, parsedModel)
       if (dependenciesModel != null && !dependenciesModel.hasArtifact(matcher)) {
         val reference = ReferenceTo(getCatalogModel().libraries().findProperty(alias), dependenciesModel)
-        dependenciesModel.addArtifact(configuration, reference, excludes).also { changedFiles.addIfNotNull(parsedModel.psiFile) }
+        dependenciesModel.addArtifact(configuration, reference, excludes).also { ContainerUtil.addIfNotNull(changedFiles, parsedModel.psiFile) }
       }
     }
 
@@ -99,7 +99,7 @@ class CatalogDependenciesInserter(private val projectModel: ProjectBuildModel) :
       val reference = ReferenceTo(getCatalogModel().libraries().findProperty(alias), testSuiteModel.useJunitEngine())
       if (!testSuiteModel.useJunitEngine().hasEngineDependency(reference)) {
         testSuiteModel.useJunitEngine().addEngineDependency(reference)
-        changedFiles.addIfNotNull(testSuiteModel.useJunitEngine().psiElement?.containingFile)
+        ContainerUtil.addIfNotNull(changedFiles, testSuiteModel.useJunitEngine().psiElement?.containingFile)
       }
     }
   }
@@ -135,7 +135,7 @@ class CatalogDependenciesInserter(private val projectModel: ProjectBuildModel) :
     ): Set<PsiFile> {
       val updatedFiles = mutableSetOf<PsiFile>()
       val (alias, updatedFile) = getOrAddDependencyToCatalog(projectModel, dependency, matcher)
-      updatedFiles.addIfNotNull(updatedFile)
+      ContainerUtil.addIfNotNull(updatedFiles, updatedFile)
       alias ?: return updatedFiles
       handler.invoke(alias, updatedFiles)
       return updatedFiles

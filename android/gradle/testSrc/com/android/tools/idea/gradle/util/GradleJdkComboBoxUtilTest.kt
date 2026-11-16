@@ -26,7 +26,6 @@ import com.intellij.testFramework.LightPlatformTestCase
 import kotlin.test.assertContentEquals
 import org.jetbrains.android.sdk.AndroidSdkType
 import org.jetbrains.kotlin.idea.framework.KotlinSdkType
-import org.jetbrains.kotlin.utils.filterIsInstanceMapNotNull
 import org.junit.Test
 
 class GradleJdkComboBoxUtilTest : LightPlatformTestCase() {
@@ -62,7 +61,7 @@ class GradleJdkComboBoxUtilTest : LightPlatformTestCase() {
   private fun createJdkComboBoxItems(sdksModel: ProjectSdksModel): Array<Sdk> {
     val modelBuilder = GradleJdkComboBoxUtil.createBoxModel(project, sdksModel).modelBuilder
     modelBuilder.reloadSdks()
-    return modelBuilder.buildModel().items.filterIsInstanceMapNotNull<SdkListItem.SdkItem, Sdk> { it.sdk }.toTypedArray()
+    return modelBuilder.buildModel().items.filterIsInstance<SdkListItem.SdkItem>().mapNotNull { it.sdk }.toTypedArray()
   }
 
   private fun ProjectSdksModel.addSdks(vararg sdks: Sdk): ProjectSdksModel {

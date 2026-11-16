@@ -53,7 +53,6 @@ import javax.swing.Action
 import javax.swing.JComponent
 import javax.swing.JList
 import org.jetbrains.android.dom.navigation.NavigationSchema.TAG_ARGUMENT
-import org.jetbrains.kotlin.utils.doNothing
 
 // open for testing
 class AddArgumentDialog(
@@ -374,7 +373,7 @@ class AddArgumentDialog(
         Type.STRING,
         Type.CUSTOM_PARCELABLE,
         Type.CUSTOM_SERIALIZABLE,
-        Type.CUSTOM_ENUM -> doNothing()
+        Type.CUSTOM_ENUM -> Unit
       }
     }
     return null

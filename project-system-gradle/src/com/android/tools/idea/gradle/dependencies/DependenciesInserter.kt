@@ -22,7 +22,7 @@ import com.android.tools.idea.gradle.dsl.api.dependencies.ArtifactDependencyMode
 import com.android.tools.idea.gradle.dsl.api.dependencies.ArtifactDependencySpec
 import com.android.tools.idea.gradle.dsl.api.dependencies.DependenciesModel
 import com.intellij.psi.PsiFile
-import org.jetbrains.kotlin.utils.addIfNotNull
+import com.intellij.util.containers.ContainerUtil
 
 @Suppress("AddDependencyUsage")
 open class DependenciesInserter {
@@ -39,7 +39,7 @@ open class DependenciesInserter {
 
     if (!buildscriptDependencies.hasArtifact(matcher)) {
       buildscriptDependencies.addPlatformArtifact(configuration, dependency, enforced).also {
-        updatedFiles.addIfNotNull(parsedModel.psiFile)
+        ContainerUtil.addIfNotNull(updatedFiles, parsedModel.psiFile)
       }
     }
 
@@ -58,7 +58,7 @@ open class DependenciesInserter {
     val dependenciesModel = getDependenciesModel(sourceSetName, parsedModel)
     if (dependenciesModel != null && !dependenciesModel.hasArtifact(matcher)) {
       dependenciesModel.addArtifact(configuration, dependency, excludes).also {
-        updateFiles.addIfNotNull(dependenciesModel.psiElement?.containingFile)
+        ContainerUtil.addIfNotNull(updateFiles, dependenciesModel.psiElement?.containingFile)
       }
     }
     return updateFiles
