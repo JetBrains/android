@@ -50,7 +50,6 @@ import org.jetbrains.kotlin.idea.references.KtReference
 import org.jetbrains.kotlin.load.java.NULLABILITY_ANNOTATIONS
 import org.jetbrains.kotlin.psi.KtElement
 import org.jetbrains.kotlin.psi.KtFile
-import org.jetbrains.kotlin.utils.addToStdlib.firstIsInstance
 import org.junit.Rule
 
 abstract class AbstractSafeArgsResolveExtensionTest {
@@ -76,7 +75,7 @@ abstract class AbstractSafeArgsResolveExtensionTest {
       if (caret in fileContent) {
         when (val ref = safeArgsRule.fixture.getReferenceAtCaretPosition()) {
           is KtReference -> ref
-          is PsiMultiReference -> ref.references.firstIsInstance<KtReference>()
+          is PsiMultiReference -> ref.references.firstNotNullOf { it as? KtReference }
           null -> error("No reference at caret")
           else -> error("Unknown reference type ${ref}")
         }
