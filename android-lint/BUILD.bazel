@@ -147,7 +147,6 @@ jvm_library(
         "//libraries/guava",
         "//libraries/jetbrains/annotations",
         "//libraries/junit4",
-        "//libraries/kotlinc/kotlin-compiler-common:libraries-kotlinc-kotlin-compiler-common",
         "//libraries/mockito",
         "//libraries/protobuf",
         "@lib//:truth",

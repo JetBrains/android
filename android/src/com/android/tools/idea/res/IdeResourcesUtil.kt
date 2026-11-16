@@ -167,7 +167,6 @@ import org.jetbrains.android.util.AndroidUtils
 import org.jetbrains.annotations.Contract
 import org.jetbrains.kotlin.idea.references.mainReference
 import org.jetbrains.kotlin.psi.KtSimpleNameExpression
-import org.jetbrains.kotlin.util.capitalizeDecapitalize.toLowerCaseAsciiOnly
 
 private const val RESOURCE_CLASS_SUFFIX = "." + AndroidUtils.R_CLASS_NAME
 private const val ROOT_TAG_PROPERTY = "ROOT_TAG"
@@ -2100,7 +2099,7 @@ fun findOrCreateStateListFiles(
 }
 
 fun buildResourceNameFromStringValue(resourceValue: String): String? {
-  val result = RESOURCE_NAME_DISALLOWED_CHARS.trimAndCollapseFrom(resourceValue, '_').toLowerCaseAsciiOnly()
+  val result = RESOURCE_NAME_DISALLOWED_CHARS.trimAndCollapseFrom(resourceValue, '_').lowercase()
 
   if (result.isEmpty()) return null
   if (CharMatcher.inRange('0', '9').matches(result[0])) return "_$result"

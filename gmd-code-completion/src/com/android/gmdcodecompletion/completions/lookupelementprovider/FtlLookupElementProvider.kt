@@ -28,7 +28,6 @@ import com.android.gmdcodecompletion.ftl.FtlDeviceCatalog
 import com.android.gmdcodecompletion.removeDoubleQuote
 import com.intellij.codeInsight.lookup.LookupElement
 import com.intellij.codeInsight.lookup.LookupElementPresentation
-import org.jetbrains.kotlin.util.capitalizeDecapitalize.toLowerCaseAsciiOnly
 
 /** Generates lookup suggestion list for FTL GMDs */
 object FtlLookupElementProvider : BaseLookupElementProvider() {
@@ -80,7 +79,7 @@ object FtlLookupElementProvider : BaseLookupElementProvider() {
 
   private fun generateFtlOrientationSuggestion(deviceCatalog: FtlDeviceCatalog): Collection<LookupElement> {
     return deviceCatalog.orientation.map {
-      GmdCodeCompletionLookupElement(myValue = it.toLowerCaseAsciiOnly(), myInsertHandler = GmdDevicePropertyInsertHandler())
+      GmdCodeCompletionLookupElement(myValue = it.lowercase(), myInsertHandler = GmdDevicePropertyInsertHandler())
     }
   }
 

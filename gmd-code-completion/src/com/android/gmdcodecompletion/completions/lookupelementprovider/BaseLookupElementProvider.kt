@@ -23,8 +23,6 @@ import com.android.gmdcodecompletion.completions.GmdCodeCompletionLookupElement
 import com.android.gmdcodecompletion.completions.GmdDevicePropertyInsertHandler
 import com.intellij.codeInsight.lookup.LookupElement
 import com.intellij.codeInsight.lookup.LookupElementPresentation
-import org.jetbrains.kotlin.util.capitalizeDecapitalize.toLowerCaseAsciiOnly
-import org.jetbrains.kotlin.util.capitalizeDecapitalize.toUpperCaseAsciiOnly
 
 internal typealias CurrentDeviceProperties = HashMap<ConfigurationParameterName, String>
 
@@ -71,10 +69,10 @@ abstract class BaseLookupElementProvider {
         }
         // Always add 1 to avoid -1 returned by indexOf() when casting to UInt. Keep # bits under 32 to avoid overflow
         // 3 bits
-        scoreBuilder.addScore((BRAND_PRIORITY.indexOf(deviceInfo.brand.toLowerCaseAsciiOnly()) + 1).toUInt(), BRAND_PRIORITY.size.toUInt())
+        scoreBuilder.addScore((BRAND_PRIORITY.indexOf(deviceInfo.brand.lowercase()) + 1).toUInt(), BRAND_PRIORITY.size.toUInt())
         // 2 bits
         scoreBuilder.addScore(
-          (FORM_FACTOR_PRIORITY.indexOf(deviceInfo.formFactor.toUpperCaseAsciiOnly()) + 1).toUInt(),
+          (FORM_FACTOR_PRIORITY.indexOf(deviceInfo.formFactor.uppercase()) + 1).toUInt(),
           FORM_FACTOR_PRIORITY.size.toUInt(),
         )
         val presentation = LookupElementPresentation()

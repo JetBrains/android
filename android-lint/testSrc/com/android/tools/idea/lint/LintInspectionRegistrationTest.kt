@@ -47,7 +47,6 @@ import java.util.Calendar
 import java.util.Locale
 import kotlin.text.Charsets.UTF_8
 import org.jetbrains.android.AndroidTestCase
-import org.jetbrains.kotlin.util.capitalizeDecapitalize.toLowerCaseAsciiOnly
 
 /**
  * Ensures that all relevant lint checks are available and registered
@@ -294,7 +293,7 @@ class $LINT_INSPECTION_PREFIX${id}Inspection :
       if (root == null) {
         sb.append("\nRegister the following inspections in $suffix (and try to preserve case insensitive alphabetical order):\n")
       }
-      for (issue in missing.sortedBy { it.id.toLowerCaseAsciiOnly() }) {
+      for (issue in missing.sortedBy { it.id.lowercase() }) {
         if (issue.isAndroidSpecific() != androidSpecific) {
           continue
         }
