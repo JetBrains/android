@@ -22,7 +22,9 @@ jvm_library(
     runtime_deps = [
         # do not sort,
         "//libraries/kotlinx/datetime",
-        "//libraries/kotlinc/kotlin-compiler-common:libraries-kotlinc-kotlin-compiler-common",
+        "//libraries/kotlinc/kotlin-analysis-api-implementation:libraries-kotlinc-kotlin-analysis-api-implementation",
+        "//libraries/kotlinc/kotlin-build-common:libraries-kotlinc-kotlin-build-common",
+        "//libraries/kotlinc/kotlin-daemon-client:libraries-kotlinc-kotlin-daemon-client",
     ],
     deps = [
         # do not sort,
@@ -92,7 +94,7 @@ jvm_library(
         "//platform/editor-ui-api:editor-ui",
         "//platform/extensions",
         "//android/android-test-framework:testFramework_test_lib",
-        "//libraries/kotlinc/kotlin-compiler-common:libraries-kotlinc-kotlin-compiler-common",
+        "//libraries/kotlinc/kotlin-analysis-api-syntax-surface:libraries-kotlinc-kotlin-analysis-api-syntax-surface",
         "//libraries/mockito",
         "//libraries/mockito-kotlin",
         "//platform/ide-core",

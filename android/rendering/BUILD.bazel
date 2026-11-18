@@ -41,7 +41,7 @@ jvm_library(
         "//libraries/mockito",
         "@lib//:truth",
         "//libraries/kotlin/test:libraries-kotlinTest",
-        "//libraries/kotlinc/kotlin-compiler-common:libraries-kotlinc-kotlin-compiler-common",
+        "//libraries/kotlinc/kotlin-analysis-api-implementation:libraries-kotlinc-kotlin-analysis-api-implementation",
         "//android/adt-testutils:adt-testutils_test_lib",
         "//android/artwork",
         "//android/android-common:common",

@@ -108,7 +108,7 @@ jvm_library(
         "//libraries/junit4",
         "//libraries/jetbrains/annotations",
         "@lib//:truth",
-        "//libraries/kotlinc/kotlin-compiler-common:libraries-kotlinc-kotlin-compiler-common",
+        "//libraries/kotlinc/kotlin-analysis-api-syntax-surface:libraries-kotlinc-kotlin-analysis-api-syntax-surface",
         "@lib//:kotlinc-kotlin-compiler-tests",
         "//android/adt-testutils:adt-testutils_test_lib",
         "//android/android-common:common",

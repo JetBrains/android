@@ -50,7 +50,7 @@ jvm_library(
         "//android/jps-model",
         "//android/project-system",
         "//android/gradle-dsl",
-        "//libraries/kotlinc/kotlin-compiler-common:libraries-kotlinc-kotlin-compiler-common",
+        "//libraries/kotlinc/kotlin-analysis-api-syntax-surface:libraries-kotlinc-kotlin-analysis-api-syntax-surface",
         "//android/adt-testutils:adt-testutils_test_lib",
         "//android/project-system-gradle-repository-search:projectSystem-gradle-repositorySearch",
         "//android/gradle-tooling/studio-gradle-tooling-api:android-gradle-tooling-api",

@@ -1,13 +1,8 @@
 load("@community//build:jps_module.bzl", "jps_module")
 load("@community//build:tests-options.bzl", "jps_test")
-load("@rules_jvm//:jvm.bzl", "jvm_library", "jvm_provided_library")
+load("@rules_jvm//:jvm.bzl", "jvm_library")
 
 ### auto-generated section `build intellij.android.designer` start
-jvm_provided_library(
-    name = "libraries_kotlinc_libraries-kotlinc-kotlin-compiler-ir_provided",
-    lib = "//libraries/kotlinc/kotlin-compiler-ir:libraries-kotlinc-kotlin-compiler-ir",
-)
-
 jvm_library(
     name = "designer",
     srcs = glob(
@@ -40,7 +35,8 @@ jvm_library(
     deps = [
         # do not sort,
         "//libraries/guava",
-        "//libraries/kotlinc/kotlin-compiler-common:libraries-kotlinc-kotlin-compiler-common",
+        "//libraries/kotlinc/kotlin-analysis-api-syntax-surface:libraries-kotlinc-kotlin-analysis-api-syntax-surface",
+        "//libraries/kotlinc/kotlin-analysis-api-implementation:libraries-kotlinc-kotlin-analysis-api-implementation",
         "//android/android:core",
         "//android/adt-ui",
         "//java/java-analysis-impl:analysis-impl",
@@ -113,7 +109,6 @@ jvm_library(
         "//libraries/fastutil",
         "//libraries/protobuf",
         "//libraries/xerces",
-        ":libraries_kotlinc_libraries-kotlinc-kotlin-compiler-ir_provided",
     ],
 )
 ### auto-generated section `build intellij.android.designer` end
@@ -202,9 +197,7 @@ jvm_library(
         # do not sort,
         "//libraries/guava",
         "//libraries/junit4",
-        "//libraries/kotlinc/kotlin-compiler-common:libraries-kotlinc-kotlin-compiler-common",
         "//libraries/fastutil",
-        "//libraries/kotlinc/kotlin-compiler-ir:libraries-kotlinc-kotlin-compiler-ir",
         "//libraries/mockito-kotlin",
         "//libraries/xerces",
         "//android/designer",
@@ -341,7 +334,7 @@ jvm_library(
         "//libraries/jaxb",
         "//libraries/jsoup",
         "//libraries/junit4",
-        "//libraries/kotlinc/kotlin-compiler-common:libraries-kotlinc-kotlin-compiler-common",
+        "//libraries/kotlinc/kotlin-analysis-api-syntax-surface:libraries-kotlinc-kotlin-analysis-api-syntax-surface",
         "//libraries/layoutlib",
         "//android/android:core-tests_test_lib",
         "//android/android:core",

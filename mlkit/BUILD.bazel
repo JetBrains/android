@@ -32,7 +32,7 @@ jvm_library(
         "@lib//:studio-platform-provided",
         "//libraries/guava",
         "//libraries/jetbrains/annotations",
-        "//libraries/kotlinc/kotlin-compiler-common:libraries-kotlinc-kotlin-compiler-common",
+        "//libraries/kotlinc/kotlin-analysis-api-syntax-surface:libraries-kotlinc-kotlin-analysis-api-syntax-surface",
         "//libraries/protobuf",
         "//android/android-common:common",
         "//android/android:core",

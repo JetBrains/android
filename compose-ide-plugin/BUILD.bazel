@@ -12,16 +12,6 @@ create_kotlinc_options(
 )
 
 jvm_provided_library(
-    name = "libraries_kotlinc_libraries-kotlinc-kotlin-compiler-ir_provided",
-    lib = "//libraries/kotlinc/kotlin-compiler-ir:libraries-kotlinc-kotlin-compiler-ir",
-)
-
-jvm_provided_library(
-    name = "libraries_kotlinc_libraries-kotlinc-kotlin-compiler-fir_provided",
-    lib = "//libraries/kotlinc/kotlin-compiler-fir:libraries-kotlinc-kotlin-compiler-fir",
-)
-
-jvm_provided_library(
     name = "libraries_kotlinc_libraries-kotlinc-compose-compiler-plugin_provided",
     lib = "//libraries/kotlinc/compose-compiler-plugin:libraries-kotlinc-compose-compiler-plugin",
 )
@@ -63,9 +53,10 @@ jvm_library(
         "//plugins/kotlin/references",
         "//libraries/guava",
         "//libraries/jetbrains/annotations",
-        "//libraries/kotlinc/analysis-api:libraries-kotlinc-analysis-api",
-        "//libraries/kotlinc/analysis-api-k2:libraries-kotlinc-analysis-api-k2",
-        "//libraries/kotlinc/kotlin-compiler-common:libraries-kotlinc-kotlin-compiler-common",
+        "//libraries/kotlinc/kotlin-analysis-api-syntax-surface:libraries-kotlinc-kotlin-analysis-api-syntax-surface",
+        "//libraries/kotlinc/kotlin-analysis-api-surface:libraries-kotlinc-kotlin-analysis-api-surface",
+        "//libraries/kotlinc/kotlin-analysis-api-fir-diagnostics:libraries-kotlinc-kotlin-analysis-api-fir-diagnostics",
+        "//libraries/kotlinc/kotlin-analysis-api-implementation:libraries-kotlinc-kotlin-analysis-api-implementation",
         "//android/project-system",
         "//android/android-common:common",
         "//android/intellij.android.compose-common:compose-common",
@@ -129,8 +120,6 @@ jvm_library(
         "//plugins/kotlin/code-insight/live-templates-k2:kotlin-codeInsight-liveTemplates",
         "//plugins/kotlin/bundled-compiler-plugins-support:compilerPlugins-support-bundled",
         "//platform/xdebugger-impl/shared",
-        ":libraries_kotlinc_libraries-kotlinc-kotlin-compiler-ir_provided",
-        ":libraries_kotlinc_libraries-kotlinc-kotlin-compiler-fir_provided",
         ":libraries_kotlinc_libraries-kotlinc-compose-compiler-plugin_provided",
     ],
 )
@@ -192,8 +181,10 @@ jvm_library(
         "//libraries/junit4",
         "//libraries/kotlin/reflect",
         "//libraries/jetbrains/annotations",
-        "//libraries/kotlinc/kotlin-compiler-common:libraries-kotlinc-kotlin-compiler-common",
-        "//libraries/kotlinc/analysis-api:libraries-kotlinc-analysis-api",
+        "//libraries/kotlinc/kotlin-analysis-api-syntax-surface:libraries-kotlinc-kotlin-analysis-api-syntax-surface",
+        "//libraries/kotlinc/kotlin-analysis-api-surface:libraries-kotlinc-kotlin-analysis-api-surface",
+        "//libraries/kotlinc/kotlin-analysis-api-implementation:libraries-kotlinc-kotlin-analysis-api-implementation",
+        "//libraries/kotlinc/kotlin-analysis-api-implementation-cli-options:libraries-kotlinc-kotlin-analysis-api-implementation-cli-options",
         "//libraries/kotlinx/coroutines/core",
         "//libraries/kotlinx/coroutines/test",
         "//libraries/mockito",

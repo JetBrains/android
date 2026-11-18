@@ -19,7 +19,6 @@ jvm_library(
     runtime_deps = ["//platform/main/intellij.platform.monolith.main:monolith-main"],
     deps = [
         # do not sort,
-        "//libraries/kotlinc/kotlin-compiler-common:libraries-kotlinc-kotlin-compiler-common",
         "//android/android:core",
         "//android/adt-ui",
         "//libraries/jetbrains/annotations",

@@ -24,7 +24,7 @@ jvm_library(
         "@lib//:studio-platform-provided",
         "//libraries/guava",
         "@lib//:kotlin-stdlib",
-        "//libraries/kotlinc/kotlin-compiler-common:libraries-kotlinc-kotlin-compiler-common",
+        "//libraries/kotlinc/kotlin-analysis-api-implementation:libraries-kotlinc-kotlin-analysis-api-implementation",
         "//platform/util",
         "//platform/util-rt",
     ],

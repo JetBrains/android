@@ -61,7 +61,7 @@ jvm_library(
         "@lib//:truth",
         "@lib//:kotlin-stdlib",
         "//libraries/kotlin/test:libraries-kotlinTest",
-        "//libraries/kotlinc/kotlin-compiler-common:libraries-kotlinc-kotlin-compiler-common",
+        "//libraries/kotlinc/kotlin-analysis-api-syntax-surface:libraries-kotlinc-kotlin-analysis-api-syntax-surface",
         "//android/ml-api",
         "//libraries/junit4",
         "//platform/core-api:core",

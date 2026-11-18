@@ -27,7 +27,7 @@ jvm_library(
         "//android/adt-ui",
         "//libraries/mockito",
         "@lib//:truth",
-        "//libraries/kotlinc/kotlin-compiler-common:libraries-kotlinc-kotlin-compiler-common",
+        "//libraries/kotlinc/kotlin-analysis-api-syntax-surface:libraries-kotlinc-kotlin-analysis-api-syntax-surface",
         "//android/project-system-gradle-psd:projectSystem-gradle-psd",
         "//android/android-common:common",
         "//android/android:core-tests_test_lib",

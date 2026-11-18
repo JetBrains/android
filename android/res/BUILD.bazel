@@ -23,7 +23,8 @@ jvm_library(
     ],
     deps = [
         # do not sort,
-        "//libraries/kotlinc/kotlin-compiler-common:libraries-kotlinc-kotlin-compiler-common",
+        "//libraries/kotlinc/kotlin-analysis-api-syntax-surface:libraries-kotlinc-kotlin-analysis-api-syntax-surface",
+        "//libraries/kotlinc/kotlin-analysis-api-implementation:libraries-kotlinc-kotlin-analysis-api-implementation",
         "//android/adt-testutils:adt-testutils_test_lib",
         "//android/adt-ui",
         "//android/android-common:common",

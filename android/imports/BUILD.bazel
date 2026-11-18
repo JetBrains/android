@@ -50,7 +50,7 @@ jvm_library(
         "//xml/dom-openapi:dom",
         "//xml/xml-psi-api:psi",
         "//xml/xml-analysis-api:analysis",
-        "//libraries/kotlinc/kotlin-compiler-common:libraries-kotlinc-kotlin-compiler-common",
+        "//libraries/kotlinc/kotlin-analysis-api-syntax-surface:libraries-kotlinc-kotlin-analysis-api-syntax-surface",
         "//plugins/color-schemes/warm-neon-color-scheme:color-scheme-warmNeon",
         "//android/project-system",
         "//platform/scratch/plugin",

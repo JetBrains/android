@@ -52,7 +52,7 @@ jvm_library(
         "//libraries/guava",
         "//libraries/hdr-histogram",
         "//libraries/jetbrains/annotations",
-        "//libraries/kotlinc/kotlin-compiler-common:libraries-kotlinc-kotlin-compiler-common",
+        "//libraries/kotlinc/kotlin-analysis-api-implementation:libraries-kotlinc-kotlin-analysis-api-implementation",
         "//libraries/kotlinx/coroutines/core",
         "//libraries/protobuf",
         "//android/android-adb:adb",

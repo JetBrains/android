@@ -30,7 +30,7 @@ jvm_library(
         "@lib//:studio-platform-provided",
         "//libraries/guava",
         "//libraries/jetbrains/annotations",
-        "//libraries/kotlinc/kotlin-compiler-common:libraries-kotlinc-kotlin-compiler-common",
+        "//libraries/kotlinc/kotlin-analysis-api-syntax-surface:libraries-kotlinc-kotlin-analysis-api-syntax-surface",
         "//libraries/kotlinx/coroutines/core",
         "//libraries/protobuf",
         "//android/designer",
@@ -58,7 +58,6 @@ jvm_library(
         "//android/rendering",
         "//android/intellij.android.compose-common:compose-common",
         "//plugins/kotlin/code-insight/api",
-        "//libraries/kotlinc/analysis-api:libraries-kotlinc-analysis-api",
     ],
 )
 ### auto-generated section `build intellij.android.glance-designer` end

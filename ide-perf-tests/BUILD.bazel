@@ -26,7 +26,7 @@ jvm_library(
         "//android/adt-testutils:adt-testutils_test_lib",
         "//android/android-plugin:plugin",
         "@lib//:truth",
-        "//libraries/kotlinc/kotlin-compiler-common:libraries-kotlinc-kotlin-compiler-common",
+        "//libraries/kotlinc/kotlin-analysis-api-syntax-surface:libraries-kotlinc-kotlin-analysis-api-syntax-surface",
         "//platform/editor-ui-api:editor-ui",
         "//platform/lang-impl",
         "//android/intellij.android.testutils:testutils_test_lib",

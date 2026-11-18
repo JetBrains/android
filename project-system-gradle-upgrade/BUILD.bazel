@@ -27,7 +27,6 @@ jvm_library(
         "//libraries/gradle",
         "//libraries/guava",
         "//libraries/jetbrains/annotations",
-        "//libraries/kotlinc/kotlin-compiler-common:libraries-kotlinc-kotlin-compiler-common",
         "//libraries/protobuf",
         "//android/build-common",
         "//android/android-common:common",
