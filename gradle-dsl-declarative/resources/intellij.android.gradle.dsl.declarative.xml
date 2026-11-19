@@ -12,7 +12,9 @@
     <module name="intellij.kotlin.base.util"/>
     <module name="intellij.libraries.commons.lang3"/>
     <module name="intellij.libraries.guava"/>
-    <module name="intellij.libraries.kotlinc.kotlin.compiler.common"/>
+    <module name="intellij.libraries.kotlinc.kotlin.analysis.api.implementation"/>
+    <module name="intellij.libraries.kotlinc.kotlin.build.common"/>
+    <module name="intellij.libraries.kotlinc.kotlin.daemon.client"/>
     <module name="intellij.platform.analysis"/>
     <module name="intellij.platform.codeStyle.impl"/>
     <module name="intellij.platform.core"/>
