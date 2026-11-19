@@ -48,7 +48,6 @@ jvm_library(
     deps = [
         # do not sort,
         "@lib//:kotlin-stdlib",
-        "@lib//:kotlinc-kotlin-compiler-cli-provided",
         "@lib//:studio-platform-provided",
         "//plugins/kotlin/references",
         "//libraries/guava",

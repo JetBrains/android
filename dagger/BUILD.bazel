@@ -31,7 +31,6 @@ jvm_library(
         "//libraries/jetbrains/annotations",
         "@lib//:kotlin-stdlib",
         "//libraries/protobuf",
-        "@lib//:kotlinc-kotlin-compiler-cli-provided",
         "//libraries/kotlinc/kotlin-analysis-api-syntax-surface:libraries-kotlinc-kotlin-analysis-api-syntax-surface",
         "//libraries/kotlinc/kotlin-analysis-api-surface:libraries-kotlinc-kotlin-analysis-api-surface",
         "//libraries/kotlinc/kotlin-analysis-api-implementation:libraries-kotlinc-kotlin-analysis-api-implementation",
