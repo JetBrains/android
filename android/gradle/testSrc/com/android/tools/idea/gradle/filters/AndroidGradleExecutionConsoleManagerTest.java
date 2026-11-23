@@ -43,6 +43,7 @@ import com.intellij.openapi.util.Disposer;
 import com.intellij.util.containers.ContainerUtil;
 import java.util.List;
 import org.jetbrains.annotations.NotNull;
+import org.jetbrains.plugins.gradle.execution.GradleExecutionConsoleManager;
 import org.jetbrains.plugins.gradle.execution.filters.ReRunSyncFilter;
 import org.jetbrains.plugins.gradle.service.execution.GradleExternalTaskConfigurationType;
 import org.jetbrains.plugins.gradle.util.GradleConstants;
@@ -58,11 +59,8 @@ public class AndroidGradleExecutionConsoleManagerTest {
 
   @Test
   public void testGetConsoleManager() {
-    ExternalSystemTask resolveProjectTask = createResolveProjectTask();
-    assertThat(getConsoleManagerFor(resolveProjectTask)).isInstanceOf(AndroidGradleExecutionConsoleManager.class);
-    // Verify that AndroidGradleExecutionConsoleManager is NOT used for execute task task.
-    ExternalSystemTask executeTaskTask = executeTaskTask();
-    assertThat(getConsoleManagerFor(executeTaskTask)).isNotInstanceOf(AndroidGradleExecutionConsoleManager.class);
+    assertThat(getConsoleManagerFor(createResolveProjectTask())).isInstanceOf(GradleExecutionConsoleManager.class);
+    assertThat(getConsoleManagerFor(executeTaskTask())).isInstanceOf(GradleExecutionConsoleManager.class);
   }
 
   @Test
@@ -97,11 +95,13 @@ public class AndroidGradleExecutionConsoleManagerTest {
     try {
       var resolveProjectTask = createResolveProjectTask();
       var consoleManager = getConsoleManagerFor(resolveProjectTask);
-      assertThat(consoleManager).isInstanceOf(AndroidGradleExecutionConsoleManager.class);
+      assertThat(consoleManager).isInstanceOf(GradleExecutionConsoleManager.class);
       var environment = new ExecutionEnvironment();
       var filters = consoleManager.getCustomExecutionFilters(projectRule.getProject(), resolveProjectTask, environment);
-      assertThat(filters.length).isEqualTo(1);
-      assertThat(filters[0]).isInstanceOf(ReRunSyncFilter.class);
+      // AndroidReRunSyncFilter and ReRunSyncFilter link the same text, and the console prefers the link of the earlier filter.
+      assertThat(filters.length).isEqualTo(2);
+      assertThat(filters[0]).isInstanceOf(AndroidReRunSyncFilter.class);
+      assertThat(filters[1]).isInstanceOf(ReRunSyncFilter.class);
       var actions = consoleManager.getCustomContextActions(projectRule.getProject(), resolveProjectTask, environment);
       assertThat(actions.length).isEqualTo(1);
       assertThat(ActionManager.getInstance().getId(actions[0])).isEqualTo("Android.BuildTree.AdditionalActions");
