@@ -13,6 +13,7 @@ dist_plugin(
         "intellij.libraries.sqlite": "//libraries/sqlite",
         "intellij.android.core.webp": "//android/android/webp",
         "intellij.android.core.smali": "//android/android/smali",
+        "intellij.android.core.plugin.idea": "//android/android/plugin.idea",
         "intellij.android.adb": "//android/android-adb:adb",
         "intellij.android.adb.ui": "//android/android-adb-ui:adb-ui",
         "intellij.android.adt.ui": "//android/adt-ui",
@@ -225,6 +226,7 @@ dist_plugin(
         "frontend": [
             "intellij.android.core.webp",
             "intellij.android.core.smali",
+            "intellij.android.core.plugin.idea",
         ],
     },
     module_labels = {"intellij.android.plugin.descriptor": "//android/android-plugin/descriptor"},
@@ -377,6 +379,7 @@ dist_complex_plugin(
         "//libraries/sqlite:sqlite_content_module_jar",
         "//android/android/webp:webp_content_module_jar",
         "//android/android/smali:smali_content_module_jar",
+        "//android/android/plugin.idea:plugin.idea_content_module_jar",
     ],
     independent_destinations = {
         "intellij.libraries.sqlite": "lib/intellij.libraries.sqlite.jar",
@@ -733,6 +736,7 @@ dist_complex_plugin(
         "//libraries/sqlite:sqlite_content_module_jar",
         "//android/android/webp:webp_content_module_jar",
         "//android/android/smali:smali_content_module_jar",
+        "//android/android/plugin.idea:plugin.idea_content_module_jar",
     ],
     independent_destinations = {
         "intellij.libraries.sqlite": "lib/intellij.libraries.sqlite.jar",
@@ -1089,6 +1093,7 @@ dist_complex_plugin(
         "//libraries/sqlite:sqlite_content_module_jar",
         "//android/android/webp:webp_content_module_jar",
         "//android/android/smali:smali_content_module_jar",
+        "//android/android/plugin.idea:plugin.idea_content_module_jar",
     ],
     independent_destinations = {
         "intellij.libraries.sqlite": "lib/intellij.libraries.sqlite.jar",
@@ -1445,6 +1450,7 @@ dist_complex_plugin(
         "//libraries/sqlite:sqlite_content_module_jar",
         "//android/android/webp:webp_content_module_jar",
         "//android/android/smali:smali_content_module_jar",
+        "//android/android/plugin.idea:plugin.idea_content_module_jar",
     ],
     independent_destinations = {
         "intellij.libraries.sqlite": "lib/intellij.libraries.sqlite.jar",
@@ -1801,6 +1807,7 @@ dist_complex_plugin(
         "//libraries/sqlite:sqlite_content_module_jar",
         "//android/android/webp:webp_content_module_jar",
         "//android/android/smali:smali_content_module_jar",
+        "//android/android/plugin.idea:plugin.idea_content_module_jar",
     ],
     independent_destinations = {
         "intellij.libraries.sqlite": "lib/intellij.libraries.sqlite.jar",

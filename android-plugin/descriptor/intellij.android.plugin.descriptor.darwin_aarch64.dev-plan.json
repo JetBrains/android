@@ -105,6 +105,9 @@
             "module": "intellij.android.core.smali"
         },
         {
+            "module": "intellij.android.core.plugin.idea"
+        },
+        {
             "destination": "lib/adt-ui.jar",
             "recipe": {
                 "sources": [

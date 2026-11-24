@@ -15,10 +15,14 @@
  */
 package com.android.tools.idea.deploy;
 
+import com.intellij.openapi.extensions.InternalIgnoreDependencyViolation;
 import com.intellij.openapi.options.Configurable;
 import com.intellij.openapi.options.ConfigurableProvider;
 import org.jetbrains.annotations.Nullable;
 
+// Registered in android-plugin.xml and in the intellij.android.core.plugin.idea module descriptor,
+// so it must stay in the plugin descriptor module (Android Studio does not load the module)
+@InternalIgnoreDependencyViolation
 public class DeploymentConfigurableProvider extends ConfigurableProvider {
 
   @Nullable

@@ -287,7 +287,6 @@ jps_module(
     exports = [
         "resources/META-INF/android-plugin.xml",
         "resources/META-INF/android-plugin-androidstudio.xml",
-        "resources/META-INF/android-plugin-idea.xml",
         "resources/META-INF/new-deployment-target-selection.xml",
         "resources/colorschemes/LiveLiteralsColorSchemeDarcula.xml",
         "resources/colorschemes/LiveLiteralsColorSchemeDefault.xml",

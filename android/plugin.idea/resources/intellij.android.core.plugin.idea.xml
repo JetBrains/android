@@ -13,10 +13,18 @@
   ~ See the License for the specific language governing permissions and
   ~ limitations under the License.
   -->
-<!-- This configuration file is only loaded in IntelliJ IDEA, not in Android Studio. -->
-<idea-plugin xmlns:xi="http://www.w3.org/2001/XInclude">
+<!-- This module is loaded only in IntelliJ IDEA, not in Android Studio. -->
+<idea-plugin>
+  <!-- region Generated dependencies - run `Generate Product Layouts` to regenerate -->
+  <dependencies>
+    <plugin id="com.intellij.modules.idea"/>
+    <module name="intellij.libraries.protobuf"/>
+    <module name="intellij.platform.ide.core"/>
+  </dependencies>
+  <!-- endregion -->
   <extensions defaultExtensionNs="com.intellij">
     <!-- Note: in AndroidStudio this configurable has different groupId: build -->
+    <!--suppress PluginXmlReferencesModuleReachability the provider is registered in android-plugin.xml too, so it stays in the plugin descriptor module and cannot move here -->
     <applicationConfigurable groupId="build.android" id="instant.run"
                              provider="com.android.tools.idea.deploy.DeploymentConfigurableProvider"
                              bundle="messages.AndroidBundle"

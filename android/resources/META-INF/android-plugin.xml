@@ -33,7 +33,6 @@
   </dependencies>
 
   <depends optional="true" config-file="android-plugin-androidstudio.xml">com.intellij.modules.androidstudio</depends>
-  <depends optional="true" config-file="android-plugin-idea.xml">com.intellij.modules.idea</depends>
 
   <xi:include href="/org/jetbrains/android/dom/android-xml.xml"/>
 
@@ -806,5 +805,6 @@
   <content namespace="jetbrains">
     <module name="intellij.android.core.webp"/>
     <module name="intellij.android.core.smali"/>
+    <module name="intellij.android.core.plugin.idea"/>
   </content>
 </idea-plugin>

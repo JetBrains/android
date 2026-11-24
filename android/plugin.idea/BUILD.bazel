@@ -1,0 +1,43 @@
+load("@community//build:jps_module.bzl", "jps_module")
+load("@rules_jvm//:jvm.bzl", "jvm_library")
+load("//platform/build-scripts/bazel-rules:content_module_jar.bzl", "content_module_jar")
+
+### auto-generated section `dev intellij.android.core.plugin.idea` start
+content_module_jar(module = ":plugin.idea")
+### auto-generated section `dev intellij.android.core.plugin.idea` end
+
+### auto-generated section `build intellij.android.core.plugin.idea` start
+jvm_library(
+    name = "plugin.idea",
+    srcs = glob(
+        [
+            "src/**/*.kt",
+            "src/**/*.java",
+            "src/**/*.form",
+        ],
+        allow_empty = True,
+    ),
+    module_name = "intellij.android.core.plugin.idea",
+    resource_strip_prefix = "resources",
+    resources = glob(
+        ["resources/**/*"],
+    ),
+    visibility = ["//visibility:public"],
+    deps = [
+        # do not sort,
+        "//android/analytics",
+        "//platform/ide-core",
+        "//libraries/protobuf",
+        "@lib//:kotlin-stdlib",
+        "@lib//:studio-platform-provided",
+    ],
+)
+### auto-generated section `build intellij.android.core.plugin.idea` end
+
+### auto-generated section `iml intellij.android.core.plugin.idea` start
+jps_module(
+    name = "intellij.android.core.plugin.idea",
+    descriptors = ["resources/intellij.android.core.plugin.idea.xml"],
+    target = "plugin.idea",
+)
+### auto-generated section `iml intellij.android.core.plugin.idea` end
