@@ -20,6 +20,7 @@ jvm_library(
         # do not sort,
         "//android/android-lint:lint",
         "//platform/main/intellij.platform.monolith.main:monolith-main",
+        "//platform/vcs-impl/lang",
     ],
     deps = [
         # do not sort,
