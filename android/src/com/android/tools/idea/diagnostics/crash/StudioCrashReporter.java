@@ -19,11 +19,14 @@ package com.android.tools.idea.diagnostics.crash;
 import com.android.tools.analytics.Anonymizer;
 import com.android.tools.analytics.crash.GoogleCrashReporter;
 import com.android.tools.analytics.InstallationId;
+import com.android.tools.idea.IdeInfo;
 import com.android.tools.idea.util.StudioPathManager;
 import com.intellij.openapi.application.ApplicationInfo;
 import com.intellij.openapi.application.ApplicationManager;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.concurrent.CompletableFuture;
+import org.apache.http.HttpEntity;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
@@ -57,6 +60,16 @@ public class StudioCrashReporter extends GoogleCrashReporter {
 
   protected StudioCrashReporter() {
     super(UNIT_TEST_MODE, DEBUG_BUILD);
+  }
+
+  // JetBrains patch: don't send crash reports outside of Android Studio
+  @NotNull
+  @Override
+  public CompletableFuture<String> submit(@NotNull HttpEntity requestEntity) {
+    if (!IdeInfo.getInstance().isAndroidStudio()) {
+      return CompletableFuture.failedFuture(new UnsupportedOperationException("Crash reports are submitted only in Android Studio"));
+    }
+    return super.submit(requestEntity);
   }
 
   @NotNull
