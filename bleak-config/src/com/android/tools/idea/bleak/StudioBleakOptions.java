@@ -99,7 +99,7 @@ public class StudioBleakOptions {
     new IgnoredRef(-1, "com.intellij.openapi.command.impl.UndoRedoStacksHolder", "myGlobalStack"),
     new IgnoredRef(-3, "com.intellij.openapi.command.impl.UndoRedoStacksHolder", "myDocumentStacks"),
     new IgnoredRef(-3, "com.intellij.openapi.command.impl.SharedUndoRedoStacksHolder", "myDocumentStacks"),
-    new IgnoredRef(-1, "com.intellij.openapi.fileEditor.impl.IdeDocumentHistoryImpl", "myBackPlaces"),
+    new IgnoredRef(-1, "com.intellij.openapi.fileEditor.history.IdeDocumentHistoryImpl", "myBackPlaces"),
     new IgnoredRef(-1, "com.intellij.openapi.editor.impl.RangeMarkerTree$RMNode", "intervals"),
     new IgnoredRef(1, "com.android.tools.idea.io.netty.buffer.ByteBufAllocator", "DEFAULT"),
     new IgnoredRef(-1, "com.intellij.workspaceModel.ide.impl.jps.serialization.JpsProjectModelSynchronizer", "incomingChanges"),
