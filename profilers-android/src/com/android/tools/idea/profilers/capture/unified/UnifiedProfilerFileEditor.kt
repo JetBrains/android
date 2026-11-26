@@ -21,6 +21,8 @@ import com.android.tools.profilers.MinWidthScrollPane
 import com.android.tools.profilers.StageView
 import com.android.tools.profilers.StudioProfilers
 import com.android.tools.profilers.StudioProfilersView
+import com.intellij.openapi.fileEditor.workspace.EditorClosePurpose
+import com.intellij.openapi.fileEditor.workspace.WorkspaceFileEditorManager
 // JetBrains patch: the sherlock.common module is not part of the monorepo and Google publishes no artifact for it,
 // so com.android.tools.sherlock.common.system.editor.PerfettoFileEditor cannot be imported here.
 // import com.android.tools.sherlock.common.system.editor.PerfettoFileEditor
@@ -114,18 +116,21 @@ class UnifiedProfilerFileEditor(private val project: Project, private val file: 
           ApplicationManager.getApplication().invokeLater {
             if (project.isDisposed) return@invokeLater
             val fileEditorManager = FileEditorManagerEx.getInstanceEx(project)
+            val workspaceFileEditorManager = WorkspaceFileEditorManager.getInstance(project)
 
             // Find all windows containing this file
-            val openWindows = fileEditorManager.windows.filter { it.isFileOpen(file) }
-            if (openWindows.size <= 1) return@invokeLater
+            val openTabs = fileEditorManager.getAllComposites(file).mapNotNull { composite ->
+              workspaceFileEditorManager.windowOf(composite)?.let { window -> composite to window }
+            }
+            if (openTabs.size <= 1) return@invokeLater
 
             // If there are multiple windows with this file open, it was a Split or a Drag & Drop.
             // We keep the newly created window (which is always appended to the end of the windows array)
             // and close the file in all older windows. This avoids the `currentWindow` race condition.
-            val windowToKeep = openWindows.last()
-            openWindows.forEach { window ->
-              if (window != windowToKeep) {
-                window.closeFile(file)
+            val tabToKeep = openTabs.last()
+            openTabs.forEach { (composite, window) ->
+              if (window != tabToKeep.second) {
+                window.closeTabs(listOf(composite), EditorClosePurpose.PROGRAM)
               }
             }
           }
