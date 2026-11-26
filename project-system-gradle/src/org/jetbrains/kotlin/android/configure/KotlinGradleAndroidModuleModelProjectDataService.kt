@@ -64,7 +64,7 @@ class KotlinGradleAndroidModuleModelProjectDataService : AbstractProjectDataServ
           ) {
             kotlinFacet.configuration.settings.additionalVisibleModuleNames = additionalVisibleSourceSetsForTests
           }
-          GradleProjectImportHandler.getInstances(project).forEach { it.importBySourceSet(kotlinFacet, sourceSetNode) }
+          GradleProjectImportHandler.getInstances(project).forEach { it.importBySourceSet(kotlinFacet) }
         }
         continue
       }
@@ -72,7 +72,7 @@ class KotlinGradleAndroidModuleModelProjectDataService : AbstractProjectDataServ
       val ideModule = modelsProvider.findIdeModule(moduleData) ?: continue
       val sourceSetName = moduleModelNode.data.selectedVariantName
       val kotlinFacet = configureFacetByGradleModule(moduleNode, sourceSetName, ideModule, modelsProvider) ?: continue
-      GradleProjectImportHandler.getInstances(project).forEach { it.importByModule(kotlinFacet, moduleNode) }
+      GradleProjectImportHandler.getInstances(project).forEach { it.importByModule(kotlinFacet) }
     }
   }
 
