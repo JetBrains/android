@@ -272,7 +272,7 @@
               topic="com.android.tools.idea.gradle.project.sync.GradleSyncListenerWithRoot"/>
   </projectListeners>
   <extensions defaultExtensionNs="org.jetbrains.plugins.gradle">
-    <executionConsoleContributor implementation="com.android.tools.idea.gradle.filters.AndroidGradleExecutionConsoleManager"/>
+    <executionConsoleContributor implementation="com.android.tools.idea.gradle.filters.AndroidGradleExecutionConsoleContributor"/>
     <orderEnumerationHandlerFactory implementation="com.android.tools.idea.gradle.project.AndroidGradleOrderEnumeratorHandlerFactory"/>
     <projectResolve implementation="com.android.tools.idea.gradle.project.sync.idea.AndroidGradleProjectResolver"/>
     <projectResolve implementation="org.jetbrains.kotlin.android.configure.KotlinAndroidMPPGradleProjectResolver"/>

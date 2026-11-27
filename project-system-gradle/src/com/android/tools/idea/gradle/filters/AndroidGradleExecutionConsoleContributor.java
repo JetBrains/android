@@ -36,7 +36,7 @@ import org.jetbrains.plugins.gradle.execution.GradleExecutionConsoleContributor;
 import org.jetbrains.plugins.gradle.execution.filters.GradleReRunBuildFilter;
 
 @ApiStatus.Internal
-public final class AndroidGradleExecutionConsoleManager implements GradleExecutionConsoleContributor {
+public final class AndroidGradleExecutionConsoleContributor implements GradleExecutionConsoleContributor {
   public static final Key<String[]> EXTRA_GRADLE_COMMAND_LINE_OPTIONS_KEY = Key.create("extra.gradle.command.line.options");
 
   @Override

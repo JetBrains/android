@@ -15,13 +15,13 @@
  */
 package com.android.tools.idea.gradle.filters;
 
-import static com.android.tools.idea.gradle.filters.AndroidGradleExecutionConsoleManager.EXTRA_GRADLE_COMMAND_LINE_OPTIONS_KEY;
+import static com.android.tools.idea.gradle.filters.AndroidGradleExecutionConsoleContributor.EXTRA_GRADLE_COMMAND_LINE_OPTIONS_KEY;
 import static com.google.common.truth.Truth.assertThat;
 import static com.intellij.openapi.externalSystem.util.ExternalSystemUtil.getConsoleManagerFor;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 
-import com.android.tools.idea.gradle.filters.AndroidGradleExecutionConsoleManager.AndroidReRunSyncFilter;
+import com.android.tools.idea.gradle.filters.AndroidGradleExecutionConsoleContributor.AndroidReRunSyncFilter;
 import com.android.tools.idea.gradle.project.sync.GradleSyncInvoker;
 import com.android.tools.idea.testing.AndroidProjectRule;
 import com.google.wireless.android.sdk.stats.GradleSyncStats;
@@ -51,9 +51,9 @@ import org.junit.Rule;
 import org.junit.Test;
 
 /**
- * Test class for {@link AndroidGradleExecutionConsoleManager}.
+ * Test class for {@link AndroidGradleExecutionConsoleContributor}.
  */
-public class AndroidGradleExecutionConsoleManagerTest {
+public class AndroidGradleExecutionConsoleContributorTest {
   @Rule
   public AndroidProjectRule projectRule = AndroidProjectRule.inMemory();
 
