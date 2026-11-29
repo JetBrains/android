@@ -3,17 +3,6 @@ load("@community//build:tests-options.bzl", "jps_test")
 load("@community//platform/build-scripts/bazel-rules:ij_plugin.bzl", "ij_plugin")
 load("@rules_jvm//:jvm.bzl", "jvm_library", "jvm_provided_library")
 load("//build:compiler-options.bzl", "create_kotlinc_options")
-load("//platform/build-scripts/bazel-rules:dist_plugin.bzl", "dist_plugin")
-
-### auto-generated section `dev intellij.android.compose-ide-plugin` start
-dist_plugin(
-    descriptor = "resources/META-INF/plugin.xml",
-    descriptors = {"//android/compose-ide-plugin:resources/META-INF/plugin.k2.xml": "META-INF/plugin.k2.xml"},
-    jars = {"lib/android-compose-ide-plugin.jar": ["intellij.android.compose-ide-plugin"]},
-    main_module = "intellij.android.compose-ide-plugin",
-    module_labels = {"intellij.android.compose-ide-plugin": "//android/compose-ide-plugin"},
-)
-### auto-generated section `dev intellij.android.compose-ide-plugin` end
 
 ### auto-generated section `build intellij.android.compose-ide-plugin` start
 create_kotlinc_options(

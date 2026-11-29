@@ -2,16 +2,6 @@ load("@community//build:jps_module.bzl", "jps_module")
 load("@community//build:tests-options.bzl", "jps_test")
 load("@community//platform/build-scripts/bazel-rules:ij_plugin.bzl", "ij_plugin")
 load("@rules_jvm//:jvm.bzl", "jvm_library")
-load("//platform/build-scripts/bazel-rules:dist_plugin.bzl", "dist_plugin")
-
-### auto-generated section `dev intellij.android.smali` start
-dist_plugin(
-    descriptor = "resources/META-INF/plugin.xml",
-    jars = {"lib/android-smali.jar": ["intellij.android.smali"]},
-    main_module = "intellij.android.smali",
-    module_labels = {"intellij.android.smali": "//android/smali"},
-)
-### auto-generated section `dev intellij.android.smali` end
 
 ### auto-generated section `build intellij.android.smali` start
 jvm_library(
