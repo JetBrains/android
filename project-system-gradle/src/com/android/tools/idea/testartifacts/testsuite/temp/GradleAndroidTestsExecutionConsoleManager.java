@@ -176,4 +176,9 @@ public final class GradleAndroidTestsExecutionConsoleManager
     // RerunFailedTests action is not supported by AndroidTestSuiteView yet.
     return AnAction.EMPTY_ARRAY;
   }
+
+  @Override
+  public boolean isTestConsoleManager() {
+    return true;
+  }
 }
