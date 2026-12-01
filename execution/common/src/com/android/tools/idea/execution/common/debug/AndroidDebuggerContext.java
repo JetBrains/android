@@ -19,9 +19,12 @@ import com.google.common.collect.ImmutableSortedMap;
 import com.intellij.openapi.util.DefaultJDOMExternalizer;
 import com.intellij.openapi.util.InvalidDataException;
 import com.intellij.openapi.util.JDOMExternalizable;
+import com.intellij.openapi.util.JDOMExternalizerUtil;
 import com.intellij.openapi.util.WriteExternalException;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.TreeMap;
 import org.jdom.Element;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
@@ -30,6 +33,10 @@ public class AndroidDebuggerContext implements JDOMExternalizable {
   public String DEBUGGER_TYPE;
   private final Map<String, AndroidDebuggerState> myAndroidDebuggerStates;
   private final String myDefaultDebuggerType;
+  // JetBrains patch: Android Studio saves debuggers this IDE does not register, such as Auto, Hybrid and Native.
+  // They run as the default debugger here. Their type and blocks are written back unchanged.
+  private String myUnregisteredDebuggerType;
+  private final List<Element> myUnregisteredDebuggerStates = new ArrayList<>();
 
   public AndroidDebuggerContext(@NotNull String defaultDebuggerType) {
     myDefaultDebuggerType = defaultDebuggerType;
@@ -54,21 +61,48 @@ public class AndroidDebuggerContext implements JDOMExternalizable {
       }
     }
 
+    myUnregisteredDebuggerStates.clear();
+    Element debuggerTypeOption = JDOMExternalizerUtil.readOption(element, "DEBUGGER_TYPE");
+    if (debuggerTypeOption != null) {
+      List<Element> children = element.getChildren();
+      children.stream()
+        .skip(children.indexOf(debuggerTypeOption) + 1)
+        .takeWhile(AndroidDebuggerContext::isAndroidDebuggerState)
+        .filter(child -> !myAndroidDebuggerStates.containsKey(child.getName()))
+        .map(Element::clone)
+        .forEach(myUnregisteredDebuggerStates::add);
+    }
+
+    myUnregisteredDebuggerType = null;
     // check DEBUGGER_TYPE consistency
     if (getAndroidDebugger() == null) {
+      myUnregisteredDebuggerType = DEBUGGER_TYPE;
       DEBUGGER_TYPE = getDefaultAndroidDebuggerType();
     }
+  }
+
+  // JetBrains patch: blocks from older Android Studio share no option, so they are found by position after DEBUGGER_TYPE.
+  private static boolean isAndroidDebuggerState(@NotNull Element element) {
+    return !element.getName().equals("option") && !element.getName().equals("Profilers");
   }
 
   @Override
   public void writeExternal(Element element) throws WriteExternalException {
     DefaultJDOMExternalizer.writeExternal(this, element);
+    if (myUnregisteredDebuggerType != null) {
+      JDOMExternalizerUtil.readOption(element, "DEBUGGER_TYPE").setAttribute("value", myUnregisteredDebuggerType);
+    }
 
+    Map<String, Element> stateElements = new TreeMap<>();
+    for (Element state : myUnregisteredDebuggerStates) {
+      stateElements.put(state.getName(), state.clone());
+    }
     for (Map.Entry<String, AndroidDebuggerState> entry : myAndroidDebuggerStates.entrySet()) {
       Element optionElement = new Element(entry.getKey());
-      element.addContent(optionElement);
+      stateElements.put(entry.getKey(), optionElement);
       entry.getValue().writeExternal(optionElement);
     }
+    element.addContent(stateElements.values());
   }
 
   @NotNull
@@ -77,6 +111,9 @@ public class AndroidDebuggerContext implements JDOMExternalizable {
   }
 
   public void setDebuggerType(@NotNull String debuggerType) {
+    if (!debuggerType.equals(DEBUGGER_TYPE)) {
+      myUnregisteredDebuggerType = null;
+    }
     DEBUGGER_TYPE = debuggerType;
   }
 

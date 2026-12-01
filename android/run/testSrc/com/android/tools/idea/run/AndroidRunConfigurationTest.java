@@ -35,6 +35,8 @@ import com.android.flags.junit.FlagRule;
 import com.android.sdklib.AndroidVersion;
 import com.android.testutils.TestUtils;
 import com.android.tools.deployer.model.App;
+import com.android.tools.idea.execution.common.debug.AndroidDebuggerContext;
+import com.android.tools.idea.execution.common.debug.impl.java.AndroidJavaDebugger;
 import com.android.tools.idea.execution.common.stats.RunStats;
 import com.android.tools.idea.flags.StudioFlags;
 import com.android.tools.idea.run.activity.launch.DeepLinkLaunch;
@@ -43,6 +45,7 @@ import com.android.tools.idea.run.editor.NoApksProvider;
 import com.android.tools.idea.testing.AndroidProjectRule;
 import com.intellij.execution.configurations.ConfigurationFactory;
 import com.intellij.execution.ui.ConsoleView;
+import com.intellij.openapi.util.JDOMExternalizerUtil;
 import com.intellij.openapi.util.JDOMUtil;
 import java.io.File;
 import java.io.IOException;
@@ -267,6 +270,83 @@ public class AndroidRunConfigurationTest {
     myRunConfiguration.writeExternal(output);
     String xml = JDOMUtil.write(output);
     Assert.assertTrue(xml.contains("option name=\"ARTIFACT_NAME\" value=\"CUSTOMIZED ARTIFACT NAME\""));
+  }
+
+  // JetBrains patch: IntelliJ registers only the Java debugger, so a run configuration saved by Android Studio
+  // with Auto, Hybrid or Native must keep that debugger type and its settings.
+  @Test
+  public void testSerializationKeepsSettingsOfDebuggersNotRegistered() throws IOException, JDOMException {
+    assertSavedWithSettingsOfDebuggersNotRegistered(JDOMUtil.load(dataPath.resolve("config01.xml").toFile()));
+  }
+
+  // JetBrains patch: Android Studio files from before ATTACH_ON_WAIT_FOR_DEBUGGER must also keep their debugger settings.
+  @Test
+  public void testSerializationKeepsSettingsOfDebuggersNotRegisteredInFormatWithoutAttachOnWait() throws IOException, JDOMException {
+    Element input = JDOMUtil.load(dataPath.resolve("config01.xml").toFile());
+    for (Element debuggerState : input.getChildren()) {
+      Element attachOnWait = JDOMExternalizerUtil.readOption(debuggerState, "ATTACH_ON_WAIT_FOR_DEBUGGER");
+      if (attachOnWait != null) {
+        attachOnWait.detach();
+      }
+    }
+    assertSavedWithSettingsOfDebuggersNotRegistered(input);
+  }
+
+  private void assertSavedWithSettingsOfDebuggersNotRegistered(Element input) {
+    myRunConfiguration.readExternal(input.clone());
+    Element output = new Element("configuration");
+    myRunConfiguration.writeExternal(output);
+
+    Assert.assertEquals("Auto", JDOMExternalizerUtil.readField(output, "DEBUGGER_TYPE"));
+    for (String debuggerId : List.of("Auto", "Hybrid", "Native")) {
+      Element written = output.getChild(debuggerId);
+      Assert.assertEquals(debuggerId, JDOMUtil.write(input.getChild(debuggerId)), written == null ? null : JDOMUtil.write(written));
+    }
+    assertEquals(1, output.getChildren("Profilers").size());
+  }
+
+  // JetBrains patch: IntelliJ has only the Java debugger, so a debugger that is not registered runs as the Java debugger.
+  @Test
+  public void testDebuggerNotRegisteredRunsAsJavaDebugger() throws IOException, JDOMException {
+    myRunConfiguration.readExternal(JDOMUtil.load(dataPath.resolve("config01.xml").toFile()));
+    AndroidDebuggerContext context = myRunConfiguration.getAndroidDebuggerContext();
+
+    assertEquals(AndroidJavaDebugger.ID, context.getDebuggerType());
+    assertEquals(AndroidJavaDebugger.ID, context.getAndroidDebugger().getId());
+  }
+
+  // JetBrains patch: a debugger type that the user sets after loading replaces the kept Android Studio type.
+  @Test
+  public void testDebuggerTypeChosenAfterLoadingIsSaved() throws IOException, JDOMException {
+    myRunConfiguration.readExternal(JDOMUtil.load(dataPath.resolve("config01.xml").toFile()));
+    AndroidDebuggerContext context = myRunConfiguration.getAndroidDebuggerContext();
+
+    context.setDebuggerType(context.getDebuggerType());
+    assertEquals("Auto", writtenDebuggerType());
+
+    context.setDebuggerType("Other");
+    assertEquals("Other", writtenDebuggerType());
+  }
+
+  // JetBrains patch: settings of debuggers that are not registered come only from the last read.
+  @Test
+  public void testReadingAgainForgetsDebuggersNotRegistered() throws IOException, JDOMException {
+    Element input = JDOMUtil.load(dataPath.resolve("config01.xml").toFile());
+    myRunConfiguration.readExternal(input.clone());
+    input.removeChildren("Auto");
+    JDOMExternalizerUtil.readOption(input, "DEBUGGER_TYPE").detach();
+    myRunConfiguration.readExternal(input);
+
+    Element output = new Element("configuration");
+    myRunConfiguration.writeExternal(output);
+    assertEquals(AndroidJavaDebugger.ID, JDOMExternalizerUtil.readField(output, "DEBUGGER_TYPE"));
+    Assert.assertNull(output.getChild("Auto"));
+  }
+
+  private String writtenDebuggerType() {
+    Element output = new Element("configuration");
+    myRunConfiguration.writeExternal(output);
+    return JDOMExternalizerUtil.readField(output, "DEBUGGER_TYPE");
   }
 
   private void testDeepLink(String link, String extraFlags, String expectedCommand) throws Exception {
