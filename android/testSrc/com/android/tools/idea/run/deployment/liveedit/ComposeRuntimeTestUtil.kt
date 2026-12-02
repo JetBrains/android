@@ -41,7 +41,6 @@ import org.jetbrains.kotlin.compiler.plugin.CompilerPluginRegistrar
 import org.jetbrains.kotlin.compiler.plugin.ExperimentalCompilerApi
 import org.jetbrains.kotlin.config.CompilerConfiguration
 import org.jetbrains.kotlin.config.JvmTarget
-import org.jetbrains.kotlin.extensions.ExtensionPointDescriptor
 import org.jetbrains.kotlin.idea.facet.KotlinFacet
 import org.jetbrains.kotlin.idea.fir.extensions.KotlinFirCompilerPluginConfigurationForIdeProvider
 import org.jetbrains.kotlin.idea.test.configureKotlinFacet
@@ -73,10 +72,13 @@ private val composeExtensionStorage by lazy {
 @OptIn(ExperimentalCompilerApi::class, KaPlatformInterface::class)
 private val composeCompilerPluginProviderForTest by lazy {
   object : KotlinCompilerPluginsProvider {
-    override fun <T : Any> getRegisteredExtensions(module: KaModule, extensionType: ExtensionPointDescriptor<T>): List<T> {
-      val registrars = composeExtensionStorage.registeredExtensions[extensionType] ?: return emptyList()
+    override fun <T : Any> getRegisteredExtensions(module: KaModule, extensionClass: Class<T>): List<T> {
+      val extensions = composeExtensionStorage.registeredExtensions
+        .filterKeys { it.extensionClass == extensionClass }
+        .values
+        .flatten()
       @Suppress("UNCHECKED_CAST")
-      return registrars as List<T>
+      return extensions as List<T>
     }
 
     override fun isPluginOfTypeRegistered(module: KaModule, pluginType: KotlinCompilerPluginsProvider.CompilerPluginType): Boolean = false
