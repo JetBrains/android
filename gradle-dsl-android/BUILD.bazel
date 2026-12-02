@@ -1,6 +1,11 @@
 load("@community//build:jps_module.bzl", "jps_module")
 load("@community//build:tests-options.bzl", "jps_test")
 load("@rules_jvm//:jvm.bzl", "jvm_library")
+load("//platform/build-scripts/bazel-rules:content_module_jar.bzl", "content_module_jar")
+
+### auto-generated section `dev intellij.android.gradle.dsl.android` start
+content_module_jar(module = ":gradle-dsl-android")
+### auto-generated section `dev intellij.android.gradle.dsl.android` end
 
 ### auto-generated section `build intellij.android.gradle.dsl.android` start
 jvm_library(

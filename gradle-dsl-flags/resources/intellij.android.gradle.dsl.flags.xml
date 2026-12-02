@@ -1,4 +1,4 @@
-<idea-plugin package="com.android.tools.idea.gradle.feature.flags">
+<idea-plugin>
   <!-- region Generated dependencies - run `Generate Product Layouts` to regenerate -->
   <dependencies>
     <module name="intellij.platform.core"/>
