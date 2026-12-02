@@ -1,44 +1,7 @@
 load("@community//build:jps_module.bzl", "jps_module")
 load("@community//build:tests-options.bzl", "jps_test")
+load("@community//platform/build-scripts/bazel-rules:ij_plugin.bzl", "ij_plugin")
 load("@rules_jvm//:jvm.bzl", "jvm_library")
-load("//platform/build-scripts/bazel-rules:dist_plugin.bzl", "dist_plugin")
-
-### auto-generated section `dev intellij.android.gradle.dsl` start
-dist_plugin(
-    content_modules = {
-        "intellij.android.gradle.dsl.groovy": "//android/gradle-dsl-groovy",
-        "intellij.android.gradle.dsl.kotlin": "//android/gradle-dsl-kotlin",
-        "intellij.android.gradle.dsl.toml": "//android/gradle-dsl-toml",
-        "intellij.android.gradle.dsl.declarative": "//android/gradle-dsl-declarative",
-        "intellij.android.gradle.dsl.flags": "//android/gradle-dsl-flags",
-        "intellij.android.gradle.dsl.android": "//android/gradle-dsl-android",
-    },
-    descriptor = "resources/META-INF/plugin.xml",
-    descriptors = {"//android/gradle-dsl:resources/META-INF/gradle-dsl.xml": "META-INF/gradle-dsl.xml"},
-    jars = {
-        "lib/android-gradle-dsl.jar": [
-            "intellij.android.gradle.dsl",
-            "intellij.android.gradle.dsl.groovy",
-            "intellij.android.gradle.dsl.kotlin",
-            "intellij.android.gradle.dsl.toml",
-            "intellij.android.gradle.dsl.declarative",
-            "intellij.android.gradle.dsl.flags",
-            "intellij.android.gradle.dsl.android",
-        ],
-    },
-    main_module = "intellij.android.gradle.dsl",
-    mode_refused_content_modules = {
-        "frontend": [
-            "intellij.android.gradle.dsl.groovy",
-            "intellij.android.gradle.dsl.kotlin",
-            "intellij.android.gradle.dsl.toml",
-            "intellij.android.gradle.dsl.declarative",
-            "intellij.android.gradle.dsl.android",
-        ],
-    },
-    module_labels = {"intellij.android.gradle.dsl": "//android/gradle-dsl"},
-)
-### auto-generated section `dev intellij.android.gradle.dsl` end
 
 ### auto-generated section `build intellij.android.gradle.dsl` start
 jvm_library(
@@ -93,10 +56,28 @@ jvm_library(
 )
 ### auto-generated section `build intellij.android.gradle.dsl` end
 
+### auto-generated section `plugin intellij.android.gradle.dsl` start
+ij_plugin(
+    name = "gradle-dsl_plugin",
+    descriptor_module = ":gradle-dsl",
+    content_modules = [
+        # do not sort,
+        "//android/gradle-dsl-groovy",
+        "//android/gradle-dsl-kotlin",
+        "//android/gradle-dsl-toml",
+        "//android/gradle-dsl-declarative",
+        "//android/gradle-dsl-flags",
+        "//android/gradle-dsl-android",
+    ],
+    visibility = ["//visibility:public"],
+)
+### auto-generated section `plugin intellij.android.gradle.dsl` end
+
 ### auto-generated section `iml intellij.android.gradle.dsl` start
 jps_module(
     name = "intellij.android.gradle.dsl",
     descriptors = ["resources/META-INF/plugin.xml"],
+    plugin = True,
     target = "gradle-dsl",
     exports = ["resources/META-INF/gradle-dsl.xml"],
 )
