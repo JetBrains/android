@@ -97,7 +97,7 @@ jvm_library(
         "//platform/code-style-api:codeStyle",
         "//platform/lang-api:lang",
         "//libraries/junit4",
-        "//plugins/webp/tests:tests_test_lib",
+        "//plugins/webp/tests:testFramework",
     ],
 )
 ### auto-generated section `build intellij.android.adt.ui.tests` end

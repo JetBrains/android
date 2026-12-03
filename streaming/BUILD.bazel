@@ -343,7 +343,7 @@ jvm_library(
         "//plugins/webp",
         "//android/project-system",
         "//libraries/mockito-kotlin",
-        "//plugins/webp/tests:tests_test_lib",
+        "//plugins/webp/tests:testFramework",
         "//platform/scratch/plugin",
     ],
 )

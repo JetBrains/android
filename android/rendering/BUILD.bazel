@@ -80,7 +80,7 @@ jvm_library(
         "//libraries/asm-tools",
         "//libraries/http-client",
         "//xml/dom-openapi:dom",
-        "//plugins/webp/tests:tests_test_lib",
+        "//plugins/webp/tests:testFramework",
         "//platform/scratch/plugin",
         "//android/android/webp",
     ],

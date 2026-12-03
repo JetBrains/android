@@ -68,7 +68,7 @@ jvm_library(
         "//platform/usageView",
         "//platform/util",
         "//platform/util:util-ui",
-        "//plugins/webp/tests:tests_test_lib",
+        "//plugins/webp/tests:testFramework",
         "//xml/xml-psi-api:psi",
     ],
 )

@@ -43,7 +43,7 @@
     <orderEntry type="module" module-name="intellij.platform.util" scope="TEST" />
     <orderEntry type="module" module-name="intellij.platform.util.ui" scope="TEST" />
     <orderEntry type="module" module-name="intellij.webp" scope="TEST" />
-    <orderEntry type="module" module-name="intellij.webp.tests" scope="TEST" />
+    <orderEntry type="module" module-name="intellij.webp.testFramework" scope="TEST" />
   </component>
   <component name="TestModuleProperties" production-module="intellij.android.adb.ui" />
 </module>
