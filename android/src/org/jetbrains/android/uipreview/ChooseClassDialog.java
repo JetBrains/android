@@ -1,4 +1,4 @@
-// Copyright 2000-2025 JetBrains s.r.o. and contributors. Use of this source code is governed by the Apache 2.0 license.
+// Copyright 2000-2026 JetBrains s.r.o. and contributors. Use of this source code is governed by the Apache 2.0 license.
 package org.jetbrains.android.uipreview;
 
 import static com.android.SdkConstants.ANDROIDX_PKG_PREFIX;
@@ -7,16 +7,17 @@ import static com.android.SdkConstants.ANDROID_SUPPORT_PKG_PREFIX;
 import static com.android.SdkConstants.GOOGLE_SUPPORT_ARTIFACT_PREFIX;
 import static com.android.tools.lint.checks.AnnotationDetectorKt.RESTRICT_TO_ANNOTATION;
 
-import com.intellij.ide.util.PsiClassListCellRenderer;
-import com.intellij.openapi.application.AccessToken;
+import com.intellij.ide.util.PsiClassRenderingInfo;
+import com.intellij.ide.util.PsiElementRenderingInfo;
+import com.intellij.openapi.application.ModalityState;
 import com.intellij.openapi.application.ReadAction;
 import com.intellij.openapi.module.Module;
 import com.intellij.openapi.project.DumbModeBlockedFunctionality;
 import com.intellij.openapi.project.DumbService;
-import com.intellij.openapi.project.IndexNotReadyException;
 import com.intellij.openapi.project.Project;
 import com.intellij.openapi.ui.DialogWrapper;
-import com.intellij.openapi.ui.Messages;
+import com.intellij.openapi.util.text.StringUtil;
+import com.intellij.platform.backend.presentation.TargetPresentation;
 import com.intellij.psi.JavaPsiFacade;
 import com.intellij.psi.PsiAnnotation;
 import com.intellij.psi.PsiClass;
@@ -31,8 +32,10 @@ import com.intellij.ui.components.JBCheckBox;
 import com.intellij.ui.components.JBList;
 import com.intellij.ui.components.JBPanel;
 import com.intellij.ui.components.JBScrollPane;
-import com.intellij.util.SlowOperations;
+import com.intellij.ui.list.TargetPopup;
+import com.intellij.util.concurrency.AppExecutorUtil;
 import com.intellij.util.ui.JBUI;
+import com.intellij.util.ui.StatusText;
 import java.awt.BorderLayout;
 import java.awt.FlowLayout;
 import java.awt.event.MouseEvent;
@@ -47,37 +50,50 @@ import java.util.function.Predicate;
 import java.util.stream.Collectors;
 import javax.swing.DefaultListModel;
 import javax.swing.JComponent;
-import javax.swing.JList;
 import javax.swing.ListModel;
 import javax.swing.ListSelectionModel;
 import javax.swing.ScrollPaneConstants;
 import javax.swing.event.ListSelectionEvent;
 import javax.swing.event.ListSelectionListener;
+import org.jetbrains.android.util.AndroidBundle;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 import org.jetbrains.annotations.VisibleForTesting;
 
 public class ChooseClassDialog extends DialogWrapper implements ListSelectionListener {
 
-  private final JList<PsiClass> myList = new JBList<>();
+  private final JBList<ClassRow> myList = new JBList<>();
   private String myResultClassName;
   private final JBCheckBox myShowNonUserDefinedClassesCheckbox = new JBCheckBox("Show library classes");
   private final JBPanel<?> mainPanel = new JBPanel<>(new BorderLayout());
+  private @NotNull List<ClassRow> myUserDefinedClasses = List.of();
+  private @NotNull List<ClassRow> myNonUserDefinedClasses = List.of();
 
-  private void populateClassList(@NotNull List<PsiClass> userDefinedClasses, List<PsiClass> nonUserDefinedClasses) {
-    DefaultListModel<PsiClass> model = new DefaultListModel<>();
+  private void populateClassList() {
+    DefaultListModel<ClassRow> model = new DefaultListModel<>();
 
-    model.addAll(userDefinedClasses);
+    model.addAll(myUserDefinedClasses);
 
     if (myShowNonUserDefinedClassesCheckbox.isSelected()) {
-      model.addAll(nonUserDefinedClasses);
+      model.addAll(myNonUserDefinedClasses);
     }
 
     myList.setModel(model);
   }
 
+  private void setRows(@NotNull List<ClassRow> userDefinedClasses, @NotNull List<ClassRow> nonUserDefinedClasses) {
+    myUserDefinedClasses = userDefinedClasses;
+    myNonUserDefinedClasses = nonUserDefinedClasses;
+    populateClassList();
+  }
+
   @VisibleForTesting
-  ChooseClassDialog(Module module, String title, @NotNull List<PsiClass> userDefinedClasses, List<PsiClass> nonUserDefinedClasses) {
+  ChooseClassDialog(Module module, String title, @NotNull List<ClassRow> userDefinedClasses, List<ClassRow> nonUserDefinedClasses) {
+    this(module, title);
+    setRows(userDefinedClasses, nonUserDefinedClasses);
+  }
+
+  private ChooseClassDialog(@NotNull Module module, @NotNull String title) {
     super(module.getProject());
 
     new DoubleClickListener() {
@@ -93,8 +109,6 @@ public class ChooseClassDialog extends DialogWrapper implements ListSelectionLis
 
     JBScrollPane scrollPane = new JBScrollPane(myList, ScrollPaneConstants.VERTICAL_SCROLLBAR_AS_NEEDED,
                                                ScrollPaneConstants.HORIZONTAL_SCROLLBAR_NEVER);
-    // The cell renderer is calculated in the background when using PsiClassListCellRenderer so, by the time the dialog
-    // opens we can not yet calculate the right width. With this, we ensure that it is visible in all conditions.
     scrollPane.setPreferredSize(JBUI.size(900, 300));
     JBPanel<?> optionsPanel = new JBPanel<>(new FlowLayout(FlowLayout.LEFT));
     // By default, not showing library classes
@@ -104,26 +118,19 @@ public class ChooseClassDialog extends DialogWrapper implements ListSelectionLis
     mainPanel.add(optionsPanel, BorderLayout.NORTH);  // Add checkbox to the top of mainPanel
     mainPanel.add(scrollPane, BorderLayout.CENTER);  // Add scroll pane to the center
 
-    myShowNonUserDefinedClassesCheckbox.addActionListener(e -> {
-      populateClassList(userDefinedClasses, nonUserDefinedClasses);
-    });
+    myShowNonUserDefinedClassesCheckbox.addActionListener(e -> populateClassList());
 
-    populateClassList(userDefinedClasses, nonUserDefinedClasses);
-
-    myList.setCellRenderer(new PsiClassListCellRenderer());
+    myList.setCellRenderer(TargetPopup.createTargetPresentationRenderer(ClassRow::presentation));
 
     ListSelectionModel selectionModel = myList.getSelectionModel();
     selectionModel.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
     selectionModel.addListSelectionListener(this);
 
-    ListSpeedSearch<PsiClass> search = new ListSpeedSearch<>(myList, null, null) {
+    ListSpeedSearch<ClassRow> search = new ListSpeedSearch<>(myList, null, null) {
       @Override
       protected boolean isMatchingElement(Object element, String pattern) {
-        PsiClass psiClass = (PsiClass)element;
-        return ReadAction.computeBlocking(() -> {
-          assert psiClass.getName() != null && psiClass.getQualifiedName() != null;
-          return compare(psiClass.getName(), pattern) || compare(psiClass.getQualifiedName(), pattern);
-        });
+        ClassRow row = (ClassRow)element;
+        return compare(row.name(), pattern) || compare(row.qualifiedName(), pattern);
       }
     };
     search.setupListeners();
@@ -134,18 +141,34 @@ public class ChooseClassDialog extends DialogWrapper implements ListSelectionLis
     init();
   }
 
-  private void setSelectedClass(@NotNull String className) {
-    ListModel<PsiClass> model = myList.getModel();
-    int targetIndex = ReadAction.computeBlocking(() -> {
-      for (int index = 0; index < model.getSize(); index++) {
-        if (className.equals(model.getElementAt(index).getQualifiedName())) {
-          return index;
+  private void searchClasses(@NotNull Module module, @NotNull String title, @Nullable String currentValue, @NotNull String[] classes) {
+    myList.setPaintBusy(true);
+    myList.getEmptyText().setText(AndroidBundle.message("choose.class.dialog.searching.text", title));
+    ReadAction.nonBlocking(() -> createRows(module, classes))
+      .inSmartMode(module.getProject())
+      .expireWith(getDisposable())
+      .finishOnUiThread(ModalityState.any(), partitionedRows -> {
+        List<ClassRow> userDefinedClasses = partitionedRows.get(true);
+        List<ClassRow> nonUserDefinedClasses = partitionedRows.get(false);
+        myList.setPaintBusy(false);
+        myList.getEmptyText().setText(userDefinedClasses.isEmpty() && nonUserDefinedClasses.isEmpty()
+                                      ? AndroidBundle.message("choose.class.dialog.empty.text", title)
+                                      : StatusText.getDefaultEmptyText());
+        setRows(userDefinedClasses, nonUserDefinedClasses);
+        if (currentValue != null) {
+          setSelectedClass(currentValue);
         }
+      })
+      .submit(AppExecutorUtil.getAppExecutorService());
+  }
+
+  private void setSelectedClass(@NotNull String className) {
+    ListModel<ClassRow> model = myList.getModel();
+    for (int index = 0; index < model.getSize(); index++) {
+      if (className.equals(model.getElementAt(index).qualifiedName())) {
+        myList.setSelectedIndex(index);
+        return;
       }
-      return -1;
-    });
-    if (targetIndex != -1) {
-      myList.setSelectedIndex(targetIndex);
     }
   }
 
@@ -177,14 +200,7 @@ public class ChooseClassDialog extends DialogWrapper implements ListSelectionLis
     PsiClass base = findClass(module, name);
     if (base != null) {
       GlobalSearchScope scope = GlobalSearchScope.moduleWithDependenciesAndLibrariesScope(module, false);
-      Collection<PsiClass> classes;
-      try {
-        classes = ClassInheritorsSearch.search(base, scope, true).findAll();
-      }
-      catch (IndexNotReadyException e) {
-        classes = Collections.emptyList();
-      }
-      return classes;
+      return ClassInheritorsSearch.search(base, scope, true).findAll();
     }
     return Collections.emptyList();
   }
@@ -195,18 +211,20 @@ public class ChooseClassDialog extends DialogWrapper implements ListSelectionLis
       return null;
     }
     Project project = module.getProject();
-    PsiClass aClass;
-    try {
-      aClass = JavaPsiFacade.getInstance(project).findClass(name, GlobalSearchScope.allScope(project));
-    }
-    catch (IndexNotReadyException e) {
-      aClass = null;
-    }
-    return aClass;
+    return JavaPsiFacade.getInstance(project).findClass(name, GlobalSearchScope.allScope(project));
+  }
+
+  /**
+   * Partitions the public and unrestricted classes by {@link #getIsUserDefinedClassesFilter()}.
+   */
+  private static @NotNull Map<Boolean, List<ClassRow>> createRows(@NotNull Module module, @NotNull String[] classes) {
+    return findPublicAndUnrestrictedClasses(module, classes).stream()
+      .collect(Collectors.partitioningBy(getIsUserDefinedClassesFilter(), Collectors.mapping(ClassRow::create, Collectors.toList())));
   }
 
   /**
    * Open a dialog if indices are available, otherwise show an error message.
+   * The dialog searches for the classes in the background.
    *
    * @return class name if user has selected one, null otherwise
    */
@@ -224,31 +242,8 @@ public class ChooseClassDialog extends DialogWrapper implements ListSelectionLis
       return null;
     }
 
-    Collection<PsiClass> publicAndUnrestrictedClasses;
-    try (AccessToken ignore = SlowOperations.knownIssue("b/450553368")) {
-      publicAndUnrestrictedClasses = ReadAction.compute(
-        () -> findPublicAndUnrestrictedClasses(module, classes)
-      );
-    }
-    if (publicAndUnrestrictedClasses.isEmpty()) {
-      String emptyErrorTitle = "No " + title + " Found";
-      String emptyErrorMessage = "You must first create one or more " + title + " in code";
-      Messages.showErrorDialog(emptyErrorMessage, emptyErrorTitle);
-      return null;
-    }
-    Predicate<PsiClass> filter = getIsUserDefinedClassesFilter();
-
-    Map<Boolean, List<PsiClass>> partitionedMap = ReadAction.compute(
-      () -> publicAndUnrestrictedClasses.stream().collect(Collectors.partitioningBy(filter))
-    );
-
-    List<PsiClass> userDefinedClasses = partitionedMap.get(true);
-    List<PsiClass> nonUserDefinedClasses = partitionedMap.get(false);
-
-    ChooseClassDialog dialog = new ChooseClassDialog(module, title, userDefinedClasses, nonUserDefinedClasses);
-    if (currentValue != null) {
-      dialog.setSelectedClass(currentValue);
-    }
+    ChooseClassDialog dialog = new ChooseClassDialog(module, title);
+    dialog.searchClasses(module, title, currentValue, classes);
     return dialog.showAndGet() ? dialog.getClassName() : null;
   }
 
@@ -306,8 +301,20 @@ public class ChooseClassDialog extends DialogWrapper implements ListSelectionLis
 
   @Override
   public void valueChanged(ListSelectionEvent e) {
-    PsiClass psiClass = myList.getSelectedValue();
-    setOKActionEnabled(psiClass != null);
-    myResultClassName = psiClass == null ? null : ReadAction.computeBlocking(() -> psiClass.getQualifiedName());
+    ClassRow row = myList.getSelectedValue();
+    setOKActionEnabled(row != null);
+    myResultClassName = row == null ? null : row.qualifiedName();
+  }
+
+  /**
+   * Holds the data of a list row. The dialog computes it in the background, so that the list does not read PSI.
+   */
+  @VisibleForTesting
+  record ClassRow(@NotNull String name, @NotNull String qualifiedName, @NotNull TargetPresentation presentation) {
+    static @NotNull ClassRow create(@NotNull PsiClass psiClass) {
+      return new ClassRow(StringUtil.notNullize(psiClass.getName()),
+                          StringUtil.notNullize(psiClass.getQualifiedName()),
+                          PsiElementRenderingInfo.targetPresentation(psiClass, PsiClassRenderingInfo.INSTANCE));
+    }
   }
 }

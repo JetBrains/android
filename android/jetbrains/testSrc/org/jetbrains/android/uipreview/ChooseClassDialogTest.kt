@@ -16,7 +16,6 @@
 package org.jetbrains.android.uipreview
 
 import com.android.tools.adtui.swing.FakeUi
-import com.intellij.psi.PsiClass
 import com.intellij.testFramework.EdtRule
 import com.intellij.testFramework.RunsInEdt
 import com.intellij.ui.components.JBCheckBox
@@ -125,7 +124,9 @@ class ChooseClassDialogTest : AndroidTestCase() {
     val userDefinedClasses = listOf(userDefinedClass1, userDefinedClass2)
     val nonUserDefinedClasses = listOf(libraryClass1, libraryClass2)
 
-    val dialog = ChooseClassDialog(myModule, "Test Dialog", userDefinedClasses, nonUserDefinedClasses)
+    val dialog = ChooseClassDialog(myModule, "Test Dialog",
+                                   userDefinedClasses.map(ChooseClassDialog.ClassRow::create),
+                                   nonUserDefinedClasses.map(ChooseClassDialog.ClassRow::create))
 
     // Show the dialog to ensure the UI is initialized
     dialog.show()
@@ -178,5 +179,5 @@ class ChooseClassDialogTest : AndroidTestCase() {
   }
 
   private fun list(viewportView: Component) =
-    (((viewportView as JBList<*>).model as DefaultListModel).elements().toList() as List<PsiClass>).map { it.qualifiedName }
+    (((viewportView as JBList<*>).model as DefaultListModel).elements().toList() as List<ChooseClassDialog.ClassRow>).map { it.qualifiedName }
 }
