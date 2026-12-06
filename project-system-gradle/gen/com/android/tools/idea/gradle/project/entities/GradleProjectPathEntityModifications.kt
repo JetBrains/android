@@ -29,7 +29,6 @@ import com.intellij.platform.workspace.storage.WorkspaceEntityBuilder
 
 @GeneratedCodeApiVersion(3)
 interface GradleProjectPathEntityBuilder : WorkspaceEntityBuilder<GradleProjectPathEntity> {
-  override var entitySource: EntitySource
   var module: ModuleEntityBuilder
   var gradleProjectPath: GradleProjectPath
   val symbolicId: GradleProjectPathSymbolicId

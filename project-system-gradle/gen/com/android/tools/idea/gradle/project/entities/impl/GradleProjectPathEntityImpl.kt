@@ -30,12 +30,10 @@ import com.intellij.platform.workspace.storage.GeneratedCodeImplVersion
 import com.intellij.platform.workspace.storage.WorkspaceEntity
 import com.intellij.platform.workspace.storage.WorkspaceEntityBuilder
 import com.intellij.platform.workspace.storage.WorkspaceEntityInternalApi
-import com.intellij.platform.workspace.storage.impl.EntityLink
 import com.intellij.platform.workspace.storage.impl.ModifiableWorkspaceEntityBase
 import com.intellij.platform.workspace.storage.impl.WorkspaceEntityBase
 import com.intellij.platform.workspace.storage.impl.WorkspaceEntityData
 import com.intellij.platform.workspace.storage.instrumentation.EntityStorageInstrumentationApi
-import com.intellij.platform.workspace.storage.instrumentation.instrumentation
 import com.intellij.platform.workspace.storage.metadata.model.EntityMetadata
 
 @GeneratedCodeApiVersion(3)
@@ -50,10 +48,8 @@ internal class GradleProjectPathEntityImpl(private val dataSource: GradleProject
   }
 
   override val symbolicId: GradleProjectPathSymbolicId = super.symbolicId
-
   override val module: ModuleEntity
-    get() = snapshot.instrumentation.getParent(MODULE_CONNECTION_ID, this) as? ModuleEntity ?: error(
-      "Parent module not found for GradleProjectPathEntity")
+    get() = getParent(MODULE_CONNECTION_ID) ?: error("Parent module not found for GradleProjectPathEntity")
   override val gradleProjectPath: GradleProjectPath
     get() {
       readField("gradleProjectPath")
@@ -74,19 +70,11 @@ internal class GradleProjectPathEntityImpl(private val dataSource: GradleProject
     internal constructor() : this(GradleProjectPathEntityData())
 
     override fun checkInitialization() {
-      val _diff = diff
       if (!getEntityData().isEntitySourceInitialized()) {
         error("Field WorkspaceEntity#entitySource should be initialized")
       }
-      if (_diff != null) {
-        if (_diff.instrumentation.getParentBuilder(MODULE_CONNECTION_ID, this) == null) {
-          error("Field GradleProjectPathEntity#module should be initialized")
-        }
-      }
-      else {
-        if (this.entityLinks[EntityLink(false, MODULE_CONNECTION_ID)] == null) {
-          error("Field GradleProjectPathEntity#module should be initialized")
-        }
+      if (getParent(MODULE_CONNECTION_ID) == null) {
+        error("Field GradleProjectPathEntity#module should be initialized")
       }
       if (!getEntityData().isGradleProjectPathInitialized()) {
         error("Field GradleProjectPathEntity#gradleProjectPath should be initialized")
@@ -97,7 +85,6 @@ internal class GradleProjectPathEntityImpl(private val dataSource: GradleProject
       return connections
     }
 
-    // Relabeling code, move information from dataSource to this builder
     override fun relabel(dataSource: WorkspaceEntity, parents: Set<WorkspaceEntity>?) {
       dataSource as GradleProjectPathEntity
       if (this.entitySource != dataSource.entitySource) this.entitySource = dataSource.entitySource
@@ -105,25 +92,18 @@ internal class GradleProjectPathEntityImpl(private val dataSource: GradleProject
       updateChildToParentReferences(parents)
     }
 
-    override var entitySource: EntitySource
-      get() = getEntityData().entitySource
-      set(value) {
-        checkModificationAllowed()
-        getEntityData(true).entitySource = value
-        changedProperty.add("entitySource")
-      }
     override var module: ModuleEntityBuilder
       get() = getParent(MODULE_CONNECTION_ID) as? ModuleEntityBuilder ?: error("module is null for GradleProjectPathEntity")
       set(value) {
         changeParent(value, MODULE_CONNECTION_ID)
-        changedProperty.add("module")
+        addChangedProperty("module")
       }
     override var gradleProjectPath: GradleProjectPath
       get() = getEntityData().gradleProjectPath
       set(value) {
         checkModificationAllowed()
         getEntityData(true).gradleProjectPath = value
-        changedProperty.add("gradleProjectPath")
+        addChangedProperty("gradleProjectPath")
       }
 
     override fun getEntityClass(): Class<GradleProjectPathEntity> = GradleProjectPathEntity::class.java

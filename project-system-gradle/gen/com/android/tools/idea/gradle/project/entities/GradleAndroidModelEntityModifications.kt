@@ -31,7 +31,6 @@ import com.intellij.platform.workspace.storage.WorkspaceEntityBuilder
 
 @GeneratedCodeApiVersion(3)
 interface GradleAndroidModelEntityBuilder : WorkspaceEntityBuilder<GradleAndroidModelEntity> {
-  override var entitySource: EntitySource
   var module: ModuleEntityBuilder
   var gradleAndroidModel: GradleAndroidModelImpl
   var resolvedVariant: IdeVariantImpl?

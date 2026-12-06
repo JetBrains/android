@@ -30,7 +30,6 @@ import com.intellij.platform.workspace.storage.WorkspaceEntityBuilder
 
 @GeneratedCodeApiVersion(3)
 interface GradleModuleModelEntityBuilder : WorkspaceEntityBuilder<GradleModuleModelEntity> {
-  override var entitySource: EntitySource
   var module: ModuleEntityBuilder
   var gradleModuleModel: GradleModuleModel
   val symbolicId: GradleModuleModelEntityId
