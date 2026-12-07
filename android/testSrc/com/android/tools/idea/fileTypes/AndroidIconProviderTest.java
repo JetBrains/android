@@ -15,6 +15,7 @@
  */
 package com.android.tools.idea.fileTypes;
 
+import com.android.tools.idea.lang.rs.AndroidRenderscriptFileType;
 import com.android.tools.idea.rendering.FlagManager;
 import com.intellij.openapi.application.WriteAction;
 import com.intellij.openapi.vfs.VirtualFile;
@@ -35,6 +36,26 @@ public class AndroidIconProviderTest extends AndroidTestCase {
     checkIcon("res/values-no-rNO/strings.xml", "NO");
     checkIcon("res/values-en-rUS/strings.xml", "US");
     checkIcon("res/values-en-rGB/strings.xml", "GB");
+  }
+
+  // JetBrains patch (AND-215): *.rs is also Rust, so it is RenderScript only in RenderScript source folders
+  public void testRenderscriptFileTypeOnlyInRenderscriptFolders() throws Exception {
+    assertSame(AndroidRenderscriptFileType.INSTANCE, myFixture.getTempDirFixture().createFile("src/main/rs/invert.rs").getFileType());
+    assertSame(AndroidRenderscriptFileType.INSTANCE, myFixture.getTempDirFixture().createFile("app/src/debug/rs/filters/blur.rs").getFileType());
+    assertNotSame(AndroidRenderscriptFileType.INSTANCE, myFixture.getTempDirFixture().createFile("rs/hello-cargo/src/main.rs").getFileType());
+    assertNotSame(AndroidRenderscriptFileType.INSTANCE, myFixture.getTempDirFixture().createFile("src/work/rs/hello-cargo/src/main.rs").getFileType());
+    myFixture.getTempDirFixture().createFile("src/work/rs/hello-cargo/Cargo.toml");
+    assertNotSame(AndroidRenderscriptFileType.INSTANCE, myFixture.getTempDirFixture().createFile("src/work/rs/hello-cargo/build.rs").getFileType());
+    assertNotSame(AndroidRenderscriptFileType.INSTANCE, myFixture.getTempDirFixture().createFile("src/work/rs/hello-cargo/tests/it.rs").getFileType());
+    myFixture.getTempDirFixture().createFile("rust-repo/Cargo.toml");
+    assertSame(AndroidRenderscriptFileType.INSTANCE, myFixture.getTempDirFixture().createFile("rust-repo/android/app/src/main/rs/mono.rs").getFileType());
+    assertSame(AndroidRenderscriptFileType.INSTANCE, myFixture.getTempDirFixture().createFile("rust-repo/app/src/main/rs/mono.rs").getFileType());
+    myFixture.getTempDirFixture().createFile("my-tool/Cargo.toml");
+    assertNotSame(AndroidRenderscriptFileType.INSTANCE, myFixture.getTempDirFixture().createFile("my-tool/src/gen/rs/mod.rs").getFileType());
+    assertNotSame(AndroidRenderscriptFileType.INSTANCE, myFixture.getTempDirFixture().createFile("my-tool/src/bin/rs/main.rs").getFileType());
+    myFixture.getTempDirFixture().createFile("crates/src/Cargo.toml");
+    assertNotSame(AndroidRenderscriptFileType.INSTANCE, myFixture.getTempDirFixture().createFile("crates/src/benches/rs/bench.rs").getFileType());
+    assertSame(AndroidRenderscriptFileType.INSTANCE, myFixture.getTempDirFixture().createFile("extras/invert.rsh").getFileType());
   }
 
   private void checkIcon(@NotNull String path, @Nullable String region) throws Exception {

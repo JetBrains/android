@@ -150,11 +150,13 @@
         implementationClass="com.android.tools.idea.lang.proguardR8.ProguardR8InspectionSuppressor"/>
 
     <!-- Renderscript -->
+    <!-- JetBrains patch (AND-215): *.rs is also Rust, so it is RenderScript only in RenderScript source folders, through RenderscriptFileTypeOverrider -->
     <fileType name="Android RenderScript"
               implementationClass="com.android.tools.idea.lang.rs.AndroidRenderscriptFileType"
               fieldName="INSTANCE"
               language="Renderscript"
-              extensions="fs;rs;rsh" />
+              extensions="fs;rsh" />
+    <fileTypeOverrider implementation="com.android.tools.idea.lang.rs.RenderscriptFileTypeOverrider"/>
     <lang.parserDefinition language="Renderscript"
                            implementationClass="com.android.tools.idea.lang.rs.RenderscriptParserDefinition"/>
     <lang.syntaxHighlighter language="Renderscript"
