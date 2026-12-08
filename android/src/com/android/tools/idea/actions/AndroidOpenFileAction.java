@@ -108,7 +108,8 @@ public class AndroidOpenFileAction extends DumbAwareAction {
       // a user closes the dialog.
       // Note: this method is invoked from the main thread but chooseFiles uses a nested message
       // loop to avoid the IDE from freeze.
-      chooseFiles(descriptor, project, explicitPreferredDirectory, files -> {
+      List<VirtualFile> files = List.of(chooseFiles(descriptor, project, explicitPreferredDirectory));
+      if (!files.isEmpty()) {
         ValidationIssue issue = validateFiles(files, descriptor);
         if (issue.result.getSeverity() != Validator.Severity.OK) {
           boolean isError = issue.result.getSeverity() == Validator.Severity.ERROR;
@@ -119,7 +120,7 @@ public class AndroidOpenFileAction extends DumbAwareAction {
           }
         }
         doOpenFile(e, files);
-      });
+      }
     }
     finally {
       Disposer.dispose(disposable);

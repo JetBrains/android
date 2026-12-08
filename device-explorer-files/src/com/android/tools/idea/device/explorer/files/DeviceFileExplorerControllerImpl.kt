@@ -69,22 +69,6 @@ import com.intellij.util.Alarm
 import com.intellij.util.ArrayUtil
 import com.intellij.util.ExceptionUtil
 import com.intellij.util.concurrency.EdtExecutorService
-import java.awt.datatransfer.StringSelection
-import java.nio.file.Path
-import java.nio.file.Paths
-import java.time.Duration
-import java.util.LinkedList
-import java.util.Locale
-import java.util.Stack
-import java.util.concurrent.ExecutionException
-import java.util.concurrent.atomic.AtomicReference
-import javax.swing.JComponent
-import javax.swing.tree.DefaultMutableTreeNode
-import javax.swing.tree.DefaultTreeModel
-import javax.swing.tree.DefaultTreeSelectionModel
-import javax.swing.tree.MutableTreeNode
-import javax.swing.tree.TreeNode
-import javax.swing.tree.TreePath
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
@@ -96,6 +80,21 @@ import kotlinx.coroutines.withContext
 import org.jetbrains.annotations.TestOnly
 import org.jetbrains.annotations.VisibleForTesting
 import org.jetbrains.ide.PooledThreadExecutor
+import java.awt.datatransfer.StringSelection
+import java.nio.file.Path
+import java.nio.file.Paths
+import java.time.Duration
+import java.util.LinkedList
+import java.util.Locale
+import java.util.Stack
+import java.util.concurrent.ExecutionException
+import javax.swing.JComponent
+import javax.swing.tree.DefaultMutableTreeNode
+import javax.swing.tree.DefaultTreeModel
+import javax.swing.tree.DefaultTreeSelectionModel
+import javax.swing.tree.MutableTreeNode
+import javax.swing.tree.TreeNode
+import javax.swing.tree.TreePath
 
 /** Implementation of the Device File Explorer application logic */
 @UiThread
@@ -832,13 +831,10 @@ class DeviceFileExplorerControllerImpl(
         return
       }
       val descriptor = FileChooserDescriptorFactory.createAllButJarContentsDescriptor()
-      val filesRef = AtomicReference<List<VirtualFile>>()
-      FileChooser.chooseFiles(descriptor, project, null) { filesRef.set(it) }
-      val files = filesRef.get()
-      if (files == null || files.isEmpty()) {
-        return
+      val files = FileChooser.chooseFiles(descriptor, project, null)
+      if (files.isNotEmpty()) {
+        scope.launch { uploadVirtualFilesInvoked(treeNode, files.toList(), DeviceExplorerEvent.Action.UPLOAD) }
       }
-      scope.launch { uploadVirtualFilesInvoked(treeNode, files, DeviceExplorerEvent.Action.UPLOAD) }
     }
 
     override fun uploadFilesInvoked(treeNode: DeviceFileEntryNode, files: List<Path>) {
@@ -1154,16 +1150,9 @@ class DeviceFileExplorerControllerImpl(
           VfsUtil.findFileByIoFile(localPath.toFile(), true) ?: throw Exception("Unable to locate directory \"${localPath.parent}\"")
         }
       val descriptor = FileChooserDescriptorFactory.createSingleFolderDescriptor()
-      val resultPath = AtomicReference<Path?>(null)
-      withContext(Dispatchers.EDT) {
-        FileChooser.chooseFiles(descriptor, project, localDir) { files: List<VirtualFile> ->
-          if (files.size == 1) {
-            val path = Paths.get(files[0].path)
-            resultPath.set(path)
-          }
-        }
+      return withContext(Dispatchers.EDT) {
+        FileChooser.chooseFiles(descriptor, project, localDir).singleOrNull()?.let { Paths.get(it.path) }
       }
-      return resultPath.get()
     }
 
     private suspend fun downloadFileEntry(treeNode: DeviceFileEntryNode, localPath: Path, tracker: FileTransferOperationTracker): Long {
