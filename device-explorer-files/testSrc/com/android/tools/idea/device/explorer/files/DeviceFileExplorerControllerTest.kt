@@ -44,10 +44,10 @@ import com.intellij.openapi.actionSystem.AnActionEvent
 import com.intellij.openapi.actionSystem.AnActionEvent.createEvent
 import com.intellij.openapi.application.ApplicationManager
 import com.intellij.openapi.fileChooser.FileChooserDescriptor
+import com.intellij.openapi.fileChooser.FileChooserDialog
 import com.intellij.openapi.fileChooser.FileChooserFactory
 import com.intellij.openapi.fileChooser.FileSaverDescriptor
 import com.intellij.openapi.fileChooser.FileSaverDialog
-import com.intellij.openapi.fileChooser.PathChooserDialog
 import com.intellij.openapi.fileChooser.impl.FileChooserFactoryImpl
 import com.intellij.openapi.ide.CopyPasteManager
 import com.intellij.openapi.project.Project
@@ -620,10 +620,8 @@ class DeviceFileExplorerControllerTest {
     myDevice1.downloadChunkIntervalMillis = 10 // wait 10 millis between each 1000 bytes chunk
     val factory: FileChooserFactoryImpl =
       object : FileChooserFactoryImpl() {
-        override fun createPathChooser(descriptor: FileChooserDescriptor, project: Project?, parent: Component?): PathChooserDialog {
-          return PathChooserDialog { toSelect: VirtualFile?, callback: Consumer<in List<VirtualFile?>> ->
-            callback.consume(listOf(VirtualFileWrapper(tempDirectory).virtualFile))
-          }
+        override fun createFileChooser(descriptor: FileChooserDescriptor, project: Project?, parent: Component?): FileChooserDialog {
+          return FileChooserDialog { _, _ -> arrayOf(checkNotNull(VirtualFileWrapper(tempDirectory).virtualFile)) }
         }
       }
     ApplicationManager.getApplication().replaceService(FileChooserFactory::class.java, factory, androidProjectRule.testRootDisposable)
@@ -673,11 +671,8 @@ class DeviceFileExplorerControllerTest {
     myDevice1.downloadChunkIntervalMillis = 10 // wait 10 millis between each 1000 bytes chunk
     val factory: FileChooserFactoryImpl =
       object : FileChooserFactoryImpl() {
-        override fun createPathChooser(descriptor: FileChooserDescriptor, project: Project?, parent: Component?): PathChooserDialog {
-          return PathChooserDialog { toSelect: VirtualFile?, callback: Consumer<in List<VirtualFile?>?> ->
-            val list = listOf(VirtualFileWrapper(tempDirectory).virtualFile)
-            callback.consume(list)
-          }
+        override fun createFileChooser(descriptor: FileChooserDescriptor, project: Project?, parent: Component?): FileChooserDialog {
+          return FileChooserDialog { _, _ -> arrayOf(checkNotNull(VirtualFileWrapper(tempDirectory).virtualFile)) }
         }
       }
     ApplicationManager.getApplication().replaceService(FileChooserFactory::class.java, factory, androidProjectRule.testRootDisposable)
@@ -728,11 +723,8 @@ class DeviceFileExplorerControllerTest {
     myDevice1.downloadError = Exception(downloadErrorMessage)
     val factory: FileChooserFactoryImpl =
       object : FileChooserFactoryImpl() {
-        override fun createPathChooser(descriptor: FileChooserDescriptor, project: Project?, parent: Component?): PathChooserDialog {
-          return PathChooserDialog { toSelect: VirtualFile?, callback: Consumer<in List<VirtualFile?>> ->
-            val list = listOf(VirtualFileWrapper(tempDirectory).virtualFile)
-            callback.consume(list)
-          }
+        override fun createFileChooser(descriptor: FileChooserDescriptor, project: Project?, parent: Component?): FileChooserDialog {
+          return FileChooserDialog { _, _ -> arrayOf(checkNotNull(VirtualFileWrapper(tempDirectory).virtualFile)) }
         }
       }
     ApplicationManager.getApplication().replaceService(FileChooserFactory::class.java, factory, androidProjectRule.testRootDisposable)
@@ -1042,10 +1034,8 @@ class DeviceFileExplorerControllerTest {
     myDevice1.uploadChunkIntervalMillis = 20
     val factory: FileChooserFactoryImpl =
       object : FileChooserFactoryImpl() {
-        override fun createPathChooser(descriptor: FileChooserDescriptor, project: Project?, parent: Component?): PathChooserDialog {
-          return PathChooserDialog { toSelect: VirtualFile?, callback: Consumer<in List<VirtualFile?>> ->
-            callback.consume(listOf(VirtualFileWrapper(tempFile).virtualFile))
-          }
+        override fun createFileChooser(descriptor: FileChooserDescriptor, project: Project?, parent: Component?): FileChooserDialog {
+          return FileChooserDialog { _, _ -> arrayOf(checkNotNull(VirtualFileWrapper(tempFile).virtualFile)) }
         }
       }
     ApplicationManager.getApplication().replaceService(FileChooserFactory::class.java, factory, androidProjectRule.testRootDisposable)
@@ -1090,10 +1080,8 @@ class DeviceFileExplorerControllerTest {
     myDevice1.uploadChunkSize = 500
     val factory: FileChooserFactoryImpl =
       object : FileChooserFactoryImpl() {
-        override fun createPathChooser(descriptor: FileChooserDescriptor, project: Project?, parent: Component?): PathChooserDialog {
-          return PathChooserDialog { toSelect: VirtualFile?, callback: Consumer<in List<VirtualFile?>> ->
-            callback.consume(listOf(VirtualFileWrapper(tempFile).virtualFile))
-          }
+        override fun createFileChooser(descriptor: FileChooserDescriptor, project: Project?, parent: Component?): FileChooserDialog {
+          return FileChooserDialog { _, _ -> arrayOf(checkNotNull(VirtualFileWrapper(tempFile).virtualFile)) }
         }
       }
     ApplicationManager.getApplication().replaceService(FileChooserFactory::class.java, factory, androidProjectRule.testRootDisposable)
@@ -1198,11 +1186,8 @@ class DeviceFileExplorerControllerTest {
     // component that simply returns the tempFile we created above.
     val factory: FileChooserFactoryImpl =
       object : FileChooserFactoryImpl() {
-        override fun createPathChooser(descriptor: FileChooserDescriptor, project: Project?, parent: Component?): PathChooserDialog {
-          return PathChooserDialog { toSelect: VirtualFile?, callback: Consumer<in List<VirtualFile?>> ->
-            val files = listOf(tempFile, tempDirectory).map { VirtualFileWrapper(it).virtualFile }
-            callback.consume(files)
-          }
+        override fun createFileChooser(descriptor: FileChooserDescriptor, project: Project?, parent: Component?): FileChooserDialog {
+          return FileChooserDialog { _, _ -> (listOf(tempFile, tempDirectory).map { checkNotNull(VirtualFileWrapper(it).virtualFile) }).toTypedArray() }
         }
       }
     ApplicationManager.getApplication().replaceService(FileChooserFactory::class.java, factory, androidProjectRule.testRootDisposable)
@@ -1250,11 +1235,8 @@ class DeviceFileExplorerControllerTest {
     // component that simply returns the tempFile we created above.
     val factory: FileChooserFactoryImpl =
       object : FileChooserFactoryImpl() {
-        override fun createPathChooser(descriptor: FileChooserDescriptor, project: Project?, parent: Component?): PathChooserDialog {
-          return PathChooserDialog { toSelect: VirtualFile?, callback: Consumer<in List<VirtualFile?>?> ->
-            val files = tempFiles.map { VirtualFileWrapper(it).virtualFile }
-            callback.consume(files)
-          }
+        override fun createFileChooser(descriptor: FileChooserDescriptor, project: Project?, parent: Component?): FileChooserDialog {
+          return FileChooserDialog { _, _ -> tempFiles.map { checkNotNull(VirtualFileWrapper(it).virtualFile) }.toTypedArray() }
         }
       }
     ApplicationManager.getApplication().replaceService(FileChooserFactory::class.java, factory, androidProjectRule.testRootDisposable)

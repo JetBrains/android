@@ -27,8 +27,8 @@ import com.android.tools.idea.util.toIoFile
 import com.android.tools.idea.util.toVirtualFile
 import com.google.common.truth.Truth.assertThat
 import com.intellij.openapi.fileChooser.FileChooserDescriptor
+import com.intellij.openapi.fileChooser.FileChooserDialog
 import com.intellij.openapi.fileChooser.FileChooserFactory
-import com.intellij.openapi.fileChooser.PathChooserDialog
 import com.intellij.openapi.fileChooser.impl.FileChooserFactoryImpl
 import com.intellij.openapi.project.Project
 import com.intellij.openapi.util.io.FileUtil
@@ -37,15 +37,14 @@ import com.intellij.openapi.vfs.VirtualFileWrapper
 import com.intellij.testFramework.EdtRule
 import com.intellij.testFramework.RunsInEdt
 import com.intellij.testFramework.runInEdtAndWait
-import com.intellij.util.Consumer
+import org.jetbrains.android.facet.AndroidFacet
+import org.junit.Rule
+import org.junit.Test
 import java.awt.Component
 import java.io.File
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
-import org.jetbrains.android.facet.AndroidFacet
-import org.junit.Rule
-import org.junit.Test
 
 @RunsInEdt
 class ResourceImportDialogViewModelTest {
@@ -169,22 +168,20 @@ class ResourceImportDialogViewModelTest {
     return path.map { VirtualFileWrapper(File("$dataDirectory/$it")).virtualFile!! }
   }
 
-  private fun createStubFileChooser(): StubPathChooser {
-    val stubPathChooser = StubPathChooser()
+  private fun createStubFileChooser(): StubFileChooser {
+    val stubPathChooser = StubFileChooser()
     rule.replaceService(
       FileChooserFactory::class.java,
       object : FileChooserFactoryImpl() {
-        override fun createPathChooser(descriptor: FileChooserDescriptor, project: Project?, parent: Component?) = stubPathChooser
+        override fun createFileChooser(descriptor: FileChooserDescriptor, project: Project?, parent: Component?) = stubPathChooser
       },
     )
     return stubPathChooser
   }
 
-  class StubPathChooser : PathChooserDialog {
+  class StubFileChooser : FileChooserDialog {
     var files = emptyList<VirtualFile>()
 
-    override fun choose(toSelect: VirtualFile?, callback: Consumer<in List<VirtualFile>>) {
-      callback.consume(files)
-    }
+    override fun choose(project: Project?, vararg toSelect: VirtualFile?): Array<VirtualFile> = files.toTypedArray()
   }
 }

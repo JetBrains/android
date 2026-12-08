@@ -19,7 +19,7 @@ import com.android.tools.idea.ui.AndroidAdbUiBundle.message
 import com.google.common.html.HtmlEscapers
 import com.intellij.openapi.components.service
 import com.intellij.openapi.fileChooser.FileChooserDescriptorFactory
-import com.intellij.openapi.fileChooser.PathChooserDialog
+import com.intellij.openapi.fileChooser.FileChooserDialog
 import com.intellij.openapi.project.Project
 import com.intellij.openapi.ui.DialogPanel
 import com.intellij.openapi.ui.ValidationInfo
@@ -68,7 +68,7 @@ internal class SaveConfigurationPanel(
         textFieldWithBrowseButton(
             fileChooserDescriptor =
               FileChooserDescriptorFactory.createSingleFolderDescriptor().also {
-                it.putUserData(PathChooserDialog.PREFER_LAST_OVER_EXPLICIT, false)
+                it.putUserData(FileChooserDialog.PREFER_LAST_OVER_EXPLICIT, false)
               }
           )
           .columns(COLUMNS_LARGE)

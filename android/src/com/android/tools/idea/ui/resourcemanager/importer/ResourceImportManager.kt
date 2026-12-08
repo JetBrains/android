@@ -87,7 +87,8 @@ fun chooseDesignAssets(
       }
     }
   val fileChooserDescriptor = createFileDescriptor(importersProvider)
-  FileChooserFactory.getInstance().createPathChooser(fileChooserDescriptor, null, parent).choose(lastChosenDirFile) { selectedFiles ->
+  val selectedFiles = FileChooserFactory.getInstance().createFileChooser(fileChooserDescriptor, null, parent).choose(null, lastChosenDirFile)
+  if (selectedFiles.isNotEmpty()) {
     val allDesignAssets = selectedFiles.asSequence().map { it.toIoFile() }.findAllDesignAssets(importersProvider)
     fileChosenCallback(allDesignAssets)
     PropertiesComponent.getInstance().setValue(PREFERENCE_LAST_SELECTED_DIRECTORY, selectedFiles.firstOrNull()?.path)

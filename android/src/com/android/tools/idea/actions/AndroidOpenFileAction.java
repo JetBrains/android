@@ -34,7 +34,7 @@ import com.intellij.openapi.Disposable;
 import com.intellij.openapi.actionSystem.ActionUpdateThread;
 import com.intellij.openapi.actionSystem.AnActionEvent;
 import com.intellij.openapi.fileChooser.FileChooserDescriptor;
-import com.intellij.openapi.fileChooser.PathChooserDialog;
+import com.intellij.openapi.fileChooser.FileChooserDialog;
 import com.intellij.openapi.fileTypes.FileType;
 import com.intellij.openapi.fileTypes.FileTypeManager;
 import com.intellij.openapi.fileTypes.FileTypes;
@@ -90,7 +90,7 @@ public class AndroidOpenFileAction extends DumbAwareAction {
       boolean showFiles = project != null || PlatformProjectOpenProcessor.getInstanceIfItExists() != null;
       OpenProjectFileChooserDescriptorWithAsyncIcon descriptor =
         showFiles ? new ProjectOrFileChooserDescriptor() : new ProjectOnlyFileChooserDescriptor();
-      descriptor.putUserData(PathChooserDialog.PREFER_LAST_OVER_EXPLICIT, showFiles);
+      descriptor.putUserData(FileChooserDialog.PREFER_LAST_OVER_EXPLICIT, showFiles);
       Disposer.register(disposable, descriptor);
 
       VirtualFile explicitPreferredDirectory = ((project != null) && !project.isDefault()) ? project.getBaseDir() : null;
