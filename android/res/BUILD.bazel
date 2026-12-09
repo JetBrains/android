@@ -97,6 +97,7 @@ jvm_library(
         "//xml/dom-openapi:dom",
         "//xml/dom-impl",
         "//xml/xml-psi-api:psi",
+        "//xml/impl",
     ],
 )
 ### auto-generated section `build intellij.android.core.res` end

@@ -61,6 +61,7 @@ import com.google.common.collect.Iterables;
 import com.google.common.collect.Multimap;
 import com.google.common.collect.Sets;
 import com.intellij.codeInsight.daemon.impl.MockWolfTheProblemSolver;
+import com.intellij.codeInsight.editorActions.XmlTagNameSynchronizer;
 import com.intellij.openapi.actionSystem.IdeActions;
 import com.intellij.openapi.application.WriteAction;
 import com.intellij.openapi.command.WriteCommandAction;
@@ -95,6 +96,7 @@ import com.intellij.testFramework.fixtures.CodeInsightTestFixture;
 import com.intellij.testFramework.fixtures.impl.CodeInsightTestFixtureImpl;
 import com.intellij.util.concurrency.SequentialTaskExecutor;
 import com.intellij.util.concurrency.ThreadingAssertions;
+import com.intellij.xml.XmlExtension;
 import java.awt.Dimension;
 import java.io.File;
 import java.io.IOException;
@@ -442,8 +444,26 @@ public class ResourceFolderRepositoryTest {
 
   private void type(@NotNull String place, @NotNull String toType) {
     moveCaret(myFixture, place);
-    myFixture.type(toType);
+    typeInEditor(toType);
     PsiDocumentManager.getInstance(myProject).commitDocument(myFixture.getEditor().getDocument());
+  }
+
+  /**
+   * Runs the XML synchronization before the typing.
+   * Lock-free typing runs in a forked timeline, and the creation of the XML tag name synchronizers and the computation
+   * of the XML extension take locks.
+   * Each typed character changes the PSI, so the XML extension is computed again before each character.
+   */
+  private void typeInEditor(@NotNull String toType) {
+    XmlTagNameSynchronizer.getInstance(myProject).waitForSynchronizersCreation();
+    for (int i = 0; i < toType.length(); i++) {
+      XmlExtension.getExtension(myFixture.getFile());
+      myFixture.type(toType.charAt(i));
+    }
+  }
+
+  private void typeInEditor(char toType) {
+    typeInEditor(String.valueOf(toType));
   }
 
   /** Commits all documents and waits for the given resource repository to finish currently pending updates. */
@@ -4580,7 +4600,7 @@ public class ResourceFolderRepositoryTest {
     myFixture.openFileInEditor(stringsXml);
     moveCaret(myFixture, "name='|onDisk'");
     myFixture.performEditorAction(IdeActions.ACTION_EDITOR_DELETE_TO_WORD_END);
-    myFixture.type("inDocument");
+    typeInEditor("inDocument");
 
     FileDocumentManager fileDocumentManager = FileDocumentManager.getInstance();
     boolean b1 = fileDocumentManager.isFileModified(stringsXml);
@@ -4612,7 +4632,7 @@ public class ResourceFolderRepositoryTest {
     myFixture.openFileInEditor(stringsXml);
     moveCaret(myFixture, "name='|onDisk'");
     myFixture.performEditorAction(IdeActions.ACTION_EDITOR_DELETE_TO_WORD_END);
-    myFixture.type("inDocument");
+    typeInEditor("inDocument");
 
     FileDocumentManager fileDocumentManager = FileDocumentManager.getInstance();
     boolean b1 = fileDocumentManager.isFileModified(stringsXml);
@@ -4681,13 +4701,13 @@ public class ResourceFolderRepositoryTest {
     assertThat(repository.getResources(RES_AUTO, ResourceType.ID).keySet()).containsExactly("a", "b");
     assertThat(repository.getFileRescans()).isEqualTo(rescans); // The change does not need a rescan.
 
-    myFixture.type('x');
+    typeInEditor('x');
     commitAndWaitForUpdates(repository);
     assertThat(repository.getResources(RES_AUTO, ResourceType.ID).keySet()).containsExactly("a", "b");
     assertThat(repository.getFileRescans()).isEqualTo(rescans); // The change does not need a rescan.
 
     myFixture.getEditor().getCaretModel().moveToOffset(myFixture.getCaretOffset() - 8);
-    myFixture.type('x');
+    typeInEditor('x');
     commitAndWaitForUpdates(repository);
     // Check the edit above is what we wanted.
     assertThat(myFixture.getFile().findElementAt(myFixture.getCaretOffset()).getText()).isEqualTo("android:ixd");
@@ -4724,13 +4744,13 @@ public class ResourceFolderRepositoryTest {
     assertThat(repository.getResources(RES_AUTO, ResourceType.ID).keySet()).containsExactly("a", "b");
     assertThat(repository.getFileRescans()).isEqualTo(rescans); // The change does not need a rescan.
 
-    myFixture.type('x');
+    typeInEditor('x');
     commitAndWaitForUpdates(repository);
     assertThat(repository.getResources(RES_AUTO, ResourceType.ID).keySet()).containsExactly("a", "b");
     assertThat(repository.getFileRescans()).isEqualTo(rescans); // The change does not need a rescan.
 
     myFixture.getEditor().getCaretModel().moveToOffset(myFixture.getCaretOffset() - 8);
-    myFixture.type('x');
+    typeInEditor('x');
     commitAndWaitForUpdates(repository);
     // Check the edit above is what we wanted.
     assertThat(myFixture.getFile().findElementAt(myFixture.getCaretOffset()).getText()).isEqualTo("app:layout_constraintTop_toTopOxf");

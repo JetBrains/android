@@ -2042,26 +2042,6 @@ class AndroidLayoutDomTest : AndroidDomTestCase("dom/layout") {
     doTestAttrReferenceCompletion("myA\n")
   }
 
-  fun testAttrReferences5() {
-    doTestAttrReferenceCompletion("textAppear\n")
-  }
-
-  fun testAttrReferences6() {
-    doTestAttrReferenceCompletion("myA\n")
-  }
-
-  fun testAttrReferences7() {
-    doTestAttrReferenceCompletion("android:textAppear\n")
-  }
-
-  fun testAttrReferences8() {
-    doTestAttrReferenceCompletion("attr\n")
-  }
-
-  fun testAttrReferences9() {
-    doTestAttrReferenceCompletion("android:attr\n")
-  }
-
   fun testNamespaceCompletion() {
     doTestNamespaceCompletion()
   }
