@@ -32,9 +32,9 @@ import com.intellij.openapi.project.Project
 import com.intellij.openapi.vfs.VfsUtilCore.urlToPath
 import com.intellij.psi.PsiElement
 import com.intellij.workspaceModel.ide.legacyBridge.findModuleEntity
-import java.io.Serializable
-import org.jetbrains.plugins.gradle.model.projectModel.gradleModuleEntity
+import org.jetbrains.plugins.gradle.model.projectModel.gradleProject
 import org.jetbrains.plugins.gradle.util.GradleConstants
+import java.io.Serializable
 
 @Service(Service.Level.PROJECT)
 class DeclarativeService(val project: Project) {
@@ -54,7 +54,7 @@ class DeclarativeService(val project: Project) {
     val projectSchemas = ExternalSystemApiUtil.find(projectStructure, GradleSchemaProjectResolver.DECLARATIVE_PROJECT_SCHEMAS)
     val settingsSchemas = ExternalSystemApiUtil.find(projectStructure, GradleSchemaProjectResolver.DECLARATIVE_SETTINGS_SCHEMAS)
 
-    val buildId = module.findModuleEntity()?.gradleModuleEntity?.gradleProjectId?.buildId ?: return null
+    val buildId = module.findModuleEntity()?.gradleProject?.symbolicId?.buildId ?: return null
     val snapshot = com.intellij.platform.backend.workspace.WorkspaceModel.getInstance(project).currentSnapshot
     val urlStr = snapshot.resolve(buildId)?.url?.url
     val externalProjectPath = urlStr?.let { urlToPath(it) } ?: project.basePath
