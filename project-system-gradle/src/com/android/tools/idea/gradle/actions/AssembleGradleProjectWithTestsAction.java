@@ -36,6 +36,11 @@ public class AssembleGradleProjectWithTestsAction extends AndroidStudioGradleAct
   }
 
   @Override
+  protected boolean showsInIdeaOnlyWithAndroidModel() {
+    return true;
+  }
+
+  @Override
   protected void doPerform(@NotNull AnActionEvent e, @NotNull Project project) {
     StatusBar statusBar = WindowManager.getInstance().getStatusBar(project);
     if (statusBar != null) {

@@ -114,13 +114,7 @@
       <add-to-group group-id="Android.MainToolbarRight" anchor="first"/>
       <add-to-group group-id="BuildMenu" anchor="first"/>
     </action>
-    <group>
-      <add-to-group group-id="BuildMenu" anchor="before" relative-to-action="Android.BuildApkOrBundle"/>
-      <action id="AssembleGradleModule" class="com.android.tools.idea.gradle.actions.AssembleGradleModuleAction"/>
-      <action id="MakeGradleProject" class="com.android.tools.idea.gradle.actions.AssembleGradleProjectAction"/>
-      <action id="AssembleGradleProjectWithTests" class="com.android.tools.idea.gradle.actions.AssembleGradleProjectWithTestsAction"/>
-      <separator/>
-    </group>
+    <!-- JetBrains patch: the Assemble action group is in project-system-gradle-plugin.xml, so that IntelliJ has it too. -->
     <action internal="true" id="VerifyGradleTokensAction" class="com.android.tools.idea.projectsystem.VerifyGradleTokensAction">
       <add-to-group group-id="Internal.Android"/>
     </action>

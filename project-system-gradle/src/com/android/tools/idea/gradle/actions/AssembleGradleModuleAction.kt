@@ -74,6 +74,8 @@ abstract class AbstractAssembleGradleModuleAction :
     updatePresentation(e, project, modules)
   }
 
+  final override fun showsInIdeaOnlyWithAndroidModel(): Boolean = true
+
   final override fun doPerform(e: AnActionEvent, project: Project) {
     val modules = getModulesToBuild(e, project).ifEmpty { getPreviouslySelectedModulesIfValid(project) }
     previouslySelectedModules = modules.map { it.name }

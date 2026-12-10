@@ -15,6 +15,7 @@
  */
 package com.android.tools.idea.gradle.actions;
 
+import com.android.tools.idea.IdeInfo;
 import com.android.tools.idea.gradle.project.sync.GradleSyncState;
 import com.android.tools.idea.projectsystem.ProjectSystemUtil;
 import com.android.tools.idea.projectsystem.gradle.GradleProjectSystem;
@@ -53,6 +54,11 @@ public abstract class AndroidStudioGradleAction extends AnAction {
     }
 
     Project project = e.getProject();
+    if (project != null && isHiddenInIdeaWithoutAndroidModel(project)) {
+      e.getPresentation().setEnabledAndVisible(false);
+      return;
+    }
+
     //noinspection UnstableApiUsage
     if (project == null || !TrustedProjects.isProjectTrusted(project)) {
       e.getPresentation().setEnabled(false);
@@ -65,6 +71,17 @@ public abstract class AndroidStudioGradleAction extends AnAction {
   }
 
   protected abstract void doUpdate(@NotNull AnActionEvent e, @NotNull Project project);
+
+  // JetBrains patch: IntelliJ IDEA loads the Assemble actions for every Gradle project, also one without Android modules.
+  protected boolean showsInIdeaOnlyWithAndroidModel() {
+    return false;
+  }
+
+  private boolean isHiddenInIdeaWithoutAndroidModel(@NotNull Project project) {
+    return showsInIdeaOnlyWithAndroidModel() &&
+           !IdeInfo.getInstance().isAndroidStudio() &&
+           !ProjectSystemUtil.requiresAndroidModel(project);
+  }
 
   public static boolean isGradleSyncInProgress(@Nullable Project project) {
     return project != null && GradleSyncState.getInstance(project).isSyncInProgress();

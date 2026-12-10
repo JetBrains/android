@@ -375,6 +375,14 @@
       <action id="RebuildGradleProject" class="com.android.tools.idea.gradle.actions.RebuildGradleProjectAction"/>
       <separator/>
     </group>
+    <!-- JetBrains patch: moved from project-system-gradle-plugin-androidstudio.xml, because Build Project in IntelliJ only compiles and skips the native build. -->
+    <group>
+      <add-to-group group-id="BuildMenu" anchor="before" relative-to-action="Android.BuildApkOrBundle"/>
+      <action id="AssembleGradleModule" class="com.android.tools.idea.gradle.actions.AssembleGradleModuleAction"/>
+      <action id="MakeGradleProject" class="com.android.tools.idea.gradle.actions.AssembleGradleProjectAction"/>
+      <action id="AssembleGradleProjectWithTests" class="com.android.tools.idea.gradle.actions.AssembleGradleProjectWithTestsAction"/>
+      <separator/>
+    </group>
     <action internal="true" id="Android.StopGradleDaemons" class="com.android.tools.idea.gradle.actions.StopGradleDaemonsAction" />
     <group>
       <add-to-group group-id="BuildMenu" anchor="after" relative-to-action="RebuildCleanProject"/>
