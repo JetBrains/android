@@ -46,6 +46,7 @@ import java.util.Collections;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.concurrent.Future;
 import java.util.function.Predicate;
 import java.util.stream.Collectors;
 import javax.swing.DefaultListModel;
@@ -88,12 +89,13 @@ public class ChooseClassDialog extends DialogWrapper implements ListSelectionLis
   }
 
   @VisibleForTesting
-  ChooseClassDialog(Module module, String title, @NotNull List<ClassRow> userDefinedClasses, List<ClassRow> nonUserDefinedClasses) {
+  public ChooseClassDialog(Module module, String title, @NotNull List<ClassRow> userDefinedClasses, List<ClassRow> nonUserDefinedClasses) {
     this(module, title);
     setRows(userDefinedClasses, nonUserDefinedClasses);
   }
 
-  private ChooseClassDialog(@NotNull Module module, @NotNull String title) {
+  @VisibleForTesting
+  public ChooseClassDialog(@NotNull Module module, @NotNull String title) {
     super(module.getProject());
 
     new DoubleClickListener() {
@@ -141,10 +143,12 @@ public class ChooseClassDialog extends DialogWrapper implements ListSelectionLis
     init();
   }
 
-  private void searchClasses(@NotNull Module module, @NotNull String title, @Nullable String currentValue, @NotNull String[] classes) {
+  @VisibleForTesting
+  @NotNull
+  public Future<?> searchClasses(@NotNull Module module, @NotNull String title, @Nullable String currentValue, @NotNull String[] classes) {
     myList.setPaintBusy(true);
     myList.getEmptyText().setText(AndroidBundle.message("choose.class.dialog.searching.text", title));
-    ReadAction.nonBlocking(() -> createRows(module, classes))
+    return ReadAction.nonBlocking(() -> createRows(module, classes))
       .inSmartMode(module.getProject())
       .expireWith(getDisposable())
       .finishOnUiThread(ModalityState.any(), partitionedRows -> {
@@ -290,8 +294,9 @@ public class ChooseClassDialog extends DialogWrapper implements ListSelectionLis
     return myList;
   }
 
+  @VisibleForTesting
   @Override
-  protected JComponent createCenterPanel() {
+  public JComponent createCenterPanel() {
     return mainPanel;
   }
 
@@ -310,8 +315,8 @@ public class ChooseClassDialog extends DialogWrapper implements ListSelectionLis
    * Holds the data of a list row. The dialog computes it in the background, so that the list does not read PSI.
    */
   @VisibleForTesting
-  record ClassRow(@NotNull String name, @NotNull String qualifiedName, @NotNull TargetPresentation presentation) {
-    static @NotNull ClassRow create(@NotNull PsiClass psiClass) {
+  public record ClassRow(@NotNull String name, @NotNull String qualifiedName, @NotNull TargetPresentation presentation) {
+    public static @NotNull ClassRow create(@NotNull PsiClass psiClass) {
       return new ClassRow(StringUtil.notNullize(psiClass.getName()),
                           StringUtil.notNullize(psiClass.getQualifiedName()),
                           PsiElementRenderingInfo.targetPresentation(psiClass, PsiClassRenderingInfo.INSTANCE));

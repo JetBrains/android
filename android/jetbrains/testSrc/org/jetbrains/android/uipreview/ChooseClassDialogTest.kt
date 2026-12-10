@@ -16,16 +16,20 @@
 package org.jetbrains.android.uipreview
 
 import com.android.tools.adtui.swing.FakeUi
+import com.intellij.openapi.ui.DialogWrapper
+import com.intellij.openapi.util.Disposer
 import com.intellij.testFramework.EdtRule
+import com.intellij.testFramework.PlatformTestUtil
 import com.intellij.testFramework.RunsInEdt
 import com.intellij.ui.components.JBCheckBox
 import com.intellij.ui.components.JBList
 import com.intellij.ui.components.JBScrollPane
-import java.awt.Component
-import javax.swing.DefaultListModel
 import org.intellij.lang.annotations.Language
 import org.jetbrains.android.AndroidTestCase
+import org.jetbrains.android.util.AndroidBundle
 import org.junit.Rule
+import java.awt.Component
+import javax.swing.DefaultListModel
 
 class ChooseClassDialogTest : AndroidTestCase() {
 
@@ -176,6 +180,34 @@ class ChooseClassDialogTest : AndroidTestCase() {
     for (userDefinedClass in userDefinedClasses) {
       assertTrue(finalItems.contains(userDefinedClass.qualifiedName))
     }
+  }
+
+  fun testSearchClassesInBackground() {
+    myFixture.addClass("package p1; public class BaseView {}")
+    myFixture.addClass("package com.example; public class MyView extends p1.BaseView {}")
+    myFixture.addClass("package com.example; public class AnotherView extends p1.BaseView {}")
+    myFixture.addClass("package com.example; class PackagePrivateView extends p1.BaseView {}")
+    myFixture.addClass("package androidx.example; public class LibraryView extends p1.BaseView {}")
+
+    val dialog = ChooseClassDialog(myModule, "Views")
+    Disposer.register(testRootDisposable) { dialog.close(DialogWrapper.CANCEL_EXIT_CODE) }
+    PlatformTestUtil.waitForFuture(dialog.searchClasses(myModule, "Views", "com.example.MyView", arrayOf("p1.BaseView")))
+
+    val view = (dialog.createCenterPanel()!!.getComponent(1) as JBScrollPane).viewport.view!!
+    assertEquals(listOf("com.example.AnotherView", "com.example.MyView"), list(view))
+    assertEquals("com.example.MyView", ((view as JBList<*>).selectedValue as ChooseClassDialog.ClassRow).qualifiedName)
+  }
+
+  fun testSearchClassesFindsNoClass() {
+    myFixture.addClass("package p1; public class BaseView {}")
+
+    val dialog = ChooseClassDialog(myModule, "Views")
+    Disposer.register(testRootDisposable) { dialog.close(DialogWrapper.CANCEL_EXIT_CODE) }
+    PlatformTestUtil.waitForFuture(dialog.searchClasses(myModule, "Views", null, arrayOf("p1.BaseView")))
+
+    val view = (dialog.createCenterPanel()!!.getComponent(1) as JBScrollPane).viewport.view!!
+    assertEmpty(list(view))
+    assertEquals(AndroidBundle.message("choose.class.dialog.empty.text", "Views"), (view as JBList<*>).emptyText.text)
   }
 
   private fun list(viewportView: Component) =
