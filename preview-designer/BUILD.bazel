@@ -168,7 +168,7 @@ jvm_library(
         "//android/designer:designer-tests_test_lib",
         "//android/designer:designer-testFramework_test_lib",
         "//android/artwork",
-        "//android/adt-ui/src/test:android-adt-ui-tests_test_lib",
+        "//android/adt-ui:adt-ui-tests_test_lib",
         "//libraries/asm",
         "//libraries/kotlinx/coroutines/test",
         "//libraries/mockito-kotlin",

@@ -112,7 +112,7 @@ jvm_library(
         "//platform/util/text-matching",
         "//platform/util:util-ui",
         "//android/adt-testutils:adt-testutils_test_lib",
-        "//android/adt-ui/src/test:android-adt-ui-tests_test_lib",
+        "//android/adt-ui:adt-ui-tests_test_lib",
     ],
 )
 ### auto-generated section `build intellij.android.layout-ui.tests` end

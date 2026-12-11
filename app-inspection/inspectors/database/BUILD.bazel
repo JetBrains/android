@@ -119,7 +119,7 @@ jvm_library(
         "//android/android-adb:adb",
         "//android/adt-testutils:adt-testutils_test_lib",
         "//android/adt-ui",
-        "//android/adt-ui/src/test:android-adt-ui-tests_test_lib",
+        "//android/adt-ui:adt-ui-tests_test_lib",
         "//android/app-inspection/inspectors/database",
         "//android/android-common:common",
         "//android/device-explorer-files",

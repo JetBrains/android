@@ -40,7 +40,7 @@ jvm_library(
         "@lib//:guava-testlib",
         "//android/rendering",
         "//android/adt-testutils:adt-testutils_test_lib",
-        "//android/adt-ui/src/test:android-adt-ui-tests_test_lib",
+        "//android/adt-ui:adt-ui-tests_test_lib",
         "//android/layoutlib",
         "//plugins/color-schemes/warm-neon-color-scheme:color-scheme-warmNeon",
         "//java/java-psi-api:psi",

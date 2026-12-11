@@ -93,7 +93,7 @@ jvm_library(
         "//libraries/kotlin/test:libraries-kotlinTest",
         "//android/adt-testutils:adt-testutils_test_lib",
         "//android/adt-ui",
-        "//android/adt-ui/src/test:android-adt-ui-tests_test_lib",
+        "//android/adt-ui:adt-ui-tests_test_lib",
         "//android/adt-ui-model",
         "//android/app-inspection/inspector/api",
         "//android/app-inspection/inspectors/backgroundtask/ide",

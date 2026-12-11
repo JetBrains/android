@@ -103,7 +103,7 @@ jvm_library(
         "@lib//:truth",
         "//android/adt-testutils:adt-testutils_test_lib",
         "//android/adt-ui",
-        "//android/adt-ui/src/test:android-adt-ui-tests_test_lib",
+        "//android/adt-ui:adt-ui-tests_test_lib",
         "//android/adt-ui-model",
         "//android/adt-ui-model:adt-ui-model-tests_test_lib",
         "//android/app-inspection/inspector/api",

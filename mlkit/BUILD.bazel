@@ -145,7 +145,7 @@ jvm_library(
         "//platform/util:util-ui",
         "//android/project-system-gradle:projectSystem-gradle",
         "//android/observable",
-        "//android/adt-ui/src/test:android-adt-ui-tests_test_lib",
+        "//android/adt-ui:adt-ui-tests_test_lib",
         "//libraries/kotlin/test:libraries-kotlinTest",
         "//platform/lang-core",
         "//platform/scratch/plugin",

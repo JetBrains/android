@@ -23,7 +23,7 @@ jvm_library(
         "@lib//:studio-test-platform",
         "//libraries/junit4",
         "//android/adt-ui",
-        "//android/adt-ui/src/test:android-adt-ui-tests_test_lib",
+        "//android/adt-ui:adt-ui-tests_test_lib",
         "@lib//:truth",
         "//android/android-test-framework:testFramework_test_lib",
         "//android/android-common:common",

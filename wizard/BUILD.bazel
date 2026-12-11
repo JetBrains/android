@@ -92,7 +92,7 @@ jvm_library(
         "//platform/util",
         "//platform/util:util-ui",
         "//android/wizard-model",
-        "//android/adt-ui/src/test:android-adt-ui-tests_test_lib",
+        "//android/adt-ui:adt-ui-tests_test_lib",
         "//platform/analysis-api:analysis",
         "//platform/code-style-api:codeStyle",
     ],

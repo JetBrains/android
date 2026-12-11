@@ -215,7 +215,7 @@ jvm_library(
         "//platform/util/concurrency",
         "//platform/lang-api:lang",
         "//android/project-system-gradle:projectSystem-gradle-tests_test_lib",
-        "//android/adt-ui/src/test:android-adt-ui-tests_test_lib",
+        "//android/adt-ui:adt-ui-tests_test_lib",
         "//android/observable:observable-tests_test_lib",
         "//platform/scratch/plugin",
         "//platform/util/jdom",
