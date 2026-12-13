@@ -15,23 +15,26 @@
  */
 package org.jetbrains.kotlin.android.intention
 
+import com.intellij.testFramework.runInEdtAndWait
 import org.jetbrains.android.compose.stubComposableAnnotation
 import org.jetbrains.kotlin.android.KotlinTestUtils
 
 class KotlinAndroidAddStringResourceTest : AbstractAndroidResourceIntentionTest() {
     fun testKotlinAndroidAddStringResource_composable_function() {
-        myFixture.stubComposableAnnotation()
-        myFixture.addFileToProject(
-            "src/androidx/compose/ui/res/StringResources.kt",
-            // language=kotlin
-            """
-            package androidx.compose.ui.res
+        runInEdtAndWait {
+            myFixture.stubComposableAnnotation()
+            myFixture.addFileToProject(
+                "src/androidx/compose/ui/res/StringResources.kt",
+                // language=kotlin
+                """
+                package androidx.compose.ui.res
 
-            @Composable
-            fun stringResource(id: Int): String = ""
-            """
-                .trimIndent(),
-        )
+                @Composable
+                fun stringResource(id: Int): String = ""
+                """
+                    .trimIndent(),
+            )
+        }
         val fileName =
             KotlinTestUtils.navigationMetadata(
                 "idea-android/testData/android/resourceIntention/kotlinAndroidAddStringResource/composableFunction/function.test"
@@ -40,18 +43,20 @@ class KotlinAndroidAddStringResourceTest : AbstractAndroidResourceIntentionTest(
     }
 
     fun testKotlinAndroidAddStringResource_composable_lambda() {
-        myFixture.stubComposableAnnotation()
-        myFixture.addFileToProject(
-            "src/androidx/compose/ui/res/StringResources.kt",
-            // language=kotlin
-            """
-            package androidx.compose.ui.res
+        runInEdtAndWait {
+            myFixture.stubComposableAnnotation()
+            myFixture.addFileToProject(
+                "src/androidx/compose/ui/res/StringResources.kt",
+                // language=kotlin
+                """
+                package androidx.compose.ui.res
 
-            @Composable
-            fun stringResource(id: Int): String = ""
-            """
-                .trimIndent(),
-        )
+                @Composable
+                fun stringResource(id: Int): String = ""
+                """
+                    .trimIndent(),
+            )
+        }
         val fileName =
             KotlinTestUtils.navigationMetadata(
                 "idea-android/testData/android/resourceIntention/kotlinAndroidAddStringResource/composableLambda/function.test"

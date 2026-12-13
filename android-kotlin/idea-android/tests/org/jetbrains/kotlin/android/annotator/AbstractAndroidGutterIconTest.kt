@@ -18,6 +18,9 @@ package org.jetbrains.kotlin.android.annotator
 
 import com.android.tools.idea.ui.resourcemanager.rendering.MultipleColorIcon
 import com.intellij.openapi.util.io.FileUtil
+import com.intellij.testFramework.UITestUtil
+import com.intellij.testFramework.runInEdtAndGet
+import com.intellij.testFramework.runInEdtAndWait
 import com.intellij.util.PathUtil
 import com.intellij.util.ui.ColorIcon
 import java.awt.Color
@@ -29,6 +32,15 @@ import org.jetbrains.kotlin.android.InTextDirectivesUtils
 import org.jetbrains.kotlin.android.KotlinAndroidTestCase
 
 abstract class AbstractAndroidGutterIconTest : KotlinAndroidTestCase() {
+
+    override fun runInDispatchThread(): Boolean = false
+
+    override fun setUp() {
+        UITestUtil.replaceIdeEventQueueSafely()
+        runInEdtAndWait { super.setUp() }
+    }
+
+    override fun tearDown() = runInEdtAndWait { super.tearDown() }
 
     fun doTest(path: String) {
         val testFileText = FileUtil.loadFile(File(testDataPath, path))
@@ -43,17 +55,18 @@ abstract class AbstractAndroidGutterIconTest : KotlinAndroidTestCase() {
                         val components = it.map { it.toInt(16) }
                         Color(components[0], components[1], components[2])
                     }
-            if (withRuntime) {
-                ConfigLibraryUtil.configureKotlinRuntime(myFixture.module)
+            runInEdtAndWait {
+                if (withRuntime) {
+                    ConfigLibraryUtil.configureKotlinRuntime(myFixture.module)
+                }
+                copyResourceDirectoryForTest(path)
+                val sourceFile = myFixture.copyFileToProject(path, "src/${PathUtil.getFileName(path)}")
+                myFixture.configureFromExistingVirtualFile(sourceFile)
             }
 
-            copyResourceDirectoryForTest(path)
-
-            val sourceFile = myFixture.copyFileToProject(path, "src/${PathUtil.getFileName(path)}")
-            myFixture.configureFromExistingVirtualFile(sourceFile)
-
-            val gutter =
-                myFixture.findGuttersAtCaret().find {
+            val gutters = myFixture.findGuttersAtCaret()
+            val gutter = runInEdtAndGet {
+                gutters.find {
                     when {
                         drawable -> it.icon is ImageIcon
                         color != null -> {
@@ -67,10 +80,11 @@ abstract class AbstractAndroidGutterIconTest : KotlinAndroidTestCase() {
                     }
                 }
 
+            }
             TestCase.assertNotNull(gutter)
         } finally {
             if (withRuntime) {
-                ConfigLibraryUtil.unConfigureKotlinRuntime(myFixture.module)
+                runInEdtAndWait { ConfigLibraryUtil.unConfigureKotlinRuntime(myFixture.module) }
             }
         }
     }

@@ -8,6 +8,8 @@ import com.intellij.codeInspection.InspectionProfileEntry
 import com.intellij.openapi.util.io.FileUtil
 import com.intellij.testFramework.TestDataFile
 import com.intellij.testFramework.TestDataPath
+import com.intellij.testFramework.UITestUtil
+import com.intellij.testFramework.runInEdtAndWait
 import com.intellij.util.PathUtil
 import java.io.File
 import org.jetbrains.kotlin.android.DirectiveBasedActionUtils
@@ -15,6 +17,16 @@ import org.jetbrains.kotlin.android.KotlinAndroidTestCase
 
 @TestDataPath("\$PROJECT_ROOT/android-kotlin")
 class FindViewByIdQuickFixTest : KotlinAndroidTestCase() {
+
+    override fun runInDispatchThread(): Boolean = false
+
+    override fun setUp() {
+        UITestUtil.replaceIdeEventQueueSafely()
+        runInEdtAndWait { super.setUp() }
+    }
+
+    override fun tearDown() = runInEdtAndWait { super.tearDown() }
+
     fun testAlreadyHasTypeArgument() {
         doTest(testFile("idea-android/testData/android/lintQuickfix/findViewById/alreadyHasTypeArgument.kt"))
     }
@@ -97,15 +109,17 @@ class FindViewByIdQuickFixTest : KotlinAndroidTestCase() {
         val dependency = DirectiveBasedActionUtils.findStringWithPrefixesByFrontend(fileText, "// DEPENDENCY: ")
         val intentionAvailable = !DirectiveBasedActionUtils.isDirectiveDefinedForFrontend(fileText, "// INTENTION_NOT_AVAILABLE")
 
-        val inspection = Class.forName(mainInspectionClassName).newInstance() as InspectionProfileEntry
-        myFixture.enableInspections(inspection)
+        runInEdtAndWait {
+            val inspection = Class.forName(mainInspectionClassName).newInstance() as InspectionProfileEntry
+            myFixture.enableInspections(inspection)
 
-        val sourceFile = myFixture.copyFileToProject(path, "src/${PathUtil.getFileName(path)}")
-        myFixture.configureFromExistingVirtualFile(sourceFile)
+            val sourceFile = myFixture.copyFileToProject(path, "src/${PathUtil.getFileName(path)}")
+            myFixture.configureFromExistingVirtualFile(sourceFile)
 
-        if (dependency != null) {
-            val (dependencyFile, dependencyTargetPath) = dependency.split(" -> ").map(String::trim)
-            myFixture.copyFileToProject("${PathUtil.getParentPath(path)}/$dependencyFile", "src/$dependencyTargetPath")
+            if (dependency != null) {
+                val (dependencyFile, dependencyTargetPath) = dependency.split(" -> ").map(String::trim)
+                myFixture.copyFileToProject("${PathUtil.getParentPath(path)}/$dependencyFile", "src/$dependencyTargetPath")
+            }
         }
 
         if (intentionAvailable) {
@@ -114,8 +128,10 @@ class FindViewByIdQuickFixTest : KotlinAndroidTestCase() {
                 myFixture.getAvailableIntention(intentionText)
                     ?: myFixture.getAvailableIntention(oldLabel)
                     ?: error("Failed to find intention")
-            myFixture.launchAction(intention)
-            myFixture.checkResultByFile("$path.expected")
+            runInEdtAndWait {
+                myFixture.launchAction(intention)
+                myFixture.checkResultByFile("$path.expected")
+            }
         } else {
             assertNull("Intention should not be available", myFixture.availableIntentions.find { it.text == intentionText })
         }

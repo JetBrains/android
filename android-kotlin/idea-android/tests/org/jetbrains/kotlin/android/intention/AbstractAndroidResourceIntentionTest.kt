@@ -23,16 +23,26 @@ import com.intellij.openapi.fileEditor.FileDocumentManager
 import com.intellij.openapi.util.io.FileUtil
 import com.intellij.openapi.vfs.StandardFileSystems
 import com.intellij.testFramework.PlatformTestUtil
+import com.intellij.testFramework.UITestUtil
+import com.intellij.testFramework.runInEdtAndWait
 import java.io.File
 import junit.framework.TestCase
 import org.jetbrains.kotlin.android.KotlinAndroidTestCase
 
 abstract class AbstractAndroidResourceIntentionTest : KotlinAndroidTestCase() {
+
+    override fun runInDispatchThread(): Boolean = false
+
+    override fun setUp() {
+        UITestUtil.replaceIdeEventQueueSafely()
+        runInEdtAndWait { super.setUp() }
+    }
+
+    override fun tearDown() = runInEdtAndWait { super.tearDown() }
+
     fun doTest(path: String) {
         val configFile = File(testDataPath, path)
         val testDataPath = configFile.parent
-
-        myFixture.testDataPath = testDataPath
 
         val config = JsonParser.parseString(FileUtil.loadFile(configFile, true)) as JsonObject
 
@@ -41,16 +51,16 @@ abstract class AbstractAndroidResourceIntentionTest : KotlinAndroidTestCase() {
         val isApplicableExpected = if (config.has("isApplicable")) config.get("isApplicable").asBoolean else true
         val resDirectory = if (config.has("resDirectory")) config.get("resDirectory").asString else null
 
-        if (resDirectory != null) {
-            myFixture.copyDirectoryToProject(resDirectory, "res")
-        } else {
-            if (File("$testDataPath/res").isDirectory) {
+        runInEdtAndWait {
+            myFixture.testDataPath = testDataPath
+            if (resDirectory != null) {
+                myFixture.copyDirectoryToProject(resDirectory, "res")
+            } else if (File("$testDataPath/res").isDirectory) {
                 myFixture.copyDirectoryToProject("res", "res")
             }
+            val sourceFile = myFixture.copyFileToProject("main.kt", "src/main.kt")
+            myFixture.configureFromExistingVirtualFile(sourceFile)
         }
-
-        val sourceFile = myFixture.copyFileToProject("main.kt", "src/main.kt")
-        myFixture.configureFromExistingVirtualFile(sourceFile)
 
         val intentionAction: IntentionAction?
         if (intentionClass != null) {
@@ -71,18 +81,16 @@ abstract class AbstractAndroidResourceIntentionTest : KotlinAndroidTestCase() {
             return
         }
 
-        TestCase.assertEquals(isApplicableExpected, intentionAction.isAvailable(myFixture.project, myFixture.editor, myFixture.file))
-        if (!isApplicableExpected) {
-            return
+        runInEdtAndWait {
+            TestCase.assertEquals(isApplicableExpected, intentionAction.isAvailable(myFixture.project, myFixture.editor, myFixture.file))
+            if (isApplicableExpected) {
+                myFixture.launchAction(intentionAction)
+                FileDocumentManager.getInstance().saveAllDocuments()
+                val expected = getExpectedDirectoryName()
+                myFixture.checkResultByFile("/${expected}/main.kt")
+                assertResourcesEqual("${testDataPath}/${expected}/res")
+            }
         }
-
-        myFixture.launchAction(intentionAction)
-
-        FileDocumentManager.getInstance().saveAllDocuments()
-
-        val expected = getExpectedDirectoryName()
-        myFixture.checkResultByFile("/${expected}/main.kt")
-        assertResourcesEqual("${testDataPath}/${expected}/res")
     }
 
     private fun getExpectedDirectoryName(): String {

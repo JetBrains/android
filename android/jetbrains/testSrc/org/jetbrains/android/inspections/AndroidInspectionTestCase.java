@@ -19,13 +19,31 @@ import com.android.SdkConstants;
 import com.android.tools.idea.model.MergedManifestManager;
 import com.android.tools.idea.model.MergedManifestModificationListener;
 import com.google.common.util.concurrent.Futures;
+import com.intellij.testFramework.EdtTestUtil;
 import com.intellij.testFramework.LightProjectDescriptor;
+import com.intellij.testFramework.UITestUtil;
 import com.siyeh.ig.LightJavaInspectionTestCase;
 import org.jetbrains.android.AndroidFacetProjectDescriptor;
 import org.jetbrains.annotations.NotNull;
 
 @SuppressWarnings("StatementWithEmptyBody")
 public abstract class AndroidInspectionTestCase extends LightJavaInspectionTestCase {
+
+  @Override
+  protected boolean runInDispatchThread() {
+    return false;
+  }
+
+  @Override
+  protected void setUp() throws Exception {
+    UITestUtil.replaceIdeEventQueueSafely();
+    EdtTestUtil.runInEdtAndWait(() -> super.setUp());
+  }
+
+  @Override
+  protected void tearDown() throws Exception {
+    EdtTestUtil.runInEdtAndWait(() -> super.tearDown());
+  }
 
   @NotNull
   @Override
