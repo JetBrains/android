@@ -86,7 +86,7 @@ class ComposeProximityWeigherTest {
       """
         .trimIndent(),
     )
-    invokeAndWaitIfNeeded { fixture.checkHighlighting(false, false, false) }
+    fixture.checkHighlighting(false, false, false)
 
     // Now that we know both types exist and can be referenced, check that the Compose Modifier is
     // preferred for import.

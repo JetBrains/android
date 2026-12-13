@@ -23,6 +23,7 @@ import com.google.common.truth.Truth.assertThat
 import com.intellij.lang.annotation.HighlightSeverity
 import com.intellij.testFramework.RunsInEdt
 import com.intellij.testFramework.fixtures.CodeInsightTestUtil
+import com.intellij.testFramework.runInEdtAndWait
 import org.jetbrains.android.dom.inspections.AndroidDomInspection
 import org.junit.Rule
 import org.junit.Test
@@ -34,16 +35,21 @@ class TestResourcesTest {
   val fixture by lazy { projectRule.fixture }
 
   @Test
+  @RunsInEdt(writeIntent = false)
   fun testResolveErrors() {
-    projectRule.loadProject(TestProjectPaths.TEST_RESOURCES)
-    fixture.enableInspections(AndroidDomInspection())
+    runInEdtAndWait {
+      projectRule.loadProject(TestProjectPaths.TEST_RESOURCES)
+      fixture.enableInspections(AndroidDomInspection())
 
-    fixture.openFileInEditor(fixture.project.baseDir.findFileByRelativePath("app/src/androidTest/AndroidManifest.xml")!!)
+      fixture.openFileInEditor(fixture.project.baseDir.findFileByRelativePath("app/src/androidTest/AndroidManifest.xml")!!)
+    }
     val manifestHighlightErrors = fixture.doHighlighting(HighlightSeverity.ERROR)
     assertThat(manifestHighlightErrors).hasSize(1)
     assertThat(manifestHighlightErrors.single().description).isEqualTo("Cannot resolve symbol '@string/made_up'")
 
-    fixture.openFileInEditor(fixture.project.baseDir.findFileByRelativePath("app/src/androidTest/res/values/strings.xml")!!)
+    runInEdtAndWait {
+      fixture.openFileInEditor(fixture.project.baseDir.findFileByRelativePath("app/src/androidTest/res/values/strings.xml")!!)
+    }
     val stringsXmlHighlightErrors = fixture.doHighlighting(HighlightSeverity.ERROR)
     assertThat(stringsXmlHighlightErrors).hasSize(1)
     assertThat(stringsXmlHighlightErrors.single().description).isEqualTo("Cannot resolve symbol '@string/made_up'")

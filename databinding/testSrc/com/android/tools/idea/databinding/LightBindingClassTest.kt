@@ -54,6 +54,7 @@ import com.intellij.psi.xml.XmlTag
 import com.intellij.testFramework.EdtRule
 import com.intellij.testFramework.RunsInEdt
 import com.intellij.testFramework.fixtures.JavaCodeInsightTestFixture
+import com.intellij.testFramework.runInEdtAndWait
 import com.intellij.util.application
 import java.io.File
 import org.junit.Before
@@ -1353,7 +1354,7 @@ class LightBindingClassMultiModuleTest {
   private val fixture by lazy { projectRule.fixture }
 
   @Before
-  fun setup() {
+  fun setup() = runInEdtAndWait {
     fixture.setTestDataPath(TestUtils.resolveWorkspacePath("tools/adt/idea/databinding/testData").toString())
 
     fixture.copyFileToProject("databinding/AndroidManifest.xml", "app/AndroidManifest.xml")
@@ -1373,72 +1374,75 @@ class LightBindingClassMultiModuleTest {
   }
 
   @Test
+  @RunsInEdt(writeIntent = false)
   fun duplicateNamedBindingsFromLibsAreAvailable() {
-    // Regression test for b/316308496
-    val sectionXml =
-      // language=XML
-      """
-      <LinearLayout android:id="@+id/section"
-          android:layout_width="match_parent"
-          android:layout_height="match_parent"
-          xmlns:android="http://schemas.android.com/apk/res/android"
-          xmlns:app="http://schemas.android.com/apk/res-auto"
-          xmlns:tools="http://schemas.android.com/tools"
-          android:orientation="horizontal">
-          <include layout="@layout/fields"
-              android:id="@+id/fields"
-              android:layout_width="match_parent"
-              android:layout_height="match_parent"/>
-      </LinearLayout>
-      """
-        .trimIndent()
-    val fieldsXml =
-      // language=XML
-      """
-      <LinearLayout android:id="@+id/fields"
-          android:layout_width="wrap_content"
-          android:layout_height="wrap_content"
-          xmlns:android="http://schemas.android.com/apk/res/android"
-          xmlns:app="http://schemas.android.com/apk/res-auto"
-          android:orientation="vertical">
-          <TextView
-              android:id="@+id/field1"
-              android:layout_width="wrap_content"
-              android:layout_height="wrap_content"
-              android:text="field 1"
-              />
-      </LinearLayout>
-      """
-        .trimIndent()
-
-    fixture.addFileToProject("lib1/res/layout/section.xml", sectionXml)
-    fixture.addFileToProject("lib2/res/layout/section.xml", sectionXml)
-
-    fixture.addFileToProject("lib1/res/layout/fields.xml", fieldsXml)
-    fixture.addFileToProject("lib2/res/layout/fields.xml", fieldsXml)
-
-    val usageFile =
-      fixture.addFileToProject(
-        "app/src/p1/p2/Usage.kt",
-        // language=kotlin
+    runInEdtAndWait {
+      // Regression test for b/316308496
+      val sectionXml =
+        // language=XML
         """
-        package p1.p2
-
-        import android.content.Context
-        import android.view.LayoutInflater
-        import android.view.ViewGroup
-
-        fun doInflate(inflater: LayoutInflater, parent: ViewGroup) {
-          val section1 = p1.p2.lib1.databinding.SectionBinding.inflate(inflater, parent, false)
-          val section2 = p1.p2.lib2.databinding.SectionBinding.inflate(inflater, parent, false)
-          section1.fields.field1.text = "section1 field1"
-          section2.fields.field1.text = "section2 field1"
-        }
+        <LinearLayout android:id="@+id/section"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            xmlns:android="http://schemas.android.com/apk/res/android"
+            xmlns:app="http://schemas.android.com/apk/res-auto"
+            xmlns:tools="http://schemas.android.com/tools"
+            android:orientation="horizontal">
+            <include layout="@layout/fields"
+                android:id="@+id/fields"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"/>
+        </LinearLayout>
         """
-          .trimIndent(),
-      )
+          .trimIndent()
+      val fieldsXml =
+        // language=XML
+        """
+        <LinearLayout android:id="@+id/fields"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            xmlns:android="http://schemas.android.com/apk/res/android"
+            xmlns:app="http://schemas.android.com/apk/res-auto"
+            android:orientation="vertical">
+            <TextView
+                android:id="@+id/field1"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="field 1"
+                />
+        </LinearLayout>
+        """
+          .trimIndent()
 
-    fixture.configureFromExistingVirtualFile(usageFile.virtualFile)
+      fixture.addFileToProject("lib1/res/layout/section.xml", sectionXml)
+      fixture.addFileToProject("lib2/res/layout/section.xml", sectionXml)
+
+      fixture.addFileToProject("lib1/res/layout/fields.xml", fieldsXml)
+      fixture.addFileToProject("lib2/res/layout/fields.xml", fieldsXml)
+
+      val usageFile =
+        fixture.addFileToProject(
+          "app/src/p1/p2/Usage.kt",
+          // language=kotlin
+          """
+          package p1.p2
+
+          import android.content.Context
+          import android.view.LayoutInflater
+          import android.view.ViewGroup
+
+          fun doInflate(inflater: LayoutInflater, parent: ViewGroup) {
+            val section1 = p1.p2.lib1.databinding.SectionBinding.inflate(inflater, parent, false)
+            val section2 = p1.p2.lib2.databinding.SectionBinding.inflate(inflater, parent, false)
+            section1.fields.field1.text = "section1 field1"
+            section2.fields.field1.text = "section2 field1"
+          }
+          """
+            .trimIndent(),
+        )
+
+      fixture.configureFromExistingVirtualFile(usageFile.virtualFile)
+    }
     fixture.checkHighlighting()
   }
 }

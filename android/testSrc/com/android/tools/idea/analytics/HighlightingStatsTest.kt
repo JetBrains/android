@@ -23,7 +23,9 @@ import com.android.tools.idea.IdeInfo
 import com.google.common.truth.Truth.assertThat
 import com.google.wireless.android.sdk.stats.AndroidStudioEvent
 import com.google.wireless.android.sdk.stats.EditorFileType
+import com.intellij.testFramework.UITestUtil
 import com.intellij.testFramework.fixtures.BasePlatformTestCase
+import com.intellij.testFramework.runInEdtAndWait
 import org.junit.Assume
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -33,6 +35,15 @@ import org.junit.runners.JUnit4
 // because it needs AndroidStudioInitializer to be active from intellij.android.core.
 @RunWith(JUnit4::class)
 class HighlightingStatsTest : BasePlatformTestCase() {
+
+  override fun runInDispatchThread(): Boolean = false
+
+  override fun setUp() {
+    UITestUtil.replaceIdeEventQueueSafely()
+    runInEdtAndWait { super.setUp() }
+  }
+
+  override fun tearDown() = runInEdtAndWait { super.tearDown() }
 
   @Test
   fun testSimple() {
@@ -49,7 +60,7 @@ class HighlightingStatsTest : BasePlatformTestCase() {
       // The latency histogram should be empty initially.
       assertThat(getHighlightingEvents()).isEmpty()
 
-      myFixture.configureByText("Main.kt", "fun main() {}")
+      runInEdtAndWait { myFixture.configureByText("Main.kt", "fun main() {}") }
       myFixture.checkHighlighting()
 
       // The latency histogram should have 1 datapoint for the Kotlin file.

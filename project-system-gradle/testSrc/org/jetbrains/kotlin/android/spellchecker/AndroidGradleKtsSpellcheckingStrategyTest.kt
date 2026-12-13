@@ -22,16 +22,25 @@ import com.intellij.grazie.spellcheck.GrazieSpellCheckingInspection
 import com.intellij.spellchecker.SpellCheckerSeveritiesProvider
 import com.intellij.testFramework.ExtensionTestUtil.maskExtensions
 import com.intellij.testFramework.fixtures.impl.CodeInsightTestFixtureImpl
+import com.intellij.testFramework.UITestUtil
+import com.intellij.testFramework.runInEdtAndWait
 import org.jetbrains.android.AndroidTestCase
 
 class AndroidGradleKtsSpellcheckingStrategyTest : AndroidTestCase() {
+  override fun runInDispatchThread(): Boolean = false
+
   override fun setUp() {
-    super.setUp()
-    (myFixture as CodeInsightTestFixtureImpl).canChangeDocumentDuringHighlighting(true)
-    maskExtensions(DefaultHighlightingSettingProvider.EP_NAME, listOf(), myFixture.projectDisposable)
-    maskExtensions(ProblemHighlightFilter.EP_NAME, listOf(), myFixture.projectDisposable)
-    unmaskKotlinHighlightVisitor()
+    UITestUtil.replaceIdeEventQueueSafely()
+    runInEdtAndWait {
+      super.setUp()
+      (myFixture as CodeInsightTestFixtureImpl).canChangeDocumentDuringHighlighting(true)
+      maskExtensions(DefaultHighlightingSettingProvider.EP_NAME, listOf(), myFixture.projectDisposable)
+      maskExtensions(ProblemHighlightFilter.EP_NAME, listOf(), myFixture.projectDisposable)
+      unmaskKotlinHighlightVisitor()
+    }
   }
+
+  override fun tearDown() = runInEdtAndWait { super.tearDown() }
 
   fun testNoTypoInDependencyCallExpression() {
     myFixture.enableInspections(setOf(GrazieSpellCheckingInspection::class.java))

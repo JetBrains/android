@@ -33,6 +33,8 @@ import com.intellij.openapi.vfs.VirtualFile;
 import com.intellij.psi.PsiElement;
 import com.intellij.spellchecker.quickfixes.RenameTo;
 import com.intellij.spellchecker.quickfixes.SaveTo;
+import com.intellij.testFramework.EdtTestUtil;
+import com.intellij.testFramework.UITestUtil;
 import com.intellij.testFramework.fixtures.impl.CodeInsightTestFixtureImpl;
 import java.io.IOException;
 import java.lang.reflect.InvocationTargetException;
@@ -42,7 +44,6 @@ import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 import java.util.Objects;
-import java.util.concurrent.TimeoutException;
 import java.util.stream.Collectors;
 import org.jetbrains.android.AndroidTestCase;
 import org.jetbrains.android.dom.inspections.AndroidDomInspection;
@@ -75,12 +76,22 @@ public abstract class AndroidDomTestCase extends AndroidTestCase {
 
   @Override
   public void setUp() throws Exception {
-    super.setUp();
-    ensureWebserverAccess();
-    //noinspection unchecked
-    myFixture.enableInspections(AndroidDomInspection.class,
-                                AndroidUnknownAttributeInspection.class,
-                                AndroidElementNotAllowedInspection.class);
+    if (!runInDispatchThread()) {
+      UITestUtil.replaceIdeEventQueueSafely();
+    }
+    EdtTestUtil.runInEdtAndWait(() -> {
+      super.setUp();
+      ensureWebserverAccess();
+      //noinspection unchecked
+      myFixture.enableInspections(AndroidDomInspection.class,
+                                  AndroidUnknownAttributeInspection.class,
+                                  AndroidElementNotAllowedInspection.class);
+    });
+  }
+
+  @Override
+  protected void tearDown() throws Exception {
+    EdtTestUtil.runInEdtAndWait(() -> super.tearDown());
   }
 
   private static void ensureWebserverAccess() {
@@ -162,12 +173,14 @@ public abstract class AndroidDomTestCase extends AndroidTestCase {
     assertSameElements(lookupElementStrings, variants);
   }
 
-  private List<String> getCompletionElements(@NotNull String fileName) throws IOException, InterruptedException, TimeoutException {
-    VirtualFile file = copyFileToProject(fileName);
-    waitForResourceRepositoryUpdates();
-    myFixture.configureFromExistingVirtualFile(file);
-    myFixture.complete(CompletionType.BASIC);
-    return myFixture.getLookupElementStrings();
+  private List<String> getCompletionElements(@NotNull String fileName) throws Exception {
+    return EdtTestUtil.runInEdtAndGet(() -> {
+      VirtualFile file = copyFileToProject(fileName);
+      waitForResourceRepositoryUpdates();
+      myFixture.configureFromExistingVirtualFile(file);
+      myFixture.complete(CompletionType.BASIC);
+      return myFixture.getLookupElementStrings();
+    });
   }
 
   @NotNull
@@ -215,7 +228,7 @@ public abstract class AndroidDomTestCase extends AndroidTestCase {
    * described by an example, check the usages of the function to find out.
    */
   protected final void doTestHighlighting(@NotNull VirtualFile virtualFile) throws Throwable {
-    myFixture.configureFromExistingVirtualFile(virtualFile);
+    EdtTestUtil.runInEdtAndWait(() -> myFixture.configureFromExistingVirtualFile(virtualFile));
     myFixture.checkHighlighting(true, false, false);
   }
 
@@ -223,7 +236,7 @@ public abstract class AndroidDomTestCase extends AndroidTestCase {
     // TODO: Kill getTestName, make test classes specify the golden file explicitly.
     String fileName = getTestName(false) + ".java";
     VirtualFile virtualFile = copyFileToProject(fileName, "src/" + aPackage.replace('.', '/') + '/' + fileName);
-    myFixture.configureFromExistingVirtualFile(virtualFile);
+    EdtTestUtil.runInEdtAndWait(() -> myFixture.configureFromExistingVirtualFile(virtualFile));
     myFixture.checkHighlighting(true, false, false);
   }
 
@@ -241,10 +254,12 @@ public abstract class AndroidDomTestCase extends AndroidTestCase {
    * only one completion variant, chooses it to complete code at the caret.
    */
   protected final void toTestCompletion(String fileBefore, String fileAfter) throws Throwable {
-    VirtualFile file = copyFileToProject(fileBefore);
-    myFixture.configureFromExistingVirtualFile(file);
-    myFixture.complete(CompletionType.BASIC);
-    myFixture.checkResultByFile(myTestFolder + '/' + fileAfter);
+    EdtTestUtil.runInEdtAndWait(() -> {
+      VirtualFile file = copyFileToProject(fileBefore);
+      myFixture.configureFromExistingVirtualFile(file);
+      myFixture.complete(CompletionType.BASIC);
+      myFixture.checkResultByFile(myTestFolder + '/' + fileAfter);
+    });
   }
 
   /**
@@ -252,11 +267,13 @@ public abstract class AndroidDomTestCase extends AndroidTestCase {
    * when several possibilities are available.
    */
   protected final void toTestFirstCompletion(@NotNull String fileBefore, @NotNull String fileAfter) throws Throwable {
-    VirtualFile file = copyFileToProject(fileBefore);
-    myFixture.configureFromExistingVirtualFile(file);
-    myFixture.complete(CompletionType.BASIC);
-    myFixture.type('\n');
-    myFixture.checkResultByFile(myTestFolder + '/' + fileAfter);
+    EdtTestUtil.runInEdtAndWait(() -> {
+      VirtualFile file = copyFileToProject(fileBefore);
+      myFixture.configureFromExistingVirtualFile(file);
+      myFixture.complete(CompletionType.BASIC);
+      myFixture.type('\n');
+      myFixture.checkResultByFile(myTestFolder + '/' + fileAfter);
+    });
   }
 
   protected final void doTestSpellcheckerQuickFixes() throws IOException {

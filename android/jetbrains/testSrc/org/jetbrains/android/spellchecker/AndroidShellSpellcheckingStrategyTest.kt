@@ -18,6 +18,8 @@ package org.jetbrains.android.spellchecker
 import com.google.common.truth.Truth.assertThat
 import com.intellij.grazie.spellcheck.GrazieSpellCheckingInspection
 import com.intellij.spellchecker.SpellCheckerSeveritiesProvider
+import com.intellij.testFramework.UITestUtil
+import com.intellij.testFramework.runInEdtAndWait
 import org.jetbrains.android.AndroidTestCase
 
 /**
@@ -26,10 +28,17 @@ import org.jetbrains.android.AndroidTestCase
  * Verifies that gradlew files are the only shell files ignore by spellcheck.
  */
 class AndroidShellSpellcheckingStrategyTest : AndroidTestCase() {
+  override fun runInDispatchThread(): Boolean = false
+
   override fun setUp() {
-    super.setUp()
-    myFixture.enableInspections(setOf(GrazieSpellCheckingInspection::class.java))
+    UITestUtil.replaceIdeEventQueueSafely()
+    runInEdtAndWait {
+      super.setUp()
+      myFixture.enableInspections(setOf(GrazieSpellCheckingInspection::class.java))
+    }
   }
+
+  override fun tearDown() = runInEdtAndWait { super.tearDown() }
 
   fun testIgnoredGradlewScript() {
     val gradlewScript = myFixture.copyFileToProject("spellchecker/gradlew", "gradlew")
@@ -42,7 +51,7 @@ class AndroidShellSpellcheckingStrategyTest : AndroidTestCase() {
     val typosScript = myFixture.copyFileToProject("spellchecker/gradlew", "typos")
     assertThat(typosScript.fileType.name).isEqualTo("Shell Script")
     myFixture.configureFromExistingVirtualFile(typosScript)
-    assertThat(myFixture.file.text).isNotEmpty()
+    runInEdtAndWait { assertThat(myFixture.file.text).isNotEmpty() }
     val highlightingResults = myFixture.doHighlighting()
 
     assertThat(highlightingResults.filter { it.severity == SpellCheckerSeveritiesProvider.TYPO }).isNotEmpty()

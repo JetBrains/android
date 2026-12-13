@@ -16,70 +16,68 @@
 package com.android.tools.idea.lang
 
 import com.android.tools.idea.testing.AndroidProjectRule
-import com.android.tools.idea.testing.onEdt
 import com.intellij.codeInspection.nullable.NullableStuffInspection
-import com.intellij.testFramework.RunsInEdt
 import com.intellij.testFramework.fixtures.JavaCodeInsightTestFixture
+import com.intellij.testFramework.runInEdtAndWait
 import org.junit.Rule
 import org.junit.Test
 
 class AndroidAnnotationSupportTest {
-  @get:Rule val projectRule = AndroidProjectRule.onDisk().onEdt()
+  @get:Rule val projectRule = AndroidProjectRule.onDisk()
 
   private val myFixture: JavaCodeInsightTestFixture by lazy { projectRule.fixture as JavaCodeInsightTestFixture }
 
-  @RunsInEdt
   @Test
   fun test() {
-    myFixture.enableInspections(NullableStuffInspection::class.java)
-    myFixture.addClass(
-      // language=JAVA
-      "package androidx.annotation; public @interface NonNull {} "
-    )
-    // Need a stub for @Nullable too to appease
-    // NullableStuffInspectionBase#nullabilityAnnotationsNotAvailable
-    myFixture.addClass(
-      // language=JAVA
-      "package androidx.annotation; public @interface Nullable {} "
-    )
-
-    val file =
-      myFixture.addFileToProject(
-        "/src/test/MakeNonNull.java",
+    runInEdtAndWait {
+      myFixture.enableInspections(NullableStuffInspection::class.java)
+      myFixture.addClass(
         // language=JAVA
-        """
-        package test;
-
-        import androidx.annotation.NonNull;
-
-        interface MakeNonNull {
-          String getSnapshot(<warning descr="Overriding method parameters are not annotated">@NonN<caret>ull</warning> Integer arg);
-        }
-
-        class MakeNonNullImpl implements MakeNonNull {
-          @Override
-          public String getSnapshot(Integer <warning descr="Not annotated parameter overrides @NonNull parameter">arg</warning>) {
-            return "1";
-          }
-        }
-
-        class MakeNonNullImpl2 implements MakeNonNull {
-          @Override
-          public String getSnapshot(Integer <warning descr="Not annotated parameter overrides @NonNull parameter">arg</warning>) {
-            return "1";
-          }
-        }
-        """
-          .trimIndent(),
+        "package androidx.annotation; public @interface NonNull {} "
+      )
+      // Need a stub for @Nullable too to appease
+      // NullableStuffInspectionBase#nullabilityAnnotationsNotAvailable
+      myFixture.addClass(
+        // language=JAVA
+        "package androidx.annotation; public @interface Nullable {} "
       )
 
-    myFixture.configureFromExistingVirtualFile(file.virtualFile)
+      val file =
+        myFixture.addFileToProject(
+          "/src/test/MakeNonNull.java",
+          // language=JAVA
+          """
+          package test;
+
+          import androidx.annotation.NonNull;
+
+          interface MakeNonNull {
+            String getSnapshot(<warning descr="Overriding method parameters are not annotated">@NonN<caret>ull</warning> Integer arg);
+          }
+
+          class MakeNonNullImpl implements MakeNonNull {
+            @Override
+            public String getSnapshot(Integer <warning descr="Not annotated parameter overrides @NonNull parameter">arg</warning>) {
+              return "1";
+            }
+          }
+
+          class MakeNonNullImpl2 implements MakeNonNull {
+            @Override
+            public String getSnapshot(Integer <warning descr="Not annotated parameter overrides @NonNull parameter">arg</warning>) {
+              return "1";
+            }
+          }
+          """
+            .trimIndent(),
+        )
+
+      myFixture.configureFromExistingVirtualFile(file.virtualFile)
+    }
     myFixture.checkHighlighting()
 
-    myFixture
-      .getAllQuickFixes()
-      .find { it.text == "Annotate overriding method parameters as non-null" }!!
-      .invoke(projectRule.project, myFixture.editor, myFixture.file)
+    val intention = myFixture.getAllQuickFixes().first { it.text == "Annotate overriding method parameters as non-null" }
+    runInEdtAndWait { intention.invoke(projectRule.project, myFixture.editor, myFixture.file) }
 
     myFixture.checkResult(
       // language=JAVA

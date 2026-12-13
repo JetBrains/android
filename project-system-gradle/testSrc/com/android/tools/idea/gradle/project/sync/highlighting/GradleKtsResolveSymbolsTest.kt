@@ -32,7 +32,7 @@ import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 
-@RunsInEdt
+@RunsInEdt(writeIntent = false)
 class GradleKtsResolveSymbolsTest {
 
   @get:Rule val projectRule = AndroidGradleProjectRule()
@@ -40,7 +40,7 @@ class GradleKtsResolveSymbolsTest {
   @Before
   fun setup() {
     // skipping compiler highlighter
-    AndroidTestBase.unmaskKotlinHighlightVisitor(projectRule.fixture)
+    runInEdtAndWait { AndroidTestBase.unmaskKotlinHighlightVisitor(projectRule.fixture) }
   }
 
   @Test fun testSingleModuleApplication() = test(TestProjectPaths.BASIC_KOTLIN_GRADLE_DSL)
@@ -48,18 +48,16 @@ class GradleKtsResolveSymbolsTest {
   @Test fun testSimpleApplication() = test(TestProjectPaths.KOTLIN_GRADLE_DSL)
 
   private fun test(projectPath: String) {
-    projectRule.load(projectPath)
+    runInEdtAndWait { projectRule.load(projectPath) }
 
     var ktsFiles: Collection<VirtualFile>? = null
     runReadAction { ktsFiles = FilenameIndex.getAllFilesByExt(projectRule.project, GradleConstants.KOTLIN_DSL_SCRIPT_EXTENSION) }
     assertNotEmpty(ktsFiles)
 
     val ktsHighlightErrors = mutableListOf<HighlightInfo>()
-    runInEdtAndWait {
-      ktsFiles?.forEach { ktsFile ->
-        projectRule.fixture.openFileInEditor(ktsFile)
-        projectRule.fixture.doHighlighting(HighlightSeverity.ERROR).also { ktsHighlightErrors.addAll(it) }
-      }
+    ktsFiles?.forEach { ktsFile ->
+      runInEdtAndWait { projectRule.fixture.openFileInEditor(ktsFile) }
+      ktsHighlightErrors.addAll(projectRule.fixture.doHighlighting(HighlightSeverity.ERROR))
     }
     assertEmpty(ktsHighlightErrors)
   }

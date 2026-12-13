@@ -57,6 +57,7 @@ import com.intellij.spellchecker.quickfixes.RenameTo;
 import com.intellij.spellchecker.quickfixes.SaveTo;
 import com.intellij.testFramework.DumbModeTestUtils;
 import com.intellij.testFramework.EdtRule;
+import com.intellij.testFramework.EdtTestUtil;
 import com.intellij.testFramework.PlatformTestUtil;
 import com.intellij.testFramework.RunsInEdt;
 import com.intellij.testFramework.fixtures.CodeInsightTestFixture;
@@ -143,25 +144,27 @@ public class AndroidValueResourcesTest {
 
   @Before
   public void setUp() {
-    // b/402201770: Ensure any idempotence checks fail consistently.
-    Registry.get("platform.random.idempotence.check.rate").setValue(1, androidProjectRule.getTestRootDisposable());
+    EdtTestUtil.runInEdtAndWait(() -> {
+      // b/402201770: Ensure any idempotence checks fail consistently.
+      Registry.get("platform.random.idempotence.check.rate").setValue(1, androidProjectRule.getTestRootDisposable());
 
-    myFixture = androidProjectRule.getFixture();
-    myFixture.setTestDataPath(TestUtils.resolveWorkspacePath("tools/adt/idea/android/testData").toString());
+      myFixture = androidProjectRule.getFixture();
+      myFixture.setTestDataPath(TestUtils.resolveWorkspacePath("tools/adt/idea/android/testData").toString());
 
-    myProject = androidProjectRule.getProject();
-    myFacet = AndroidFacet.getInstance(myFixture.getModule());
+      myProject = androidProjectRule.getProject();
+      myFacet = AndroidFacet.getInstance(myFixture.getModule());
 
-    AndroidGradleTestUtilsKt.gradleModule(myProject, ":app");
-    AndroidGradleTestUtilsKt.gradleModule(myProject, ":lib");
+      AndroidGradleTestUtilsKt.gradleModule(myProject, ":app");
+      AndroidGradleTestUtilsKt.gradleModule(myProject, ":lib");
 
-    myFixture.enableInspections(AndroidDomInspection.class,
-                                AndroidUnknownAttributeInspection.class,
-                                AndroidElementNotAllowedInspection.class);
+      myFixture.enableInspections(AndroidDomInspection.class,
+                                  AndroidUnknownAttributeInspection.class,
+                                  AndroidElementNotAllowedInspection.class);
 
-    myFixture.copyFileToProject(SdkConstants.FN_ANDROID_MANIFEST_XML, SdkConstants.FN_ANDROID_MANIFEST_XML);
-    myFixture.copyDirectoryToProject("dom/res", "app/res");
-    myFixture.copyDirectoryToProject("dom/res", "lib/res");
+      myFixture.copyFileToProject(SdkConstants.FN_ANDROID_MANIFEST_XML, SdkConstants.FN_ANDROID_MANIFEST_XML);
+      myFixture.copyDirectoryToProject("dom/res", "app/res");
+      myFixture.copyDirectoryToProject("dom/res", "lib/res");
+    });
   }
 
   private String getPathToCopy(String testFileName) {
@@ -186,42 +189,53 @@ public class AndroidValueResourcesTest {
   }
 
   @Test
+  @RunsInEdt(writeIntent = false)
   public void macroTagHighlighting() {
-    PsiFile file = myFixture.addFileToProject("app/res/values/values.xml",
-                                              "<resources>\n" +
-                                              "  <macro name=\"foo\">@string/bar</macro>\n" +
-                                              "  <string name=\"bar\">bar</string>\n" +
-                                              "  <string name=\"otherbar\">bar</string>\n" +
-                                              "  <color name=\"colorbar\">#123456</color>\n" +
-                                              "</resources>");
-    myFixture.configureFromExistingVirtualFile(file.getVirtualFile());
+    EdtTestUtil.runInEdtAndWait(() -> {
+      PsiFile file = myFixture.addFileToProject("app/res/values/values.xml",
+                                                "<resources>\n" +
+                                                "  <macro name=\"foo\">@string/bar</macro>\n" +
+                                                "  <string name=\"bar\">bar</string>\n" +
+                                                "  <string name=\"otherbar\">bar</string>\n" +
+                                                "  <color name=\"colorbar\">#123456</color>\n" +
+                                                "</resources>");
+      myFixture.configureFromExistingVirtualFile(file.getVirtualFile());
+    });
     myFixture.checkHighlighting();
   }
 
   @Test
+  @RunsInEdt(writeIntent = false)
   public void macroTagStyleAttributeHighlighting() {
-    PsiFile file = myFixture.addFileToProject("app/res/values/values.xml",
-                                              "<resources>\n" +
-                                              "  <macro name=\"foo\">@string/bar</macro>\n" +
-                                              "  <string name=\"bar\">bar</string>\n" +
-                                              "  <macro name=\"asdsf\">?attr/<caret>textColor</macro>\n" +
-                                              "  <color name=\"colorbar\">#123456</color>\n" +
-                                              "</resources>");
-    myFixture.configureFromExistingVirtualFile(file.getVirtualFile());
+    EdtTestUtil.runInEdtAndWait(() -> {
+      PsiFile file = myFixture.addFileToProject("app/res/values/values.xml",
+                                                "<resources>\n" +
+                                                "  <macro name=\"foo\">@string/bar</macro>\n" +
+                                                "  <string name=\"bar\">bar</string>\n" +
+                                                "  <macro name=\"asdsf\">?attr/<caret>textColor</macro>\n" +
+                                                "  <color name=\"colorbar\">#123456</color>\n" +
+                                                "</resources>");
+      myFixture.configureFromExistingVirtualFile(file.getVirtualFile());
+    });
     myFixture.checkHighlighting();
-    PsiElement elementAtCaret = myFixture.getElementAtCaret();
-    assertThat(elementAtCaret).isInstanceOf(ResourceReferencePsiElement.class);
-    assertThat(((ResourceReferencePsiElement)elementAtCaret).getResourceReference()).isEqualTo(
-      new ResourceReference(ResourceNamespace.RES_AUTO, ResourceType.ATTR, "textColor"));
+    EdtTestUtil.runInEdtAndWait(() -> {
+      PsiElement elementAtCaret = myFixture.getElementAtCaret();
+      assertThat(elementAtCaret).isInstanceOf(ResourceReferencePsiElement.class);
+      assertThat(((ResourceReferencePsiElement)elementAtCaret).getResourceReference()).isEqualTo(
+        new ResourceReference(ResourceNamespace.RES_AUTO, ResourceType.ATTR, "textColor"));
+    });
   }
 
   @Test
+  @RunsInEdt(writeIntent = false)
   public void stringArrayHighlighting() {
-    PsiFile file = myFixture.addFileToProject("app/res/values/strings.xml",
-                                              "<resources>\n" +
-                                              "    <string-array name=\"foo\" translatable=\"false\"/>\n" +
-                                              "</resources>");
-    myFixture.configureFromExistingVirtualFile(file.getVirtualFile());
+    EdtTestUtil.runInEdtAndWait(() -> {
+      PsiFile file = myFixture.addFileToProject("app/res/values/strings.xml",
+                                                "<resources>\n" +
+                                                "    <string-array name=\"foo\" translatable=\"false\"/>\n" +
+                                                "</resources>");
+      myFixture.configureFromExistingVirtualFile(file.getVirtualFile());
+    });
     myFixture.checkHighlighting();
   }
 
@@ -285,6 +299,7 @@ public class AndroidValueResourcesTest {
   }
 
   @Test
+  @RunsInEdt(writeIntent = false)
   public void stylesHighlighting() {
     doTestHighlighting("styles4.xml");
   }
@@ -301,6 +316,7 @@ public class AndroidValueResourcesTest {
   }
 
   @Test
+  @RunsInEdt(writeIntent = false)
   public void declareStyleableNameHighlighting() {
     copyFileToProject("LabelView.java", "app/src/p1/p2/LabelView.java");
     doTestHighlighting("attrs3.xml");
@@ -376,6 +392,7 @@ public class AndroidValueResourcesTest {
   }
 
   @Test
+  @RunsInEdt(writeIntent = false)
   public void styles10() {
     doTestHighlighting("styles10.xml");
   }
@@ -390,9 +407,12 @@ public class AndroidValueResourcesTest {
   }
 
   @Test
+  @RunsInEdt(writeIntent = false)
   public void publicTagHighlighting() {
-    VirtualFile file = copyFileToProject("public_highlighting.xml", "lib/res/values/public.xml");
-    myFixture.configureFromExistingVirtualFile(file);
+    EdtTestUtil.runInEdtAndWait(() -> {
+      VirtualFile file = copyFileToProject("public_highlighting.xml", "lib/res/values/public.xml");
+      myFixture.configureFromExistingVirtualFile(file);
+    });
     myFixture.checkHighlighting();
   }
 
@@ -471,6 +491,7 @@ public class AndroidValueResourcesTest {
   }
 
   @Test
+  @RunsInEdt(writeIntent = false)
   public void overlayable() {
     // Note that the expected
     doTestHighlighting("overlayable_example.xml");
@@ -483,6 +504,7 @@ public class AndroidValueResourcesTest {
   }
 
   @Test
+  @RunsInEdt(writeIntent = false)
   public void moreTypes() {
     doTestHighlighting("moreTypes.xml");
   }
@@ -508,6 +530,7 @@ public class AndroidValueResourcesTest {
   }
 
   @Test
+  @RunsInEdt(writeIntent = false)
   public void itemArray() {
     doTestHighlighting("itemArray.xml");
   }
@@ -533,6 +556,7 @@ public class AndroidValueResourcesTest {
   }
 
   @Test
+  @RunsInEdt(writeIntent = false)
   public void plurals3() {
     doTestHighlighting();
   }
@@ -563,16 +587,19 @@ public class AndroidValueResourcesTest {
   }
 
   @Test
+  @RunsInEdt(writeIntent = false)
   public void resourceReferenceAsValueHighlighting() {
     doTestHighlighting();
   }
 
   @Test
+  @RunsInEdt(writeIntent = false)
   public void nameValidation() {
     doTestHighlighting("nameValidation.xml");
   }
 
   @Test
+  @RunsInEdt(writeIntent = false)
   public void missingType() {
     doTestHighlighting("missingType.xml");
   }
@@ -630,17 +657,22 @@ public class AndroidValueResourcesTest {
   }
 
   @Test
+  @RunsInEdt(writeIntent = false)
   public void createResourceFromUsage() {
-    VirtualFile virtualFile = copyFileToProject("createResourceFromUsage.xml", "app/res/values/drawables.xml");
-    myFixture.configureFromExistingVirtualFile(virtualFile);
+    EdtTestUtil.runInEdtAndWait(() -> {
+      VirtualFile virtualFile = copyFileToProject("createResourceFromUsage.xml", "app/res/values/drawables.xml");
+      myFixture.configureFromExistingVirtualFile(virtualFile);
+    });
 
     myFixture.doHighlighting();
     CodeInsightTestFixtureImpl.waitForLazyQuickFixesUnderCaret(myFixture.getProject(), myFixture.getEditor());
 
     IntentionAction action = myFixture.findSingleIntention("Create drawable value resource");
-    WriteCommandAction.runWriteCommandAction(myProject, () -> action.invoke(myProject, myFixture.getEditor(), myFixture.getFile()));
+    EdtTestUtil.runInEdtAndWait(() -> {
+      WriteCommandAction.runWriteCommandAction(myProject, () -> action.invoke(myProject, myFixture.getEditor(), myFixture.getFile()));
 
-    myFixture.checkResultByFile(MY_TEST_FOLDER + "/createResourceFromUsage_after.xml", true);
+      myFixture.checkResultByFile(MY_TEST_FOLDER + "/createResourceFromUsage_after.xml", true);
+    });
   }
 
   @Test
@@ -673,12 +705,14 @@ public class AndroidValueResourcesTest {
   }
 
   @Test
+  @RunsInEdt(writeIntent = false)
   public void javaHighlighting() {
-    copyFileToProject("value_resources.xml", "app/res/values/value_resources.xml");
+    EdtTestUtil.runInEdtAndWait(() -> {
+      copyFileToProject("value_resources.xml", "app/res/values/value_resources.xml");
 
-    VirtualFile fileToCheck = copyFileToProject("JavaHighlighting.java", "app/src/p1/p2/JavaHighlighting.java");
-    myFixture.configureFromExistingVirtualFile(fileToCheck);
-
+      VirtualFile fileToCheck = copyFileToProject("JavaHighlighting.java", "app/src/p1/p2/JavaHighlighting.java");
+      myFixture.configureFromExistingVirtualFile(fileToCheck);
+    });
     myFixture.checkHighlighting(true, false, false);
   }
 
@@ -735,39 +769,49 @@ public class AndroidValueResourcesTest {
   }
 
   @Test
+  @RunsInEdt(writeIntent = false)
   public void javaCreateFromUsage() {
-    VirtualFile virtualFile = copyFileToProject("JavaCreateFromUsage.java", "app/src/p1/p2/JavaCreateFromUsage.java");
-    myFixture.configureFromExistingVirtualFile(virtualFile);
+    EdtTestUtil.runInEdtAndWait(() -> {
+      VirtualFile virtualFile = copyFileToProject("JavaCreateFromUsage.java", "app/src/p1/p2/JavaCreateFromUsage.java");
+      myFixture.configureFromExistingVirtualFile(virtualFile);
+    });
 
     myFixture.doHighlighting();
     CodeInsightTestFixtureImpl.waitForLazyQuickFixesUnderCaret(myFixture.getProject(), myFixture.getEditor());
 
     IntentionAction action = myFixture.findSingleIntention("Create drawable value resource");
-    WriteCommandAction.runWriteCommandAction(myProject, () -> action.invoke(myProject, myFixture.getEditor(), myFixture.getFile()));
+    EdtTestUtil.runInEdtAndWait(() -> {
+      WriteCommandAction.runWriteCommandAction(myProject, () -> action.invoke(myProject, myFixture.getEditor(), myFixture.getFile()));
 
-    myFixture.checkResultByFile(
-      "app/res/values/drawables.xml",
-      MY_TEST_FOLDER + "/javaCreateFromUsage_drawables_after.xml",
-      true);
+      myFixture.checkResultByFile(
+        "app/res/values/drawables.xml",
+        MY_TEST_FOLDER + "/javaCreateFromUsage_drawables_after.xml",
+        true);
+    });
   }
 
   @Test
+  @RunsInEdt(writeIntent = false)
   public void javaCreateFromUsage1() {
-    myFixture.copyFileToProject(MY_TEST_FOLDER + "/intbool.xml", "app/res/values/values.xml");
+    EdtTestUtil.runInEdtAndWait(() -> {
+      myFixture.copyFileToProject(MY_TEST_FOLDER + "/intbool.xml", "app/res/values/values.xml");
 
-    VirtualFile virtualFile = copyFileToProject("JavaCreateFromUsage1.java", "app/src/p1/p2/JavaCreateFromUsage1.java");
-    myFixture.configureFromExistingVirtualFile(virtualFile);
+      VirtualFile virtualFile = copyFileToProject("JavaCreateFromUsage1.java", "app/src/p1/p2/JavaCreateFromUsage1.java");
+      myFixture.configureFromExistingVirtualFile(virtualFile);
+    });
 
     myFixture.doHighlighting();
     CodeInsightTestFixtureImpl.waitForLazyQuickFixesUnderCaret(myFixture.getProject(), myFixture.getEditor());
 
     IntentionAction action = myFixture.findSingleIntention("Create bool value resource");
-    WriteCommandAction.runWriteCommandAction(myProject, () -> action.invoke(myProject, myFixture.getEditor(), myFixture.getFile()));
+    EdtTestUtil.runInEdtAndWait(() -> {
+      WriteCommandAction.runWriteCommandAction(myProject, () -> action.invoke(myProject, myFixture.getEditor(), myFixture.getFile()));
 
-    myFixture.checkResultByFile(
-      "app/res/values/bools.xml",
-      MY_TEST_FOLDER + "/javaCreateFromUsage1_bools_after.xml",
-      true);
+      myFixture.checkResultByFile(
+        "app/res/values/bools.xml",
+        MY_TEST_FOLDER + "/javaCreateFromUsage1_bools_after.xml",
+        true);
+    });
   }
 
   /**
@@ -776,21 +820,26 @@ public class AndroidValueResourcesTest {
    * dependencies of the main module.
    */
   @Test
+  @RunsInEdt(writeIntent = false)
   public void javaCreateFromUsageResourcesInDeps() {
-    final VirtualFile virtualFile =
-      copyFileToProject("JavaCreateFromUsageResourcesInDeps.java", "app/src/p1/p2/JavaCreateFromUsageResourcesInDeps.java");
-    myFixture.configureFromExistingVirtualFile(virtualFile);
+    EdtTestUtil.runInEdtAndWait(() -> {
+      final VirtualFile virtualFile =
+        copyFileToProject("JavaCreateFromUsageResourcesInDeps.java", "app/src/p1/p2/JavaCreateFromUsageResourcesInDeps.java");
+      myFixture.configureFromExistingVirtualFile(virtualFile);
+    });
 
     myFixture.doHighlighting();
     CodeInsightTestFixtureImpl.waitForLazyQuickFixesUnderCaret(myFixture.getProject(), myFixture.getEditor());
 
     IntentionAction action = myFixture.findSingleIntention("Create string value resource");
-    WriteCommandAction.runWriteCommandAction(myProject, () -> action.invoke(myProject, myFixture.getEditor(), myFixture.getFile()));
+    EdtTestUtil.runInEdtAndWait(() -> {
+      WriteCommandAction.runWriteCommandAction(myProject, () -> action.invoke(myProject, myFixture.getEditor(), myFixture.getFile()));
 
-    myFixture.checkResultByFile(
-      "lib/res/values/strings.xml",
-      MY_TEST_FOLDER + "/javaCreateFromUsageResourcesInDeps_strings_after.xml",
-      true);
+      myFixture.checkResultByFile(
+        "lib/res/values/strings.xml",
+        MY_TEST_FOLDER + "/javaCreateFromUsageResourcesInDeps_strings_after.xml",
+        true);
+    });
   }
 
   @Test
@@ -799,6 +848,7 @@ public class AndroidValueResourcesTest {
   }
 
   @Test
+  @RunsInEdt(writeIntent = false)
   public void attrReferenceHighlighting() {
     // New resources pipeline does not treat ATTRs different to other ResourceTypes, having an incorrect type should be surfaced in a lint
     // check, not reference resolution.
@@ -806,6 +856,7 @@ public class AndroidValueResourcesTest {
   }
 
   @Test
+  @RunsInEdt(writeIntent = false)
   public void toolsBaseAttribute() {
     doTestHighlighting();
   }
@@ -817,6 +868,7 @@ public class AndroidValueResourcesTest {
   }
 
   @Test
+  @RunsInEdt(writeIntent = false)
   public void localStyleItemReferenceHighlighting() {
     copyFileToProject("localStyleItemReference_layout.xml", "app/res/layout/myLayout.xml");
     doTestHighlighting();
@@ -924,64 +976,82 @@ public class AndroidValueResourcesTest {
   }
 
   @Test
+  @RunsInEdt(writeIntent = false)
   public void spellchecker1() {
-    myFixture.enableInspections(GrazieSpellCheckingInspection.class);
+    EdtTestUtil.runInEdtAndWait(() -> myFixture.enableInspections(GrazieSpellCheckingInspection.class));
     doTestHighlighting();
   }
 
   @Test
+  @RunsInEdt(writeIntent = false)
   public void spellchecker2() {
     doTestSpellcheckerQuickFixes();
   }
 
   @Test
+  @RunsInEdt(writeIntent = false)
   public void spellchecker3() {
-    // In English locale, should highlight typos
-    myFixture.enableInspections(GrazieSpellCheckingInspection.class);
-    VirtualFile file = copyFileToProject("spellchecker3.xml", "app/res/values-en-rUS/spellchecker3.xml");
-    myFixture.configureFromExistingVirtualFile(file);
+    EdtTestUtil.runInEdtAndWait(() -> {
+      // In English locale, should highlight typos
+      myFixture.enableInspections(GrazieSpellCheckingInspection.class);
+      VirtualFile file = copyFileToProject("spellchecker3.xml", "app/res/values-en-rUS/spellchecker3.xml");
+      myFixture.configureFromExistingVirtualFile(file);
+    });
     myFixture.checkHighlighting(true, false, false);
   }
 
   @Test
+  @RunsInEdt(writeIntent = false)
   public void spellchecker4() {
-    // In non-English locale, should not highlight typos
-    myFixture.enableInspections(GrazieSpellCheckingInspection.class);
-    VirtualFile file = copyFileToProject("spellchecker4.xml", "app/res/values-nb/spellchecker4.xml");
-    myFixture.configureFromExistingVirtualFile(file);
+    EdtTestUtil.runInEdtAndWait(() -> {
+      // In non-English locale, should not highlight typos
+      myFixture.enableInspections(GrazieSpellCheckingInspection.class);
+      VirtualFile file = copyFileToProject("spellchecker4.xml", "app/res/values-nb/spellchecker4.xml");
+      myFixture.configureFromExistingVirtualFile(file);
+    });
     myFixture.checkHighlighting(true, false, false);
   }
 
   @Test
+  @RunsInEdt(writeIntent = false)
   public void spellchecker5() {
-    // In default locale, with a tools:locale defined to non-English, should not get typos highlighted
-    myFixture.enableInspections(GrazieSpellCheckingInspection.class);
-    VirtualFile file = copyFileToProject("spellchecker5.xml", "app/res/values/spellchecker5.xml");
-    myFixture.configureFromExistingVirtualFile(file);
+    EdtTestUtil.runInEdtAndWait(() -> {
+      // In default locale, with a tools:locale defined to non-English, should not get typos highlighted
+      myFixture.enableInspections(GrazieSpellCheckingInspection.class);
+      VirtualFile file = copyFileToProject("spellchecker5.xml", "app/res/values/spellchecker5.xml");
+      myFixture.configureFromExistingVirtualFile(file);
+    });
     myFixture.checkHighlighting(true, false, false);
   }
 
   @Test
+  @RunsInEdt(writeIntent = false)
   public void spellchecker6() {
-    // In default locale, with a tools:locale defined to English, should get typos highlighted
-    myFixture.enableInspections(GrazieSpellCheckingInspection.class);
-    VirtualFile file = copyFileToProject("spellchecker6.xml", "app/res/values/spellchecker6.xml");
-    myFixture.configureFromExistingVirtualFile(file);
+    EdtTestUtil.runInEdtAndWait(() -> {
+      // In default locale, with a tools:locale defined to English, should get typos highlighted
+      myFixture.enableInspections(GrazieSpellCheckingInspection.class);
+      VirtualFile file = copyFileToProject("spellchecker6.xml", "app/res/values/spellchecker6.xml");
+      myFixture.configureFromExistingVirtualFile(file);
+    });
     myFixture.checkHighlighting(true, false, false);
   }
 
   @Test
+  @RunsInEdt(writeIntent = false)
   public void spellNewlines() {
-    myFixture.enableInspections(GrazieSpellCheckingInspection.class);
+    EdtTestUtil.runInEdtAndWait(() -> myFixture.enableInspections(GrazieSpellCheckingInspection.class));
     doTestHighlighting();
   }
 
   @Test
+  @RunsInEdt(writeIntent = false)
   public void doNotFlagLintXml() {
-    // In default locale, with a tools:locale defined to non-English, should not get typos highlighted
-    myFixture.enableInspections(GrazieSpellCheckingInspection.class);
-    VirtualFile file = copyFileToProject("lint.xml", "lint.xml");
-    myFixture.configureFromExistingVirtualFile(file);
+    EdtTestUtil.runInEdtAndWait(() -> {
+      // In default locale, with a tools:locale defined to non-English, should not get typos highlighted
+      myFixture.enableInspections(GrazieSpellCheckingInspection.class);
+      VirtualFile file = copyFileToProject("lint.xml", "lint.xml");
+      myFixture.configureFromExistingVirtualFile(file);
+    });
     myFixture.checkHighlighting(true, false, false);
   }
 
@@ -991,6 +1061,7 @@ public class AndroidValueResourcesTest {
   }
 
   @Test
+  @RunsInEdt(writeIntent = false)
   public void attrValidation() {
     // Regression test for https://code.google.com/p/android/issues/detail?id=199247
     // Allow colons in names for attributes
@@ -998,33 +1069,38 @@ public class AndroidValueResourcesTest {
   }
 
   @Test
+  @RunsInEdt(writeIntent = false)
   public void identifierHighlightingStringName() {
-    PsiFile file = myFixture.addFileToProject("app/res/values/strings.xml",
-                                              //language=XML
-                                              "<resources>" +
-                                              "  <string name=\"foo\">foo</string>" +
-                                              "  <string name=\"bar\">@string/foo</string>" +
-                                              "</resources>");
-    myFixture.configureFromExistingVirtualFile(file.getVirtualFile());
-    myFixture.setReadEditorMarkupModel(true);
+    EdtTestUtil.runInEdtAndWait(() -> {
+      PsiFile file = myFixture.addFileToProject("app/res/values/strings.xml",
+                                                //language=XML
+                                                "<resources>" +
+                                                "  <string name=\"foo\">foo</string>" +
+                                                "  <string name=\"bar\">@string/foo</string>" +
+                                                "</resources>");
+      myFixture.configureFromExistingVirtualFile(file.getVirtualFile());
+      myFixture.setReadEditorMarkupModel(true);
+    });
 
     IdentifierHighlighterPassFactory.doWithIdentifierHighlightingEnabled(myProject, () -> {
-      AndroidTestUtils.moveCaret(myFixture, "<string name=\"f|oo\">foo</string>");
+      EdtTestUtil.runInEdtAndWait(() -> AndroidTestUtils.moveCaret(myFixture, "<string name=\"f|oo\">foo</string>"));
       // Identifier highlighting has been moved out of the highlighting passes, so we need to wait for BackgroundHighlighter to be computed.
       IdentifierHighlighterPassFactory.waitForIdentifierHighlighting(myFixture.getEditor());
       // With new resources pipeline, all highlight usages of resources are found.
       List<HighlightInfo> highlightInfos = myFixture.doHighlighting();
       assertThat(highlightInfos).hasSize(2);
       highlightInfos.forEach(it -> assertThat(it.getSeverity()).isEqualTo(HighlightInfoType.ELEMENT_UNDER_CARET_SEVERITY));
-      List<String> getTextList = ContainerUtil.map(highlightInfos, HighlightInfo::getText);
+      List<String> getTextList = ContainerUtil.map(highlightInfos, info -> info.getText());
       assertThat(getTextList).containsExactlyElementsIn(Arrays.asList("foo", "@string/foo"));
 
-      // b/139262116: manually commit the Document and clear some caches in an attempt to reduce flakiness of this test.
-      myFixture.type('X');
+      EdtTestUtil.runInEdtAndWait(() -> myFixture.type('X'));
       dispatchEvents();
-      ResolveCache.getInstance(myProject).clearCache(myFixture.getFile().isPhysical());
-      PsiManager.getInstance(myProject).dropPsiCaches();
-      PsiDocumentManager.getInstance(myProject).commitDocument(myFixture.getEditor().getDocument());
+      // b/139262116: manually commit the Document and clear some caches in an attempt to reduce flakiness of this test.
+      EdtTestUtil.runInEdtAndWait(() -> {
+        ResolveCache.getInstance(myProject).clearCache(myFixture.getFile().isPhysical());
+        PsiManager.getInstance(myProject).dropPsiCaches();
+        PsiDocumentManager.getInstance(myProject).commitDocument(myFixture.getEditor().getDocument());
+      });
       dispatchEvents();
       try {
         AndroidTestUtils.waitForResourceRepositoryUpdates(myFacet);
@@ -1119,7 +1195,7 @@ public class AndroidValueResourcesTest {
    * described by an example, check the usages of the function to find out.
    */
   private void doTestHighlighting(@NotNull VirtualFile virtualFile) {
-    myFixture.configureFromExistingVirtualFile(virtualFile);
+    EdtTestUtil.runInEdtAndWait(() -> myFixture.configureFromExistingVirtualFile(virtualFile));
     myFixture.checkHighlighting(true, false, false);
   }
 
@@ -1144,11 +1220,13 @@ public class AndroidValueResourcesTest {
   }
 
   private void doTestSpellcheckerQuickFixes() {
-    //noinspection unchecked
-    myFixture.enableInspections(GrazieSpellCheckingInspection.class);
-    // TODO: Kill getTestName, make test classes specify the golden file explicitly.
-    VirtualFile virtualFile = copyFileToProject(getTestName(true) + ".xml");
-    myFixture.configureFromExistingVirtualFile(virtualFile);
+    EdtTestUtil.runInEdtAndWait(() -> {
+      //noinspection unchecked
+      myFixture.enableInspections(GrazieSpellCheckingInspection.class);
+      // TODO: Kill getTestName, make test classes specify the golden file explicitly.
+      VirtualFile virtualFile = copyFileToProject(getTestName(true) + ".xml");
+      myFixture.configureFromExistingVirtualFile(virtualFile);
+    });
     List<IntentionAction> fixes = highlightAndFindQuickFixes(null);
     assertThat(fixes.size()).isEqualTo(2);
 

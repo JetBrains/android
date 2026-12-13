@@ -30,6 +30,8 @@ import com.siyeh.ig.LightJavaInspectionTestCase
 import org.intellij.lang.annotations.Language
 
 class FragmentMustBePublicTest : LightJavaInspectionTestCase() {
+  override fun runInDispatchThread(): Boolean = false
+
   private var myVisibilityInspection: VisibilityInspection? = null
 
   override fun getInspection(): LocalInspectionTool? {

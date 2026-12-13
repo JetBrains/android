@@ -19,10 +19,11 @@ import com.android.tools.idea.testing.AndroidProjectRule
 import com.android.tools.idea.testing.addManifest
 import com.android.tools.idea.testing.getEnclosing
 import com.android.tools.idea.testing.moveCaret
-import com.android.tools.idea.testing.onEdt
 import com.google.common.truth.Truth.assertThat
 import com.intellij.application.options.CodeStyle
+import com.intellij.testFramework.EdtRule
 import com.intellij.testFramework.RunsInEdt
+import com.intellij.testFramework.runInEdtAndWait
 import kotlin.test.fail
 import org.jetbrains.kotlin.descriptors.ClassKind
 import org.jetbrains.kotlin.descriptors.Modality
@@ -36,61 +37,70 @@ import org.jetbrains.kotlin.psi.KtNamedFunction
 import org.junit.Ignore
 import org.junit.Rule
 import org.junit.Test
+import org.junit.rules.RuleChain
 import org.junit.runner.RunWith
 import org.junit.runners.JUnit4
 import org.mockito.kotlin.mock
 
 @RunWith(JUnit4::class)
 class NestedResourceClassImportFilterTest {
-  @get:Rule val projectRule = AndroidProjectRule.withSdk().onEdt()
+  private val projectRule = AndroidProjectRule.withSdk()
+
+  @get:Rule val ruleChain: RuleChain = RuleChain.outerRule(projectRule).around(EdtRule())
+
   private val project by lazy { projectRule.project }
   private val fixture by lazy { projectRule.fixture }
 
   /** Tests the actual behavior in the editor as specified by b/254492800. */
   @Test
-  @RunsInEdt
+  @RunsInEdt(writeIntent = false)
   fun innerResourceClassNotImported_otherImport() {
-    CodeStyle.getSettings(project).kotlinCustomSettings.IMPORT_NESTED_CLASSES = true
-    configureStringResources()
+    runInEdtAndWait {
+      CodeStyle.getSettings(project).kotlinCustomSettings.IMPORT_NESTED_CLASSES = true
+      configureStringResources()
 
-    fixture.addFileToProject(
-      "src/com/example/sub/MyDataClass.kt",
-      // language=kotlin
-      """
-      package com.example.sub
-      data class MyDataClass(resId: Int)
-      """
-        .trimIndent(),
-    )
-
-    val file =
       fixture.addFileToProject(
-        "src/com/example/MyFile.kt",
+        "src/com/example/sub/MyDataClass.kt",
         // language=kotlin
         """
-        package com.example
-
-        fun myGreatFunction() {
-          val resString = MyDataClass(R.string.foo)
-        }
+        package com.example.sub
+        data class MyDataClass(resId: Int)
         """
           .trimIndent(),
       )
 
-    fixture.openFileInEditor(file.virtualFile)
-    fixture.moveCaret("MyData|Class")
-    val action =
-      fixture.availableIntentions.singleOrNull { it.text == "Import class 'MyDataClass'" }
-        ?: fail("Could not find action. Found: ${fixture.availableIntentions.map {it.text}}")
-    action.invoke(project, fixture.editor, fixture.file)
+      val file =
+        fixture.addFileToProject(
+          "src/com/example/MyFile.kt",
+          // language=kotlin
+          """
+          package com.example
 
-    // We do not want to be sensitive to the way the formatter behaves after the import, so just
-    // make some basic assertions.
-    with(fixture.editor.document) {
-      // Check that the desired import happened.
-      assertThat(text).contains("import com.example.sub.MyDataClass")
-      // We should NOT have imported com.example.R.string.
-      assertThat(text).doesNotContain("import com.example.R.string")
+          fun myGreatFunction() {
+            val resString = MyDataClass(R.string.foo)
+          }
+          """
+            .trimIndent(),
+        )
+
+      fixture.openFileInEditor(file.virtualFile)
+      fixture.moveCaret("MyData|Class")
+    }
+    val intentions = fixture.availableIntentions
+    val action =
+      intentions.singleOrNull { it.text == "Import class 'MyDataClass'" }
+        ?: fail("Could not find action. Found: ${intentions.map {it.text}}")
+    runInEdtAndWait {
+      action.invoke(project, fixture.editor, fixture.file)
+
+      // We do not want to be sensitive to the way the formatter behaves after the import, so just
+      // make some basic assertions.
+      with(fixture.editor.document) {
+        // Check that the desired import happened.
+        assertThat(text).contains("import com.example.sub.MyDataClass")
+        // We should NOT have imported com.example.R.string.
+        assertThat(text).doesNotContain("import com.example.R.string")
+      }
     }
   }
 
@@ -172,6 +182,6 @@ class NestedResourceClassImportFilterTest {
         .trimIndent()
 
     fixture.addFileToProject("res/values/strings.xml", contents)
-    projectRule.projectRule.waitForResourceRepositoryUpdates()
+    projectRule.waitForResourceRepositoryUpdates()
   }
 }

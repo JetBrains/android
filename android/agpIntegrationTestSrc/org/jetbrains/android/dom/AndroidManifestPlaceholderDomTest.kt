@@ -26,6 +26,7 @@ import com.intellij.openapi.application.runWriteAction
 import com.intellij.openapi.project.guessProjectDir
 import com.intellij.openapi.vfs.VfsUtil
 import com.intellij.testFramework.RunsInEdt
+import com.intellij.testFramework.runInEdtAndWait
 import java.io.File
 import org.jetbrains.android.dom.converters.ManifestPlaceholderConverter
 import org.junit.Before
@@ -47,7 +48,7 @@ class AndroidManifestPlaceholderDomTest {
   val fixture by lazy { projectRule.fixture }
 
   @Before
-  fun setup() {
+  fun setup() = runInEdtAndWait {
     projectRule.loadProject(TestProjectPaths.BASIC) { root -> modifyGradleFiles(root, "[hostName:\"www.example.com\"]") }
     fixture.allowTreeAccessForAllFiles()
   }
@@ -69,18 +70,20 @@ class AndroidManifestPlaceholderDomTest {
   }
 
   @Test
+  @RunsInEdt(writeIntent = false)
   fun testApplicationIdHighlighting() {
     addDataToManifest("applicationId")
     fixture.checkHighlighting()
   }
 
   @Test
+  @RunsInEdt(writeIntent = false)
   fun testManifestPlaceholderHighlighting() {
     addDataToManifest("hostName")
     fixture.checkHighlighting()
   }
 
-  private fun addDataToManifest(data: String) {
+  private fun addDataToManifest(data: String) = runInEdtAndWait {
     val virtualFile = project.guessProjectDir()!!.findFileByRelativePath("src/main/AndroidManifest.xml")
     fixture.configureFromExistingVirtualFile(virtualFile!!)
     fixture.moveCaret("<intent-filter>|")

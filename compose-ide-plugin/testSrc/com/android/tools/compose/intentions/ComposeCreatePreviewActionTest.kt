@@ -21,28 +21,43 @@ import com.android.tools.idea.testing.loadNewFile
 import com.google.common.truth.Truth.assertThat
 import com.intellij.codeInsight.intention.IntentionAction
 import com.intellij.codeInsight.intention.impl.ShowIntentionActionsHandler
+import com.intellij.testFramework.UITestUtil
+import com.intellij.testFramework.runInEdtAndWait
 import org.jetbrains.android.JavaCodeInsightFixtureAdtTestCase
 import org.jetbrains.android.compose.stubComposableAnnotation
 import org.jetbrains.android.compose.stubPreviewAnnotation
 
 /** Test for [ComposeCreatePreviewActionK2] */
 class ComposeCreatePreviewActionTest : JavaCodeInsightFixtureAdtTestCase() {
+  override fun runInDispatchThread(): Boolean = false
+
   override fun setUp() {
-    super.setUp()
-    myFixture.stubComposableAnnotation()
-    myFixture.stubPreviewAnnotation()
+    UITestUtil.replaceIdeEventQueueSafely()
+    runInEdtAndWait {
+      super.setUp()
+      myFixture.stubComposableAnnotation()
+      myFixture.stubPreviewAnnotation()
+    }
   }
+
+  override fun tearDown() = runInEdtAndWait { super.tearDown() }
 
   private fun executeCommandAction(action: IntentionAction) {
     // In K2, analysis APIs must be used out of write action. This rule is enforced to avoid
     // invalid analysis result. ShowIntentionActionsHandler.chooseActionAndInvoke(..) will
     // internally run `ComposeCreatePreviewActionK2::perform(..)` on a background thread
     // and update PSIs on EDT.
-    ShowIntentionActionsHandler.chooseActionAndInvoke(myFixture.file, myFixture.editor, action, action.text)
+    runInEdtAndWait {
+      ShowIntentionActionsHandler.chooseActionAndInvoke(myFixture.file, myFixture.editor, action, action.text)
+    }
+  }
+
+  private fun loadNewFile(path: String, contents: String) {
+    runInEdtAndWait { myFixture.loadNewFile(path, contents) }
   }
 
   fun testCursorAtAnnotation() {
-    myFixture.loadNewFile(
+    loadNewFile(
       "src/com/example/Test.kt",
       // language=kotlin
       """
@@ -88,7 +103,7 @@ class ComposeCreatePreviewActionTest : JavaCodeInsightFixtureAdtTestCase() {
   fun testCursorAtWhitespace() {
     // Only K2 supports ComposeCreatePreviewAction for the cursor right after @Composable.
 
-    myFixture.loadNewFile(
+    loadNewFile(
       "src/com/example/Test.kt",
       // language=kotlin
       """
@@ -132,7 +147,7 @@ class ComposeCreatePreviewActionTest : JavaCodeInsightFixtureAdtTestCase() {
   }
 
   fun testSelection() {
-    myFixture.loadNewFile(
+    loadNewFile(
       "src/com/example/Test.kt",
       // language=kotlin
       """
@@ -178,7 +193,7 @@ class ComposeCreatePreviewActionTest : JavaCodeInsightFixtureAdtTestCase() {
         .trimIndent()
     )
 
-    myFixture.loadNewFile(
+    loadNewFile(
       "src/com/example/Test2.kt",
       // language=kotlin
       """
@@ -231,7 +246,7 @@ class ComposeCreatePreviewActionTest : JavaCodeInsightFixtureAdtTestCase() {
   fun testPartialSelection() {
     // Only K2 supports ComposeCreatePreviewAction for the partially selected composable function.
 
-    myFixture.loadNewFile(
+    loadNewFile(
       "src/com/example/Test.kt",
       // language=kotlin
       """
@@ -277,7 +292,7 @@ class ComposeCreatePreviewActionTest : JavaCodeInsightFixtureAdtTestCase() {
         .trimIndent()
     )
 
-    myFixture.loadNewFile(
+    loadNewFile(
       "src/com/example/Test2.kt",
       // language=kotlin
       """

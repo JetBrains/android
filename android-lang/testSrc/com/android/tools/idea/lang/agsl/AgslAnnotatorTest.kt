@@ -15,11 +15,16 @@
  */
 package com.android.tools.idea.lang.agsl
 
+import com.intellij.testFramework.runInEdtAndWait
 import org.intellij.lang.annotations.Language
 import org.jetbrains.android.JavaCodeInsightFixtureAdtTestCase
 import org.jetbrains.kotlin.idea.KotlinFileType
 
 class AgslAnnotatorTest : JavaCodeInsightFixtureAdtTestCase() {
+  override fun runInDispatchThread(): Boolean = false
+
+  override fun setUp() = runInEdtAndWait { super.setUp() }
+
   fun testSimple() {
     checkHighlighting(
       """
@@ -101,7 +106,7 @@ class AgslAnnotatorTest : JavaCodeInsightFixtureAdtTestCase() {
     val index = kotlin.indexOf("\n\"\"\"") + 1
     assertFalse("Don't include the surrounding Kotlin code in the AGSL snippet", code.startsWith(kotlin.substring(0, index)))
     val inserted = kotlin.substring(0, index) + code.trimIndent() + kotlin.substring(index)
-    val file = myFixture.configureByText(KotlinFileType.INSTANCE, inserted)
-    myFixture.testHighlighting(true, false, true, file.virtualFile)
+    myFixture.configureByText(KotlinFileType.INSTANCE, inserted)
+    myFixture.checkHighlighting(true, false, true)
   }
 }

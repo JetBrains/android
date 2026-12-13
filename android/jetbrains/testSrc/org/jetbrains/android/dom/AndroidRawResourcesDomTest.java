@@ -1,6 +1,11 @@
 package org.jetbrains.android.dom;
 
 public class AndroidRawResourcesDomTest extends AndroidDomTestCase {
+  @Override
+  protected boolean runInDispatchThread() {
+    return false;
+  }
+
   public AndroidRawResourcesDomTest() {
     super("dom/raw");
   }

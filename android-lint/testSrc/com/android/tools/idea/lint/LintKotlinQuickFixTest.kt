@@ -25,6 +25,7 @@ import com.intellij.openapi.application.WriteAction
 import com.intellij.openapi.fileEditor.FileDocumentManager
 import com.intellij.psi.PsiFile
 import com.intellij.psi.PsiManager
+import com.intellij.testFramework.runInEdtAndGet
 import java.io.IOException
 import org.intellij.lang.annotations.Language
 import org.junit.Test
@@ -34,6 +35,7 @@ import org.junit.runners.JUnit4
 // Migrated tests from org.jetbrains.kotlin.android.quickfix.AndroidLintQuickfixTestGenerated
 @RunWith(JUnit4::class)
 class LintKotlinQuickFixTest : AbstractAndroidLintTest() {
+  override fun runInDispatchThread(): Boolean = false
 
   private fun check(
     @Language("kotlin") source: String,
@@ -66,7 +68,7 @@ class LintKotlinQuickFixTest : AbstractAndroidLintTest() {
     myFixture.configureFromExistingVirtualFile(file.virtualFile)
     myFixture.enableInspections(inspection)
 
-    val original = file.text
+    val original = runInEdtAndGet { file.text }
 
     val actions = myFixture.filterAvailableIntentions(fixPrefix)
     if (actions.isEmpty()) {
@@ -83,7 +85,7 @@ class LintKotlinQuickFixTest : AbstractAndroidLintTest() {
 
     myFixture.launchAction(action)
 
-    val fixed = file.text
+    val fixed = runInEdtAndGet { file.text }
     val diff = Diffs.diff(original, fixed, 1)
     assertThat(diff.trim()).isEqualTo(expectedDiff.trimIndent())
   }
@@ -96,13 +98,13 @@ class LintKotlinQuickFixTest : AbstractAndroidLintTest() {
     """
       .trimIndent()
 
-  private fun createFile(relativePath: String, @Language("kt") source: String): PsiFile {
+  private fun createFile(relativePath: String, @Language("kt") source: String): PsiFile = runInEdtAndGet {
     val virtualFile = myFixture.tempDirFixture.createFile(relativePath)
     WriteAction.runAndWait<IOException> {
       virtualFile.setBinaryContent(source.toByteArray())
       FileDocumentManager.getInstance().reloadFiles(virtualFile)
     }
-    return PsiManager.getInstance(project).findFile(virtualFile)!!
+    PsiManager.getInstance(project).findFile(virtualFile)!!
   }
 
   // Test Add Requires Api quickfixes

@@ -24,6 +24,7 @@ import com.intellij.facet.impl.FacetUtil;
 import com.intellij.openapi.application.ApplicationManager;
 import com.intellij.openapi.extensions.Extensions;
 import com.intellij.psi.PsiFile;
+import com.intellij.testFramework.EdtTestUtil;
 import org.jetbrains.android.facet.AndroidFacet;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.kotlin.android.InTextDirectivesUtils;
@@ -38,20 +39,24 @@ public abstract class AbstractAndroidQuickFixMultiFileTest extends AbstractQuick
 
     @Override
     protected void setUp() {
-        super.setUp();
-        addAndroidFacet();
-        Extensions.getRootArea().getExtensionPoint(ImportFilter.EP_NAME).registerExtension(new KotlinTestImportFilter());
+        EdtTestUtil.runInEdtAndWait(() -> {
+            super.setUp();
+            addAndroidFacet();
+            Extensions.getRootArea().getExtensionPoint(ImportFilter.EP_NAME).registerExtension(new KotlinTestImportFilter());
+        });
     }
 
     @Override
     protected void tearDown() {
-        try {
-            Extensions.getRootArea().getExtensionPoint(ImportFilter.EP_NAME).unregisterExtension(new KotlinTestImportFilter());
-            AndroidFacet facet = FacetManager.getInstance(myFixture.getModule()).getFacetByType(AndroidFacet.getFacetType().getId());
-            FacetUtil.deleteFacet(facet);
-        } finally {
-            super.tearDown();
-        }
+        EdtTestUtil.runInEdtAndWait(() -> {
+            try {
+                Extensions.getRootArea().getExtensionPoint(ImportFilter.EP_NAME).unregisterExtension(new KotlinTestImportFilter());
+                AndroidFacet facet = FacetManager.getInstance(myFixture.getModule()).getFacetByType(AndroidFacet.getFacetType().getId());
+                FacetUtil.deleteFacet(facet);
+            } finally {
+                super.tearDown();
+            }
+        });
     }
 
     private void addAndroidFacet() {
@@ -60,7 +65,7 @@ public abstract class AbstractAndroidQuickFixMultiFileTest extends AbstractQuick
 
         ModifiableFacetModel facetModel = facetManager.createModifiableModel();
         facetModel.addFacet(facet);
-        ApplicationManager.getApplication().runWriteAction(facetModel::commit);
+        ApplicationManager.getApplication().runWriteAction(() -> facetModel.commit());
     }
 
     // Adapted from the Kotlin test framework (after taking over android-kotlin sources).

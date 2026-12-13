@@ -23,6 +23,7 @@ import com.intellij.lang.annotation.HighlightSeverity
 import com.intellij.openapi.application.runWriteActionAndWait
 import com.intellij.profile.codeInspection.InspectionProfileManager
 import com.intellij.testFramework.RunsInEdt
+import com.intellij.testFramework.runInEdtAndWait
 import com.intellij.testFramework.runInInitMode
 import org.jetbrains.android.facet.AndroidFacet
 import org.junit.Rule
@@ -75,23 +76,26 @@ class GradleWrapperInspectionSuppressorTest {
   }
 
   @Test
+  @RunsInEdt(writeIntent = false)
   fun testHighlightingSuppressesDuplicateWarning() {
     val fixture = projectRule.fixture
     val module = projectRule.module
 
-    val wrapperFile =
-      fixture.addFileToProject(
-        "gradle/wrapper/gradle-wrapper.properties",
-        "distributionUrl=https\\://services.gradle.org/distributions/gradle-8.10-bin.zip\n",
-      )
-    fixture.configureFromExistingVirtualFile(wrapperFile.virtualFile)
+    runInEdtAndWait {
+      val wrapperFile =
+        fixture.addFileToProject(
+          "gradle/wrapper/gradle-wrapper.properties",
+          "distributionUrl=https\\://services.gradle.org/distributions/gradle-8.10-bin.zip\n",
+        )
+      fixture.configureFromExistingVirtualFile(wrapperFile.virtualFile)
 
-    val inspectionProfile = InspectionProfileManager.getInstance().currentProfile
-    val latestMinorVersionInspection = runInInitMode {
-      inspectionProfile.getUnwrappedTool("LatestMinorVersion", wrapperFile)
+      val inspectionProfile = InspectionProfileManager.getInstance().currentProfile
+      val latestMinorVersionInspection = runInInitMode {
+        inspectionProfile.getUnwrappedTool("LatestMinorVersion", wrapperFile)
+      }
+      checkNotNull(latestMinorVersionInspection) { "LatestMinorVersion inspection should be available" }
+      fixture.enableInspections(latestMinorVersionInspection, AndroidLintAndroidGradlePluginVersionInspection())
     }
-    checkNotNull(latestMinorVersionInspection) { "LatestMinorVersion inspection should be available" }
-    fixture.enableInspections(latestMinorVersionInspection, AndroidLintAndroidGradlePluginVersionInspection())
 
     // In an Android project, LatestMinorVersion is suppressed so the redundant
     // "A newer minor version of Gradle is available" warning is not reported.

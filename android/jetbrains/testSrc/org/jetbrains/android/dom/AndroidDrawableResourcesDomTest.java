@@ -28,11 +28,17 @@ import com.intellij.codeInsight.completion.CompletionType;
 import com.intellij.openapi.vfs.VirtualFile;
 import com.intellij.psi.PsiElement;
 import com.intellij.psi.PsiFile;
+import com.intellij.testFramework.EdtTestUtil;
 import java.io.IOException;
 import java.util.List;
 import org.jetbrains.android.facet.AndroidFacet;
 
 public class AndroidDrawableResourcesDomTest extends AndroidDomTestCase {
+  @Override
+  protected boolean runInDispatchThread() {
+    return false;
+  }
+
   public AndroidDrawableResourcesDomTest() {
     super("dom/drawable");
   }
@@ -346,9 +352,11 @@ public class AndroidDrawableResourcesDomTest extends AndroidDomTestCase {
   }
 
   public void testCustomDrawableRootTagCompletion() throws Throwable {
-    String packageName = queryPackageNameFromManifestIndex(AndroidFacet.getInstance(myFixture.getModule()));
-    myFixture.addClass(String.format("package %s; public class MyDrawable extends android.graphics.drawable.Drawable {};", packageName));
-    doTestCompletionVariantsContains(getTestName(true) + ".xml", packageName + ".MyDrawable");
+    EdtTestUtil.runInEdtAndWait(() -> {
+      String packageName = queryPackageNameFromManifestIndex(AndroidFacet.getInstance(myFixture.getModule()));
+      myFixture.addClass(String.format("package %s; public class MyDrawable extends android.graphics.drawable.Drawable {};", packageName));
+      doTestCompletionVariantsContains(getTestName(true) + ".xml", packageName + ".MyDrawable");
+    });
   }
 
   public void testInlineClip() throws Throwable {
@@ -363,13 +371,13 @@ public class AndroidDrawableResourcesDomTest extends AndroidDomTestCase {
     myFixture.copyFileToProject(SdkConstants.FN_ANDROID_MANIFEST_XML, SdkConstants.FN_ANDROID_MANIFEST_XML);
     copyFileToProject("ids.xml");
     final VirtualFile javaFile = copyFileToProject("IdsClass.java", "src/p1/p2/IdsClass.java");
-    myFixture.configureFromExistingVirtualFile(javaFile);
+    EdtTestUtil.runInEdtAndWait(() -> myFixture.configureFromExistingVirtualFile(javaFile));
     myFixture.checkHighlighting(true, false, false);
   }
 
   public void testDrawableHighlighting() throws Throwable {
     final VirtualFile javaFile = copyFileToProject("TestDrawable.java", "src/p1/p2/TestDrawable.java");
-    myFixture.configureFromExistingVirtualFile(javaFile);
+    EdtTestUtil.runInEdtAndWait(() -> myFixture.configureFromExistingVirtualFile(javaFile));
     doTestHighlighting();
   }
 
@@ -379,14 +387,14 @@ public class AndroidDrawableResourcesDomTest extends AndroidDomTestCase {
 
   public void testDrawableCompletion2() throws Throwable {
     final VirtualFile javaFile = copyFileToProject("TestDrawable.java", "src/p1/p2/TestDrawable.java");
-    myFixture.configureFromExistingVirtualFile(javaFile);
+    EdtTestUtil.runInEdtAndWait(() -> myFixture.configureFromExistingVirtualFile(javaFile));
     toTestFirstCompletion("drawableCompletion2.xml", "drawableCompletion2_after.xml");
   }
 
   // The test checks that <transition> tag can include <animated-vector> subtag and resolve any resource references therein
   // Test for http://b.android.com/37081228
   public void testAnimatedVectorHighlighting() throws Throwable {
-    PsiFile file = myFixture.addFileToProject(
+    VirtualFile file = EdtTestUtil.runInEdtAndGet(() -> myFixture.addFileToProject(
       "res/drawable/foo.xml",
       "<animated-selector xmlns:android=\"http://schemas.android.com/apk/res/android\">\n" +
       "    <transition android:fromId=\"@+id/off\" android:toId=\"@+id/on\">\n" +
@@ -397,11 +405,15 @@ public class AndroidDrawableResourcesDomTest extends AndroidDomTestCase {
       "        </animated-vector>\n" +
       "    </transition>\n" +
       "\n" +
-      "</animated-selector>");
-    doTestHighlighting(file.getVirtualFile());
+      "</animated-selector>").getVirtualFile());
+    doTestHighlighting(file);
   }
 
   public void testAnimatedVectorTargetElement() {
+    EdtTestUtil.runInEdtAndWait(() -> checkAnimatedVectorTargetElement());
+  }
+
+  private void checkAnimatedVectorTargetElement() {
     PsiFile file = myFixture.addFileToProject(
       "res/drawable/foo.xml",
       "<animated-selector xmlns:android=\"http://schemas.android.com/apk/res/android\">\n" +
@@ -423,10 +435,12 @@ public class AndroidDrawableResourcesDomTest extends AndroidDomTestCase {
   }
 
   private void doTestOnlyDrawableReferences() throws IOException {
-    VirtualFile file = copyFileToProject(getTestName(true) + ".xml");
-    myFixture.configureFromExistingVirtualFile(file);
-    myFixture.complete(CompletionType.BASIC);
-    List<String> lookupElementStrings = myFixture.getLookupElementStrings();
+    List<String> lookupElementStrings = EdtTestUtil.runInEdtAndGet(() -> {
+      VirtualFile file = copyFileToProject(getTestName(true) + ".xml");
+      myFixture.configureFromExistingVirtualFile(file);
+      myFixture.complete(CompletionType.BASIC);
+      return myFixture.getLookupElementStrings();
+    });
     assertNotNull(lookupElementStrings);
     for (String s : lookupElementStrings) {
       if (!s.startsWith("@android") && !s.startsWith("@drawable") && !s.startsWith("@color")) {

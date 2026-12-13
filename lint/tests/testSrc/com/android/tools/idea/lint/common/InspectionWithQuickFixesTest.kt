@@ -28,12 +28,16 @@ import com.intellij.openapi.application.ApplicationManager
 import com.intellij.psi.PsiMethod
 import com.intellij.testFramework.fixtures.JavaCodeInsightFixtureTestCase
 import com.intellij.testFramework.replaceService
+import com.intellij.testFramework.runInEdtAndWait
 import java.util.EnumSet
 import org.jetbrains.uast.UCallExpression
 
 // Integration test for Lint quickfixes that exercises the highlighting machinery and doesn't once
 // reference or cast to ModCommandAnything.
 class InspectionWithQuickFixesTest : JavaCodeInsightFixtureTestCase() {
+  override fun runInDispatchThread(): Boolean = false
+
+  override fun setUp() = runInEdtAndWait { super.setUp() }
 
   fun testSortingPriority() {
     val source =
@@ -72,7 +76,7 @@ class InspectionWithQuickFixesTest : JavaCodeInsightFixtureTestCase() {
     assertEquals("Third Fix", quickFixes[2].text)
     assertEquals("Suppress TestInspection with an annotation", quickFixes[3].text)
 
-    myFixture.checkPreviewAndLaunchAction(intentions[0])
+    runInEdtAndWait { myFixture.checkPreviewAndLaunchAction(intentions[0]) }
     myFixture.checkResult(
       /*language=Java */
       """

@@ -188,7 +188,7 @@ class DaggerRelatedItemLineMarkerProviderDaggerTest : DaggerTestCase() {
     val consumerKtField = runReadAction { myFixture.elementAtCaret }
 
     // Icons in kotlin-consumer file.
-    application.invokeAndWait { icons = myFixture.findGuttersAtCaret() }
+    icons = myFixture.findGuttersAtCaret()
     assertThat(icons).isNotEmpty()
 
     gotoRelatedItems = runReadAction { getGotoElements(icons.find { it.tooltipText == "injectedStringKt consumes provider()" }!!) }
@@ -236,8 +236,8 @@ class DaggerRelatedItemLineMarkerProviderDaggerTest : DaggerTestCase() {
     myFixture.configureFromExistingVirtualFile(providerFile.virtualFile)
     application.invokeAndWait {
       myFixture.moveCaret(" @Provides String pr|ovider()")
-      icons = myFixture.findGuttersAtCaret()
     }
+    icons = myFixture.findGuttersAtCaret()
     assertThat(icons).isNotEmpty()
 
     val icon = runReadAction {
@@ -302,12 +302,11 @@ class DaggerRelatedItemLineMarkerProviderDaggerTest : DaggerTestCase() {
         .virtualFile
 
     myFixture.configureFromExistingVirtualFile(componentFile)
-    lateinit var iconForComponentMethod: GutterMark
-    application.invokeAndWait {
-      myFixture.moveCaret("getStr|ing")
-      iconForComponentMethod =
-        myFixture.findGuttersAtCaret().find { it.tooltipText == "getString() exposes provider()" }!!
-          as LineMarkerInfo.LineMarkerGutterIconRenderer<*>
+    application.invokeAndWait { myFixture.moveCaret("getStr|ing") }
+    val componentMethodIcons = myFixture.findGuttersAtCaret()
+    val iconForComponentMethod = runReadAction {
+      componentMethodIcons.find { it.tooltipText == "getString() exposes provider()" }!!
+        as LineMarkerInfo.LineMarkerGutterIconRenderer<*>
     }
     val gotoRelatedItemForComponentMethod = getGotoElements(iconForComponentMethod).first()
 
@@ -315,11 +314,8 @@ class DaggerRelatedItemLineMarkerProviderDaggerTest : DaggerTestCase() {
     assertThat((gotoRelatedItemForComponentMethod.element as PsiNamedElement).name).isEqualTo("provider")
 
     myFixture.configureFromExistingVirtualFile(providerFile)
-    lateinit var icons: List<GutterMark>
-    application.invokeAndWait {
-      myFixture.moveCaret("@Provides String pr|ovider")
-      icons = myFixture.findGuttersAtCaret()
-    }
+    application.invokeAndWait { myFixture.moveCaret("@Provides String pr|ovider") }
+    val icons = myFixture.findGuttersAtCaret()
     assertThat(icons).isNotEmpty()
 
     val icon = runReadAction {
@@ -382,12 +378,11 @@ class DaggerRelatedItemLineMarkerProviderDaggerTest : DaggerTestCase() {
         .trimIndent(),
     )
 
-    lateinit var iconForComponentMethod: GutterMark
-    application.invokeAndWait {
-      myFixture.moveCaret("st|r")
-      iconForComponentMethod =
-        myFixture.findGuttersAtCaret().find { it.tooltipText == "str exposes provider()" }!!
-          as LineMarkerInfo.LineMarkerGutterIconRenderer<*>
+    application.invokeAndWait { myFixture.moveCaret("st|r") }
+    val componentMethodIcons = myFixture.findGuttersAtCaret()
+    val iconForComponentMethod = runReadAction {
+      componentMethodIcons.find { it.tooltipText == "str exposes provider()" }!!
+        as LineMarkerInfo.LineMarkerGutterIconRenderer<*>
     }
 
     val gotoRelatedItemForComponentMethod = getGotoElements(iconForComponentMethod).first()
@@ -396,11 +391,8 @@ class DaggerRelatedItemLineMarkerProviderDaggerTest : DaggerTestCase() {
     assertThat((gotoRelatedItemForComponentMethod.element as PsiNamedElement).name).isEqualTo("provider")
 
     myFixture.configureFromExistingVirtualFile(providerFile)
-    lateinit var icons: List<GutterMark>
-    application.invokeAndWait {
-      myFixture.moveCaret("@Provides String pr|ovider")
-      icons = myFixture.findGuttersAtCaret()
-    }
+    application.invokeAndWait { myFixture.moveCaret("@Provides String pr|ovider") }
+    val icons = myFixture.findGuttersAtCaret()
     assertThat(icons).isNotEmpty()
 
     val icon = runReadAction {
@@ -483,11 +475,8 @@ class DaggerRelatedItemLineMarkerProviderDaggerTest : DaggerTestCase() {
     )
 
     myFixture.configureFromExistingVirtualFile(moduleFile)
-    lateinit var icons: List<GutterMark>
-    application.invokeAndWait {
-      myFixture.moveCaret("class MyMod|ule")
-      icons = myFixture.findGuttersAtCaret()
-    }
+    application.invokeAndWait { myFixture.moveCaret("class MyMod|ule") }
+    val icons = myFixture.findGuttersAtCaret()
     assertThat(icons).isNotEmpty()
 
     val icon = runReadAction {
@@ -540,11 +529,8 @@ class DaggerRelatedItemLineMarkerProviderDaggerTest : DaggerTestCase() {
     )
 
     myFixture.configureFromExistingVirtualFile(componentFile)
-    lateinit var icons: List<GutterMark>
-    application.invokeAndWait {
-      myFixture.moveCaret("public interface MyComp|onent {}")
-      icons = myFixture.findGuttersAtCaret()
-    }
+    application.invokeAndWait { myFixture.moveCaret("public interface MyComp|onent {}") }
+    val icons = myFixture.findGuttersAtCaret()
 
     val icon = runReadAction {
       icons.find { it.tooltipText == "MyDependantComponent is parent of MyComponent" }!! as LineMarkerInfo.LineMarkerGutterIconRenderer<*>
@@ -624,11 +610,8 @@ class DaggerRelatedItemLineMarkerProviderDaggerTest : DaggerTestCase() {
     )
 
     myFixture.configureFromExistingVirtualFile(subcomponentFile)
-    lateinit var icons: List<GutterMark>
-    application.invokeAndWait {
-      myFixture.moveCaret("MySubcompon|ent")
-      icons = myFixture.findGuttersAtCaret()
-    }
+    application.invokeAndWait { myFixture.moveCaret("MySubcompon|ent") }
+    val icons = myFixture.findGuttersAtCaret()
     assertThat(icons).isNotEmpty()
 
     val gotoRelatedItems = runReadAction {
@@ -698,11 +681,8 @@ class DaggerRelatedItemLineMarkerProviderDaggerTest : DaggerTestCase() {
         .virtualFile
 
     myFixture.configureFromExistingVirtualFile(file)
-    lateinit var icons: List<GutterMark>
-    application.invokeAndWait {
-      myFixture.moveCaret("MyCompon|ent")
-      icons = myFixture.findGuttersAtCaret()
-    }
+    application.invokeAndWait { myFixture.moveCaret("MyCompon|ent") }
+    val icons = myFixture.findGuttersAtCaret()
     assertThat(icons).isNotEmpty()
 
     val gotoRelatedItems = runReadAction { getGotoElements(icons.find { it.tooltipText == "Dependency Related Files for MyComponent" }!!) }
@@ -779,11 +759,8 @@ class DaggerRelatedItemLineMarkerProviderDaggerTest : DaggerTestCase() {
     // Assisted Inject constructor tests
     with(assistedInject) {
       myFixture.configureFromExistingVirtualFile(this)
-      lateinit var icons: List<GutterMark>
-      application.invokeAndWait {
-        myFixture.moveCaret("class Foo @AssistedInject constructo|r")
-        icons = myFixture.findGuttersAtCaret()
-      }
+      application.invokeAndWait { myFixture.moveCaret("class Foo @AssistedInject constructo|r") }
+      val icons = myFixture.findGuttersAtCaret()
       assertThat(icons).isNotEmpty()
 
       val icon = runReadAction {
@@ -810,11 +787,8 @@ class DaggerRelatedItemLineMarkerProviderDaggerTest : DaggerTestCase() {
     with(assistedFactory) {
       myFixture.configureFromExistingVirtualFile(this)
 
-      lateinit var icons: List<GutterMark>
-      application.invokeAndWait {
-        myFixture.moveCaret("creat|e")
-        icons = myFixture.findGuttersAtCaret()
-      }
+      application.invokeAndWait { myFixture.moveCaret("creat|e") }
+      val icons = myFixture.findGuttersAtCaret()
       assertThat(icons).isNotEmpty()
 
       val icon = runReadAction {
@@ -953,11 +927,8 @@ class DaggerRelatedItemLineMarkerProviderDaggerTest : DaggerTestCase() {
     // On the @AssistedInject-annotated constructor, any parameter annotated with @Assisted should
     // not have any icons on it.
     myFixture.configureFromExistingVirtualFile(assistedInject)
-    application.invokeAndWait {
-      myFixture.moveCaret("@Assisted val i|d: String")
-      val icons = myFixture.findGuttersAtCaret()
-      assertThat(icons).isEmpty()
-    }
+    application.invokeAndWait { myFixture.moveCaret("@Assisted val i|d: String") }
+    assertThat(myFixture.findGuttersAtCaret()).isEmpty()
   }
 
   private fun checkGutterIcon(
@@ -969,11 +940,8 @@ class DaggerRelatedItemLineMarkerProviderDaggerTest : DaggerTestCase() {
   ) {
     myFixture.configureFromExistingVirtualFile(virtualFile)
 
-    lateinit var icons: List<GutterMark>
-    application.invokeAndWait {
-      myFixture.moveCaret(caretLocation)
-      icons = myFixture.findGuttersAtCaret()
-    }
+    application.invokeAndWait { myFixture.moveCaret(caretLocation) }
+    val icons = myFixture.findGuttersAtCaret()
 
     assertThat(icons).isNotEmpty()
     assertThat(icons.map { it.icon }).contains(expectedIcon)
@@ -1036,11 +1004,8 @@ class DaggerRelatedItemLineMarkerProviderDaggerTest : DaggerTestCase() {
     )
 
     myFixture.configureFromExistingVirtualFile(moduleFile)
-    lateinit var icons: List<GutterMark>
-    application.invokeAndWait {
-      myFixture.moveCaret("MyMod|ule")
-      icons = myFixture.findGuttersAtCaret()
-    }
+    application.invokeAndWait { myFixture.moveCaret("MyMod|ule") }
+    val icons = myFixture.findGuttersAtCaret()
     assertThat(icons).isNotEmpty()
 
     val gotoRelatedItems = runReadAction {
@@ -1051,10 +1016,8 @@ class DaggerRelatedItemLineMarkerProviderDaggerTest : DaggerTestCase() {
     assertThat(result).containsExactly("Included in components: MyComponent")
 
     myFixture.configureFromExistingVirtualFile(notModuleFile)
-    application.invokeAndWait {
-      myFixture.moveCaret("ON|E")
-      assertThat(myFixture.findGuttersAtCaret()).isEmpty()
-    }
+    application.invokeAndWait { myFixture.moveCaret("ON|E") }
+    assertThat(myFixture.findGuttersAtCaret()).isEmpty()
   }
 
   fun testBindsInstance() {
@@ -1107,11 +1070,8 @@ class DaggerRelatedItemLineMarkerProviderDaggerTest : DaggerTestCase() {
         .trimIndent(),
     )
 
-    lateinit var icons: List<GutterMark>
-    application.invokeAndWait {
-      myFixture.moveCaret("st|r")
-      icons = myFixture.findGuttersAtCaret()
-    }
+    application.invokeAndWait { myFixture.moveCaret("st|r") }
+    val icons = myFixture.findGuttersAtCaret()
     assertThat(icons).isNotEmpty()
 
     val icon = runReadAction {
@@ -1161,11 +1121,8 @@ class DaggerRelatedItemLineMarkerProviderDaggerTest : DaggerTestCase() {
         .virtualFile
 
     myFixture.configureFromExistingVirtualFile(file)
-    lateinit var icons: List<GutterMark>
-    application.invokeAndWait {
-      myFixture.moveCaret("MySubcompon|ent")
-      icons = myFixture.findGuttersAtCaret()
-    }
+    application.invokeAndWait { myFixture.moveCaret("MySubcompon|ent") }
+    val icons = myFixture.findGuttersAtCaret()
     assertThat(icons).isNotEmpty()
 
     val gotoRelatedItems = runReadAction { getGotoElements(icons.find { it.tooltipText == "MySubcomponent includes module MyModule" }!!) }
@@ -1219,11 +1176,8 @@ class DaggerRelatedItemLineMarkerProviderDaggerTest : DaggerTestCase() {
         .virtualFile
 
     myFixture.configureFromExistingVirtualFile(file)
-    lateinit var icons: List<GutterMark>
-    application.invokeAndWait {
-      myFixture.moveCaret("MyParent|Subcomponent")
-      icons = myFixture.findGuttersAtCaret()
-    }
+    application.invokeAndWait { myFixture.moveCaret("MyParent|Subcomponent") }
+    val icons = myFixture.findGuttersAtCaret()
     val icon = runReadAction {
       icons.find { it.tooltipText == "Dependency Related Files for MyParentSubcomponent" }!!
         as LineMarkerInfo.LineMarkerGutterIconRenderer<*>
@@ -1292,11 +1246,8 @@ class DaggerRelatedItemLineMarkerProviderDaggerTest : DaggerTestCase() {
         .virtualFile
 
     myFixture.configureFromExistingVirtualFile(entryPointFile)
-    lateinit var iconsForComponentMethod: List<GutterMark>
-    application.invokeAndWait {
-      myFixture.moveCaret("getStringInEntr|yPoint")
-      iconsForComponentMethod = myFixture.findGuttersAtCaret()
-    }
+    application.invokeAndWait { myFixture.moveCaret("getStringInEntr|yPoint") }
+    val iconsForComponentMethod = myFixture.findGuttersAtCaret()
 
     val iconForComponentMethod = runReadAction {
       iconsForComponentMethod.find { it.tooltipText == "getStringInEntryPoint() exposes provider()" }!!
@@ -1308,11 +1259,8 @@ class DaggerRelatedItemLineMarkerProviderDaggerTest : DaggerTestCase() {
     assertThat((gotoRelatedItemForComponentMethod.element as PsiNamedElement).name).isEqualTo("provider")
 
     myFixture.configureFromExistingVirtualFile(providerFile)
-    lateinit var icons: List<GutterMark>
-    application.invokeAndWait {
-      myFixture.moveCaret("@Provides String pr|ovider")
-      icons = myFixture.findGuttersAtCaret()
-    }
+    application.invokeAndWait { myFixture.moveCaret("@Provides String pr|ovider") }
+    val icons = myFixture.findGuttersAtCaret()
     assertThat(icons).isNotEmpty()
 
     val icon = runReadAction {
@@ -1346,8 +1294,9 @@ class DaggerRelatedItemLineMarkerProviderDaggerTest : DaggerTestCase() {
         .trimIndent(),
     )
 
+    val icon = myFixture.findGuttersAtCaret().single() as LineMarkerInfo.LineMarkerGutterIconRenderer<*>
     application.invokeAndWait {
-      clickOnIcon(myFixture.findGuttersAtCaret().single() as LineMarkerInfo.LineMarkerGutterIconRenderer<*>)
+      clickOnIcon(icon)
       awaitPendingNavigation(project)
     }
 

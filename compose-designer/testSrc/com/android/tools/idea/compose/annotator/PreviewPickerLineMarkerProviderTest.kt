@@ -30,6 +30,7 @@ import com.intellij.psi.util.PsiTreeUtil
 import com.intellij.testFramework.EdtRule
 import com.intellij.testFramework.RunsInEdt
 import com.intellij.testFramework.runInEdtAndGet
+import com.intellij.testFramework.runInEdtAndWait
 import org.apache.commons.lang3.StringUtils
 import org.jetbrains.kotlin.psi.KtNameReferenceExpression
 import org.jetbrains.kotlin.psi.psiUtil.endOffset
@@ -52,7 +53,7 @@ class PreviewPickerLineMarkerProviderTest {
   @get:Rule val edtRule = EdtRule()
 
   @Before
-  fun setup() {
+  fun setup() = runInEdtAndWait {
     (rule.fixture.module.getModuleSystem() as DefaultModuleSystem).usesCompose = true
 
     fixture.addFileToProject(
@@ -84,47 +85,60 @@ class PreviewPickerLineMarkerProviderTest {
     )
   }
 
-  @RunsInEdt
+  @RunsInEdt(writeIntent = false)
   @Test
   fun gutterIconOnCorrectAnnotation() {
-    val psiFile = fixture.findPsiFile(filePath)
-    fixture.configureFromExistingVirtualFile(psiFile.virtualFile)
+    val psiFile = runInEdtAndGet {
+      val file = fixture.findPsiFile(filePath)
+      fixture.configureFromExistingVirtualFile(file.virtualFile)
+      file
+    }
 
     fixture.doHighlighting()
-    getAndAssertPreviewLineMarkers()
+    runInEdtAndWait {
+      getAndAssertPreviewLineMarkers()
 
-    fixture.moveCaret("\"my group\"\n)|\n@Composable")
-    // The Modifier should still hold even after adding whitespace, and the LineMarker should be
-    // available
-    fixture.type('\n')
-    fixture.type('\n')
+      fixture.moveCaret("\"my group\"\n)|\n@Composable")
+      // The Modifier should still hold even after adding whitespace, and the LineMarker should be
+      // available
+      fixture.type('\n')
+      fixture.type('\n')
+    }
 
     fixture.doHighlighting()
-    val previewLineMarkerInfos = getAndAssertPreviewLineMarkers()
-    listOf(psiFile.findPreviewAnnotation(2), psiFile.findPreviewAnnotation(4)).forEachIndexed { idx, validAnnotation ->
-      assertEquals(validAnnotation.startOffset, previewLineMarkerInfos[idx].startOffset)
-      assertEquals(validAnnotation.endOffset, previewLineMarkerInfos[idx].endOffset)
-      assertEquals(COMPOSE_PREVIEW_ANNOTATION_NAME, previewLineMarkerInfos[idx].element!!.text)
+    runInEdtAndWait {
+      val previewLineMarkerInfos = getAndAssertPreviewLineMarkers()
+      listOf(psiFile.findPreviewAnnotation(2), psiFile.findPreviewAnnotation(4)).forEachIndexed { idx, validAnnotation ->
+        assertEquals(validAnnotation.startOffset, previewLineMarkerInfos[idx].startOffset)
+        assertEquals(validAnnotation.endOffset, previewLineMarkerInfos[idx].endOffset)
+        assertEquals(COMPOSE_PREVIEW_ANNOTATION_NAME, previewLineMarkerInfos[idx].element!!.text)
+      }
     }
   }
 
-  @RunsInEdt
+  @RunsInEdt(writeIntent = false)
   @Test
   fun lineMarkerAvailabilityOnVariedDeviceConfiguration() {
-    val psiFile = fixture.findPsiFile(filePath)
-    fixture.configureFromExistingVirtualFile(psiFile.virtualFile)
+    runInEdtAndWait {
+      val psiFile = fixture.findPsiFile(filePath)
+      fixture.configureFromExistingVirtualFile(psiFile.virtualFile)
 
-    fixture.moveCaret("\"my group\"|\n)\n@Composable")
+      fixture.moveCaret("\"my group\"|\n)\n@Composable")
 
-    // Type incomplete device spec
-    fixture.type(",\ndevice = \"spec:width=1080dp\"")
+      // Type incomplete device spec
+      fixture.type(",\ndevice = \"spec:width=1080dp\"")
+    }
     fixture.doHighlighting()
-    assertMissingLineMarker()
+    runInEdtAndWait {
+      assertMissingLineMarker()
 
-    fixture.moveCaret("spec:width=1080dp|\"")
-    fixture.type(",height=1920dp") // Type the rest of a correct Device spec.
+      fixture.moveCaret("spec:width=1080dp|\"")
+      fixture.type(",height=1920dp") // Type the rest of a correct Device spec.
+    }
     fixture.doHighlighting()
-    getAndAssertPreviewLineMarkers()
+    runInEdtAndWait {
+      getAndAssertPreviewLineMarkers()
+    }
   }
 
   private fun assertMissingLineMarker() {

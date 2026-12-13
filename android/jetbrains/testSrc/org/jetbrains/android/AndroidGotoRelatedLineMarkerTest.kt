@@ -5,7 +5,6 @@ import com.android.testutils.TestUtils
 import com.android.tools.idea.res.addAarDependency
 import com.android.tools.idea.testing.AndroidProjectRule
 import com.android.tools.idea.testing.caret
-import com.android.tools.idea.testing.onEdt
 import com.google.common.collect.ImmutableSet
 import com.google.common.truth.Truth.assertThat
 import com.intellij.codeInsight.daemon.LineMarkerInfo
@@ -20,8 +19,11 @@ import com.intellij.openapi.vfs.VirtualFile
 import com.intellij.psi.PsiClass
 import com.intellij.psi.PsiFile
 import com.intellij.psi.xml.XmlAttributeValue
+import com.intellij.testFramework.EdtRule
 import com.intellij.testFramework.RunsInEdt
 import com.intellij.testFramework.TestActionEvent
+import com.intellij.testFramework.runInEdtAndGet
+import com.intellij.testFramework.runInEdtAndWait
 import java.io.File
 import java.util.ArrayList
 import java.util.HashSet
@@ -29,6 +31,7 @@ import org.jetbrains.kotlin.psi.KtClass
 import org.junit.Assert.fail
 import org.junit.Rule
 import org.junit.Test
+import org.junit.rules.RuleChain
 import org.junit.runner.RunWith
 import org.junit.runners.JUnit4
 
@@ -43,53 +46,62 @@ import org.junit.runners.JUnit4
 @RunsInEdt
 class AndroidGotoRelatedLineMarkerTest {
 
-  @get:Rule var androidProjectRule = AndroidProjectRule.withSdk().onEdt()
+  private val androidProjectRule = AndroidProjectRule.withSdk()
+
+  @get:Rule val ruleChain: RuleChain = RuleChain.outerRule(androidProjectRule).around(EdtRule())
 
   private val myFixture by lazy {
     androidProjectRule.fixture.apply { testDataPath = TestUtils.resolveWorkspacePath("tools/adt/idea/android/testData").toString() }
   }
 
   @Test
+  @RunsInEdt(writeIntent = false)
   fun javaAnonymousInnerClassToNothing() {
-    myFixture.addFileToProject("res/layout/activity_main.xml", BASIC_LAYOUT).virtualFile
-    val file =
-      myFixture
-        .addFileToProject(
-          "src/p1/p2/Util.java",
-          // language=Java
-          """
-          package p1.p2;
-          import android.app.Activity;
-          import android.os.Bundle;
-          import android.support.annotation.Nullable;
-          public class Util  {
-              void foo() {
-                  Activity blank = new Activity() {
-                      @Override
-                      protected void onCreate(@Nullable Bundle savedInstanceState) {
-                          super.onCreate(savedInstanceState);
-                          setContentView(R.layout.activity_main);
-                      }
-                  };
-              }
-          }
-          """
-            .trimIndent(),
-        )
-        .virtualFile
-    myFixture.configureFromExistingVirtualFile(file)
-    assertThat(doGotoRelatedFile(file)).isEmpty()
+    runInEdtAndWait {
+      myFixture.addFileToProject("res/layout/activity_main.xml", BASIC_LAYOUT).virtualFile
+      val file =
+        myFixture
+          .addFileToProject(
+            "src/p1/p2/Util.java",
+            // language=Java
+            """
+            package p1.p2;
+            import android.app.Activity;
+            import android.os.Bundle;
+            import android.support.annotation.Nullable;
+            public class Util  {
+                void foo() {
+                    Activity blank = new Activity() {
+                        @Override
+                        protected void onCreate(@Nullable Bundle savedInstanceState) {
+                            super.onCreate(savedInstanceState);
+                            setContentView(R.layout.activity_main);
+                        }
+                    };
+                }
+            }
+            """
+              .trimIndent(),
+          )
+          .virtualFile
+      myFixture.configureFromExistingVirtualFile(file)
+      assertThat(doGotoRelatedFile(file)).isEmpty()
+    }
     doCheckNoLineMarkers()
   }
 
   @Test
+  @RunsInEdt(writeIntent = false)
   fun kotlinActivityToLayoutAndMenu() {
-    createManifest()
-    val layoutFile = myFixture.addFileToProject("res/layout/layout.xml", BASIC_LAYOUT).virtualFile
-    val menuFile = myFixture.addFileToProject("res/menu/menu_main.xml", MENU).virtualFile
-    val activityFile = myFixture.addFileToProject("src/p1/p2/MyActivity.kt", KOTLIN_ACTIVITY).virtualFile
-    doTestGotoRelatedFile(activityFile, setOf(layoutFile, menuFile), PsiFile::class.java)
-    doCheckLineMarkers(setOf(layoutFile, menuFile), PsiFile::class.java, "Related XML file")
+    val expectedTargetFiles = runInEdtAndGet {
+      createManifest()
+      val layoutFile = myFixture.addFileToProject("res/layout/layout.xml", BASIC_LAYOUT).virtualFile
+      val menuFile = myFixture.addFileToProject("res/menu/menu_main.xml", MENU).virtualFile
+      val activityFile = myFixture.addFileToProject("src/p1/p2/MyActivity.kt", KOTLIN_ACTIVITY).virtualFile
+      doTestGotoRelatedFile(activityFile, setOf(layoutFile, menuFile), PsiFile::class.java)
+      setOf(layoutFile, menuFile)
+    }
+    doCheckLineMarkers(expectedTargetFiles, PsiFile::class.java, "Related XML file")
   }
 
   @Test
@@ -109,21 +121,25 @@ class AndroidGotoRelatedLineMarkerTest {
   }
 
   @Test
+  @RunsInEdt(writeIntent = false)
   fun activityToLayout() {
-    createManifest()
-    val layout = myFixture.copyFileToProject(BASE_PATH + "layout1.xml", "res/layout/layout.xml")
-    val layout1 = myFixture.copyFileToProject(BASE_PATH + "layout1.xml", "res/layout/layout1.xml")
-    val layoutLand = myFixture.copyFileToProject(BASE_PATH + "layout1.xml", "res/layout-land/layout.xml")
-    val layout2 = arrayOfNulls<VirtualFile>(1)
-    addAarDependency(myFixture, myFixture.module, "myLibrary", "com.library") { dir ->
-      val destination = File(dir, "res/layout/layout2.xml")
-      FileUtil.copy(File(AndroidTestBase.getTestDataPath() + BASE_PATH + "layout1.xml"), destination)
-      layout2[0] = findFileByIoFile(destination, true)
-    }
+    val expectedTargetFiles = runInEdtAndGet {
+      createManifest()
+      val layout = myFixture.copyFileToProject(BASE_PATH + "layout1.xml", "res/layout/layout.xml")
+      val layout1 = myFixture.copyFileToProject(BASE_PATH + "layout1.xml", "res/layout/layout1.xml")
+      val layoutLand = myFixture.copyFileToProject(BASE_PATH + "layout1.xml", "res/layout-land/layout.xml")
+      val layout2 = arrayOfNulls<VirtualFile>(1)
+      addAarDependency(myFixture, myFixture.module, "myLibrary", "com.library") { dir ->
+        val destination = File(dir, "res/layout/layout2.xml")
+        FileUtil.copy(File(AndroidTestBase.getTestDataPath() + BASE_PATH + "layout1.xml"), destination)
+        layout2[0] = findFileByIoFile(destination, true)
+      }
 
-    val activityFile = myFixture.copyFileToProject(BASE_PATH + "Activity1.java", "src/p1/p2/MyActivity.java")
-    val expectedTargetFiles = setOf(layout, layout1, layout2[0]!!, layoutLand)
-    doTestGotoRelatedFile(activityFile, expectedTargetFiles, PsiFile::class.java)
+      val activityFile = myFixture.copyFileToProject(BASE_PATH + "Activity1.java", "src/p1/p2/MyActivity.java")
+      val expectedTargetFiles = setOf(layout, layout1, layout2[0]!!, layoutLand)
+      doTestGotoRelatedFile(activityFile, expectedTargetFiles, PsiFile::class.java)
+      expectedTargetFiles
+    }
     doCheckLineMarkers(expectedTargetFiles, PsiFile::class.java, "Related XML file")
   }
 
@@ -163,67 +179,89 @@ class AndroidGotoRelatedLineMarkerTest {
   }
 
   @Test
+  @RunsInEdt(writeIntent = false)
   fun simpleClassToLayout() {
-    createManifest()
-    myFixture.copyFileToProject(BASE_PATH + "layout1.xml", "res/layout/layout.xml")
-    val file = myFixture.copyFileToProject(BASE_PATH + "Class1.java", "src/p1/p2/Class1.java")
-    doTestGotoRelatedFile(file, ImmutableSet.of(), PsiFile::class.java)
+    runInEdtAndWait {
+      createManifest()
+      myFixture.copyFileToProject(BASE_PATH + "layout1.xml", "res/layout/layout.xml")
+      val file = myFixture.copyFileToProject(BASE_PATH + "Class1.java", "src/p1/p2/Class1.java")
+      doTestGotoRelatedFile(file, ImmutableSet.of(), PsiFile::class.java)
+    }
     val markerInfos = doGetRelatedLineMarkers()
     assertThat(markerInfos).isEmpty()
   }
 
   @Test
+  @RunsInEdt(writeIntent = false)
   fun fragmentToLayout() {
-    createManifest()
-    val layout = myFixture.copyFileToProject(BASE_PATH + "layout1.xml", "res/layout/layout.xml")
-    val layoutLand = myFixture.copyFileToProject(BASE_PATH + "layout1.xml", "res/layout-land/layout.xml")
-    val fragmentFile = myFixture.copyFileToProject(BASE_PATH + "Fragment1.java", "src/p1/p2/MyFragment.java")
-    val expectedTargetFiles = ImmutableSet.of(layout, layoutLand)
-    doTestGotoRelatedFile(fragmentFile, expectedTargetFiles, PsiFile::class.java)
+    val expectedTargetFiles = runInEdtAndGet {
+      createManifest()
+      val layout = myFixture.copyFileToProject(BASE_PATH + "layout1.xml", "res/layout/layout.xml")
+      val layoutLand = myFixture.copyFileToProject(BASE_PATH + "layout1.xml", "res/layout-land/layout.xml")
+      val fragmentFile = myFixture.copyFileToProject(BASE_PATH + "Fragment1.java", "src/p1/p2/MyFragment.java")
+      val expectedTargetFiles = ImmutableSet.of(layout, layoutLand)
+      doTestGotoRelatedFile(fragmentFile, expectedTargetFiles, PsiFile::class.java)
+      expectedTargetFiles
+    }
     doCheckLineMarkers(expectedTargetFiles, PsiFile::class.java, "Related XML file")
   }
 
   @Test
+  @RunsInEdt(writeIntent = false)
   fun menuToActivity() {
-    createManifest()
-    val menuFile = myFixture.addFileToProject("res/menu/menu_main.xml", MENU).virtualFile
-    val activityFile = myFixture.addFileToProject("src/p1/p2/MyActivity.kt", KOTLIN_ACTIVITY).virtualFile
-    doTestGotoRelatedFile(menuFile, setOf(activityFile), KtClass::class.java)
-    doCheckLineMarkers(setOf(activityFile), KtClass::class.java, "Related Kotlin class")
-  }
-
-  @Test
-  fun layoutToJavaContext() {
-    createManifest()
-    val layout = myFixture.copyFileToProject(BASE_PATH + "layout1.xml", "res/layout/layout.xml")
-    myFixture.copyFileToProject(BASE_PATH + "layout1.xml", "res/layout/layout1.xml")
-    myFixture.copyFileToProject(BASE_PATH + "layout1.xml", "res/layout/layout2.xml")
-    myFixture.copyFileToProject(BASE_PATH + "layout1.xml", "res/layout-land/layout.xml")
-    val activityFile = myFixture.copyFileToProject(BASE_PATH + "Activity1.java", "src/p1/p2/MyActivity.java")
-    myFixture.copyFileToProject(BASE_PATH + "Class1.java", "src/p1/p2/Class1.java")
-    myFixture.copyFileToProject(BASE_PATH + "Activity2.java", "src/p1/p2/Activity2.java")
-    val fragmentFile = myFixture.copyFileToProject(BASE_PATH + "Fragment1.java", "src/p1/p2/MyFragment.java")
-    myFixture.copyFileToProject(BASE_PATH + "Fragment2.java", "src/p1/p2/Fragment2.java")
-    val expectedTargetFiles = ImmutableSet.of(activityFile, fragmentFile)
-    doTestGotoRelatedFile(layout, expectedTargetFiles, PsiClass::class.java)
-    doCheckLineMarkers(expectedTargetFiles, PsiClass::class.java, "Related Java class")
-  }
-
-  @Test
-  fun layoutToKotlinContext() {
-    createManifest()
-    val layout = myFixture.copyFileToProject(BASE_PATH + "layout1.xml", "res/layout/layout.xml")
-    val activityFile = myFixture.copyFileToProject(BASE_PATH + "Activity1.kt", "src/p1/p2/MyActivity.kt")
-    val expectedTargetFiles = ImmutableSet.of(activityFile)
-    doTestGotoRelatedFile(layout, expectedTargetFiles, KtClass::class.java)
+    val expectedTargetFiles = runInEdtAndGet {
+      createManifest()
+      val menuFile = myFixture.addFileToProject("res/menu/menu_main.xml", MENU).virtualFile
+      val activityFile = myFixture.addFileToProject("src/p1/p2/MyActivity.kt", KOTLIN_ACTIVITY).virtualFile
+      doTestGotoRelatedFile(menuFile, setOf(activityFile), KtClass::class.java)
+      setOf(activityFile)
+    }
     doCheckLineMarkers(expectedTargetFiles, KtClass::class.java, "Related Kotlin class")
   }
 
   @Test
+  @RunsInEdt(writeIntent = false)
+  fun layoutToJavaContext() {
+    val expectedTargetFiles = runInEdtAndGet {
+      createManifest()
+      val layout = myFixture.copyFileToProject(BASE_PATH + "layout1.xml", "res/layout/layout.xml")
+      myFixture.copyFileToProject(BASE_PATH + "layout1.xml", "res/layout/layout1.xml")
+      myFixture.copyFileToProject(BASE_PATH + "layout1.xml", "res/layout/layout2.xml")
+      myFixture.copyFileToProject(BASE_PATH + "layout1.xml", "res/layout-land/layout.xml")
+      val activityFile = myFixture.copyFileToProject(BASE_PATH + "Activity1.java", "src/p1/p2/MyActivity.java")
+      myFixture.copyFileToProject(BASE_PATH + "Class1.java", "src/p1/p2/Class1.java")
+      myFixture.copyFileToProject(BASE_PATH + "Activity2.java", "src/p1/p2/Activity2.java")
+      val fragmentFile = myFixture.copyFileToProject(BASE_PATH + "Fragment1.java", "src/p1/p2/MyFragment.java")
+      myFixture.copyFileToProject(BASE_PATH + "Fragment2.java", "src/p1/p2/Fragment2.java")
+      val expectedTargetFiles = ImmutableSet.of(activityFile, fragmentFile)
+      doTestGotoRelatedFile(layout, expectedTargetFiles, PsiClass::class.java)
+      expectedTargetFiles
+    }
+    doCheckLineMarkers(expectedTargetFiles, PsiClass::class.java, "Related Java class")
+  }
+
+  @Test
+  @RunsInEdt(writeIntent = false)
+  fun layoutToKotlinContext() {
+    val expectedTargetFiles = runInEdtAndGet {
+      createManifest()
+      val layout = myFixture.copyFileToProject(BASE_PATH + "layout1.xml", "res/layout/layout.xml")
+      val activityFile = myFixture.copyFileToProject(BASE_PATH + "Activity1.kt", "src/p1/p2/MyActivity.kt")
+      val expectedTargetFiles = ImmutableSet.of(activityFile)
+      doTestGotoRelatedFile(layout, expectedTargetFiles, KtClass::class.java)
+      expectedTargetFiles
+    }
+    doCheckLineMarkers(expectedTargetFiles, KtClass::class.java, "Related Kotlin class")
+  }
+
+  @Test
+  @RunsInEdt(writeIntent = false)
   fun layoutDoNothing() {
-    createManifest()
-    val layout = myFixture.copyFileToProject(BASE_PATH + "layout1.xml", "res/layout/layout.xml")
-    assertThat(doGotoRelatedFile(layout)).isEmpty()
+    runInEdtAndWait {
+      createManifest()
+      val layout = myFixture.copyFileToProject(BASE_PATH + "layout1.xml", "res/layout/layout.xml")
+      assertThat(doGotoRelatedFile(layout)).isEmpty()
+    }
     doCheckNoLineMarkers()
   }
 
@@ -263,10 +301,12 @@ class AndroidGotoRelatedLineMarkerTest {
 
   private fun doCheckLineMarkers(expectedTargetFiles: Set<VirtualFile>, targetElementClass: Class<*>, expectedTooltip: String) {
     val relatedMarkers = doGetRelatedLineMarkers()
-    assertThat(relatedMarkers).hasSize(1)
-    val marker = relatedMarkers[0] as RelatedItemLineMarkerInfo
-    assertThat(marker.lineMarkerTooltip).isEqualTo(expectedTooltip)
-    doCheckItems(expectedTargetFiles, marker.createGotoRelatedItems().toList(), targetElementClass)
+    runInEdtAndWait {
+      assertThat(relatedMarkers).hasSize(1)
+      val marker = relatedMarkers[0] as RelatedItemLineMarkerInfo
+      assertThat(marker.lineMarkerTooltip).isEqualTo(expectedTooltip)
+      doCheckItems(expectedTargetFiles, marker.createGotoRelatedItems().toList(), targetElementClass)
+    }
   }
 
   private fun doCheckNoLineMarkers() {
@@ -277,15 +317,9 @@ class AndroidGotoRelatedLineMarkerTest {
   private fun doGetRelatedLineMarkers(): List<LineMarkerInfo<*>> {
     myFixture.doHighlighting()
 
-    val markers = getDisplayedLineMarkers(myFixture.editor.document, myFixture.project)
-    val relatedMarkers = ArrayList<LineMarkerInfo<*>>()
-
-    for (marker in markers) {
-      if (marker is RelatedItemLineMarkerInfo) {
-        relatedMarkers.add(marker)
-      }
+    return runInEdtAndGet {
+      getDisplayedLineMarkers(myFixture.editor.document, myFixture.project).filterIsInstance<RelatedItemLineMarkerInfo<*>>()
     }
-    return relatedMarkers
   }
 
   companion object {

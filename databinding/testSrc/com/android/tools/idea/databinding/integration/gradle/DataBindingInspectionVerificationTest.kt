@@ -25,6 +25,8 @@ import com.intellij.testFramework.EdtRule
 import com.intellij.testFramework.RunsInEdt
 import com.intellij.testFramework.fixtures.JavaCodeInsightTestFixture
 import com.intellij.testFramework.fixtures.impl.CodeInsightTestFixtureImpl
+import com.intellij.testFramework.runInEdtAndGet
+import com.intellij.testFramework.runInEdtAndWait
 import java.io.File
 import org.junit.Before
 import org.junit.Rule
@@ -60,7 +62,7 @@ class DataBindingInspectionVerificationTest {
     )
 
   @Before
-  fun setUp() {
+  fun setUp() = runInEdtAndWait {
     // We want to use the TestApp from the databinding compiler integration-test suite, but it
     // has a really specialized build.gradle file that makes a lot of assumptions about the
     // directory it is in, so we copy over all other files instead and provide a minimally
@@ -121,13 +123,14 @@ class DataBindingInspectionVerificationTest {
     }
 
   @Test
-  @RunsInEdt
+  @RunsInEdt(writeIntent = false)
   fun verifyNoFilesShowInspectionErrors() {
-    allFileEntriesUnderRoots
-      .filter { entry -> !excludedFiles.contains(entry.relativePath) }
-      .forEach { entry ->
-        fixture.configureFromExistingVirtualFile(entry.virtualFile)
-        fixture.checkHighlighting(false, false, false)
-      }
+    val files = runInEdtAndGet {
+      allFileEntriesUnderRoots.filter { it.relativePath !in excludedFiles }.toList()
+    }
+    for (entry in files) {
+      runInEdtAndWait { fixture.configureFromExistingVirtualFile(entry.virtualFile) }
+      fixture.checkHighlighting(false, false, false)
+    }
   }
 }

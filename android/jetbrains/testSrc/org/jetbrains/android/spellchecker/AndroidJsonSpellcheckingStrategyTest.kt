@@ -19,9 +19,19 @@ import com.google.common.collect.ImmutableList
 import com.google.common.truth.Truth.assertThat
 import com.intellij.grazie.spellcheck.GrazieSpellCheckingInspection
 import com.intellij.spellchecker.SpellCheckerSeveritiesProvider
+import com.intellij.testFramework.UITestUtil
+import com.intellij.testFramework.runInEdtAndWait
 import org.jetbrains.android.AndroidTestCase
 
 class AndroidJsonSpellcheckingStrategyTest : AndroidTestCase() {
+  override fun runInDispatchThread(): Boolean = false
+
+  override fun setUp() {
+    UITestUtil.replaceIdeEventQueueSafely()
+    runInEdtAndWait { super.setUp() }
+  }
+
+  override fun tearDown() = runInEdtAndWait { super.tearDown() }
 
   fun testGoogleServicesSpelling() {
     myFixture.enableInspections(setOf(GrazieSpellCheckingInspection::class.java))

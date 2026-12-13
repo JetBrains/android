@@ -25,6 +25,7 @@ import com.android.tools.idea.testing.highlightedAs
 import com.intellij.lang.annotation.HighlightSeverity.WARNING
 import com.intellij.openapi.fileTypes.LanguageFileType
 import com.intellij.testFramework.registerServiceInstance
+import com.intellij.testFramework.runInEdtAndWait
 import org.jetbrains.android.JavaCodeInsightFixtureAdtTestCase
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -34,10 +35,11 @@ import org.mockito.kotlin.any
 import org.mockito.kotlin.whenever
 
 abstract class ExpensiveKeepRuleTestCase : JavaCodeInsightFixtureAdtTestCase() {
+  override fun runInDispatchThread(): Boolean = false
 
   lateinit var affectedClassesProjectService: AffectedClassesProjectService
 
-  override fun setUp() {
+  override fun setUp() = runInEdtAndWait {
     super.setUp()
     affectedClassesProjectService = mock()
     whenever(

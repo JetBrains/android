@@ -32,7 +32,6 @@ import com.intellij.testFramework.ExtensionTestUtil
 import com.intellij.testFramework.fixtures.CodeInsightTestFixture
 import com.intellij.testFramework.fixtures.impl.CodeInsightTestFixtureImpl
 import com.intellij.testFramework.registerExtension
-import com.intellij.testFramework.runInEdtAndWait
 import org.jetbrains.android.AndroidTestBase
 import org.junit.Before
 import org.junit.Rule
@@ -214,6 +213,6 @@ class KtsCatalogAnnotatorTest {
 
   private fun CodeInsightTestFixture.configureFromFileAndCheckHighlighting(file: PsiFile) {
     configureFromExistingVirtualFile(file.virtualFile)
-    runInEdtAndWait { checkHighlighting() }
+    checkHighlighting()
   }
 }

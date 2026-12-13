@@ -20,6 +20,8 @@ import com.android.tools.idea.testing.moveCaret
 import com.google.common.truth.Truth
 import com.intellij.application.options.CodeStyle
 import com.intellij.openapi.command.WriteCommandAction
+import com.intellij.testFramework.UITestUtil
+import com.intellij.testFramework.runInEdtAndWait
 import org.jetbrains.android.JavaCodeInsightFixtureAdtTestCase
 import org.jetbrains.android.compose.stubComposableAnnotation
 import org.jetbrains.kotlin.idea.KotlinFileType
@@ -27,30 +29,37 @@ import org.jetbrains.kotlin.idea.core.formatter.KotlinCodeStyleSettings
 
 /** Test for [ComposeWrapModifiersAction]. */
 class ComposeWrapModifiersActionTest : JavaCodeInsightFixtureAdtTestCase() {
+  override fun runInDispatchThread(): Boolean = false
+
   override fun setUp() {
-    super.setUp()
-    myFixture.stubComposableAnnotation()
-    myFixture.addFileToProject(
-      "src/${COMPOSE_UI_PACKAGE.replace(".", "/")}/Modifier.kt",
-      // language=kotlin
-      """
-    package $COMPOSE_UI_PACKAGE
+    UITestUtil.replaceIdeEventQueueSafely()
+    runInEdtAndWait {
+      super.setUp()
+      myFixture.stubComposableAnnotation()
+      myFixture.addFileToProject(
+        "src/${COMPOSE_UI_PACKAGE.replace(".", "/")}/Modifier.kt",
+        // language=kotlin
+        """
+      package $COMPOSE_UI_PACKAGE
 
-    interface Modifier {
-      fun adjust():Modifier
-      companion object : Modifier {
-        fun adjust():Modifier {}
+      interface Modifier {
+        fun adjust():Modifier
+        companion object : Modifier {
+          fun adjust():Modifier {}
+        }
       }
+
+      fun Modifier.extentionFunction():Modifier { return this}
+      """
+          .trimIndent(),
+      )
+
+      val settings = CodeStyle.getSettings(project).getCustomSettings(KotlinCodeStyleSettings::class.java)
+      settings.CONTINUATION_INDENT_FOR_CHAINED_CALLS = false
     }
-
-    fun Modifier.extentionFunction():Modifier { return this}
-    """
-        .trimIndent(),
-    )
-
-    val settings = CodeStyle.getSettings(project).getCustomSettings(KotlinCodeStyleSettings::class.java)
-    settings.CONTINUATION_INDENT_FOR_CHAINED_CALLS = false
   }
+
+  override fun tearDown() = runInEdtAndWait { super.tearDown() }
 
   fun testCaretAtDifferentPosition() {
     myFixture.configureByText(
@@ -94,12 +103,12 @@ class ComposeWrapModifiersActionTest : JavaCodeInsightFixtureAdtTestCase() {
         .trimIndent()
     )
 
-    myFixture.moveCaret("val m2 = Modifier.adj|ust().adjust()")
+    runInEdtAndWait { myFixture.moveCaret("val m2 = Modifier.adj|ust().adjust()") }
     action = myFixture.availableIntentions.find { it.text == "Wrap modifiers" }
     Truth.assertThat(action).isNotNull()
     WriteCommandAction.writeCommandAction(project).run<RuntimeException> { action!!.invoke(project, myFixture.editor, myFixture.file) }
 
-    myFixture.moveCaret("val m3 = Modifier.adjust().adju|st()")
+    runInEdtAndWait { myFixture.moveCaret("val m3 = Modifier.adjust().adju|st()") }
     action = myFixture.availableIntentions.find { it.text == "Wrap modifiers" }
     Truth.assertThat(action).isNotNull()
     WriteCommandAction.writeCommandAction(project).run<RuntimeException> { action!!.invoke(project, myFixture.editor, myFixture.file) }

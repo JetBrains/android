@@ -22,12 +22,13 @@ import com.google.common.truth.Truth.assertThat
 import com.intellij.lang.annotation.HighlightSeverity
 import com.intellij.openapi.project.guessProjectDir
 import com.intellij.testFramework.RunsInEdt
+import com.intellij.testFramework.runInEdtAndWait
 import org.jetbrains.kotlin.android.inspection.IllegalIdentifierInspection
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 
-@RunsInEdt
+@RunsInEdt(writeIntent = false)
 class IllegalIdentifierInspectionTest {
   @get:Rule val projectRule = AndroidGradleProjectRule().onEdt()
   val project by lazy { projectRule.project }
@@ -35,30 +36,38 @@ class IllegalIdentifierInspectionTest {
 
   @Before
   fun setup() {
-    projectRule.loadProject(TEST_ARTIFACTS_ILLEGAL_IDENTIFIERS)
-    fixture.enableInspections(IllegalIdentifierInspection::class.java)
+    runInEdtAndWait {
+      projectRule.loadProject(TEST_ARTIFACTS_ILLEGAL_IDENTIFIERS)
+      fixture.enableInspections(IllegalIdentifierInspection::class.java)
+    }
   }
 
   @Test
   fun testInspectionInRegularFile() {
-    val file = project.guessProjectDir()!!.findFileByRelativePath("app/src/main/java/com/google/studio/android/test/Test.kt")!!
-    fixture.openFileInEditor(file)
+    runInEdtAndWait {
+      val file = project.guessProjectDir()!!.findFileByRelativePath("app/src/main/java/com/google/studio/android/test/Test.kt")!!
+      fixture.openFileInEditor(file)
+    }
     val highlightInfo = fixture.doHighlighting(HighlightSeverity.ERROR)
     assertThat(highlightInfo).isNotEmpty()
     assertThat(highlightInfo.any { it.description == "Identifier not allowed in Android projects" }).isTrue()
 
     // 208842981: Allow spaces in method names via backticks
     // The lib module in the project sets minSdkVersion to 30, where the inspection no longer applies.
-    val file2 = project.guessProjectDir()!!.findFileByRelativePath("lib/src/main/java/com/google/studio/android/test/Test2.kt")!!
-    fixture.openFileInEditor(file2)
+    runInEdtAndWait {
+      val file2 = project.guessProjectDir()!!.findFileByRelativePath("lib/src/main/java/com/google/studio/android/test/Test2.kt")!!
+      fixture.openFileInEditor(file2)
+    }
     val highlightInfo2 = fixture.doHighlighting(HighlightSeverity.ERROR)
     assertThat(highlightInfo2).isEmpty()
   }
 
   @Test
   fun testInspectionInBuildKtsFile() {
-    val file = project.guessProjectDir()!!.findFileByRelativePath("app/build.gradle.kts")!!
-    fixture.openFileInEditor(file)
+    runInEdtAndWait {
+      val file = project.guessProjectDir()!!.findFileByRelativePath("app/build.gradle.kts")!!
+      fixture.openFileInEditor(file)
+    }
     val highlightInfo = fixture.doHighlighting(HighlightSeverity.ERROR)
     assertThat(highlightInfo).isEmpty()
   }

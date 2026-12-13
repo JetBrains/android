@@ -20,6 +20,8 @@ import com.android.ide.common.rendering.api.ResourceReference
 import com.android.resources.ResourceType
 import com.android.tools.idea.res.psi.ResourceReferencePsiElement
 import com.google.common.truth.Truth.assertThat
+import com.intellij.testFramework.UITestUtil
+import com.intellij.testFramework.runInEdtAndWait
 import org.jetbrains.android.AndroidTestCase
 import org.jetbrains.android.dom.inspections.AndroidDomInspection
 import org.jetbrains.android.dom.inspections.AndroidElementNotAllowedInspection
@@ -29,26 +31,32 @@ import org.jetbrains.android.dom.xml.Restrictions
 
 /** Tests for [AppRestrictionsDomFileDescription] and [Restrictions] */
 class AndroidAppRestrictionsTest : AndroidTestCase() {
+  override fun runInDispatchThread(): Boolean = false
 
   override fun setUp() {
-    super.setUp()
-    myFixture.enableInspections(
-      AndroidDomInspection::class.java,
-      AndroidUnknownAttributeInspection::class.java,
-      AndroidElementNotAllowedInspection::class.java,
-    )
-    myFixture.addFileToProject(
-      "res/values/values.xml",
-      """
-      <resources>
-          <string name="test">foobar</string>
-          <string name="foo">foobar</string>
-          <string-array name="stringarray">foobar</string-array>
-      </resources>
-      """
-        .trimIndent(),
-    )
+    UITestUtil.replaceIdeEventQueueSafely()
+    runInEdtAndWait {
+      super.setUp()
+      myFixture.enableInspections(
+        AndroidDomInspection::class.java,
+        AndroidUnknownAttributeInspection::class.java,
+        AndroidElementNotAllowedInspection::class.java,
+      )
+      myFixture.addFileToProject(
+        "res/values/values.xml",
+        """
+        <resources>
+            <string name="test">foobar</string>
+            <string name="foo">foobar</string>
+            <string-array name="stringarray">foobar</string-array>
+        </resources>
+        """
+          .trimIndent(),
+      )
+    }
   }
+
+  override fun tearDown() = runInEdtAndWait { super.tearDown() }
 
   fun testHighlighting() {
     val restrictions =
@@ -70,11 +78,11 @@ class AndroidAppRestrictionsTest : AndroidTestCase() {
           .trimIndent(),
       )
 
-    myFixture.configureFromExistingVirtualFile(restrictions.virtualFile)
+    runInEdtAndWait { myFixture.configureFromExistingVirtualFile(restrictions.virtualFile) }
     myFixture.checkHighlighting()
   }
 
-  fun testResourceElement() {
+  fun testResourceElement() = runInEdtAndWait {
     val restrictions =
       myFixture.addFileToProject(
         "res/xml/app_restrictions.xml",

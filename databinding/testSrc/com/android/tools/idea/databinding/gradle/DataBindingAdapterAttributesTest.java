@@ -23,7 +23,6 @@ import com.android.tools.idea.databinding.DataBindingMode;
 import com.android.tools.idea.databinding.TestDataPaths;
 import com.android.tools.idea.testing.AndroidGradleProjectRule;
 import com.google.common.collect.Lists;
-import com.intellij.codeInsight.lookup.LookupElement;
 import com.intellij.lang.annotation.HighlightSeverity;
 import com.intellij.openapi.command.WriteCommandAction;
 import com.intellij.openapi.editor.Document;
@@ -31,6 +30,7 @@ import com.intellij.openapi.editor.Editor;
 import com.intellij.openapi.vfs.VirtualFile;
 import com.intellij.psi.PsiDocumentManager;
 import com.intellij.testFramework.EdtRule;
+import com.intellij.testFramework.EdtTestUtil;
 import com.intellij.testFramework.PlatformTestUtil;
 import com.intellij.testFramework.RunsInEdt;
 import java.util.Arrays;
@@ -65,8 +65,10 @@ public class DataBindingAdapterAttributesTest {
 
   @Before
   public void setUp() {
-    myProjectRule.getFixture().setTestDataPath(TestDataPaths.TEST_DATA_ROOT);
-    myProjectRule.load(myProjectName);
+    EdtTestUtil.runInEdtAndWait(() -> {
+      myProjectRule.getFixture().setTestDataPath(TestDataPaths.TEST_DATA_ROOT);
+      myProjectRule.load(myProjectName);
+    });
   }
 
   /**
@@ -74,49 +76,57 @@ public class DataBindingAdapterAttributesTest {
    * has been defined.
    */
   @Test
-  @RunsInEdt
+  @RunsInEdt(writeIntent = false)
   public void assertCompletionAndInspections() {
-    myProjectRule.getFixture().enableInspections(AndroidUnknownAttributeInspection.class);
+    Editor editor = EdtTestUtil.runInEdtAndGet(() -> {
+      myProjectRule.getFixture().enableInspections(AndroidUnknownAttributeInspection.class);
 
-    VirtualFile file = PlatformTestUtil.getOrCreateProjectBaseDir(myProjectRule.getProject()).findFileByRelativePath("app/src/main/res/layout/activity_main.xml");
-    myProjectRule.getFixture().openFileInEditor(file);
-    Editor editor = myProjectRule.getFixture().getEditor();
+      VirtualFile file = PlatformTestUtil.getOrCreateProjectBaseDir(myProjectRule.getProject()).findFileByRelativePath("app/src/main/res/layout/activity_main.xml");
+      myProjectRule.getFixture().openFileInEditor(file);
+      return myProjectRule.getFixture().getEditor();
+    });
+
     Document document = editor.getDocument();
     PsiDocumentManager documentManager = PsiDocumentManager.getInstance(myProjectRule.getProject());
     int offset = document.getText().indexOf("name}\"");
     int line = document.getLineNumber(offset);
+    EdtTestUtil.runInEdtAndWait(() -> {
+      assertThat(document.getText()).doesNotContain("my_binding_attribute");
 
-    assertThat(document.getText()).doesNotContain("my_binding_attribute");
+      WriteCommandAction.runWriteCommandAction(null, () -> {
+        document.insertString(document.getLineEndOffset(line), " my_bind=\"@{}\"");
+        documentManager.commitAllDocuments();
+      });
 
-    WriteCommandAction.runWriteCommandAction(null, () -> {
-      document.insertString(document.getLineEndOffset(line), " my_bind=\"@{}\"");
-      documentManager.commitAllDocuments();
+      editor.getCaretModel().moveToOffset(document.getText().indexOf("my_bind") + "my_bind".length());
+      assertThat(myProjectRule.getFixture().completeBasic()).isNull(); // null because there is only one completion option
+      assertThat(document.getText()).contains("my_binding_attribute");
     });
-
-    editor.getCaretModel().moveToOffset(document.getText().indexOf("my_bind") + "my_bind".length());
-    assertThat(myProjectRule.getFixture().completeBasic()).isNull(); // null because there is only one completion option
-    assertThat(document.getText()).contains("my_binding_attribute");
 
     // The attribute is defined by @BindingAdapter so it shouldn't be marked as unknown
     assertThat(myProjectRule.getFixture().doHighlighting(HighlightSeverity.WARNING)).isEmpty();
 
     // The next attribute is not defined so it should be marked as a warning
-    WriteCommandAction.runWriteCommandAction(null, () -> {
-      document.insertString(document.getLineEndOffset(line), " my_not_attribute=\"\"");
-      documentManager.commitAllDocuments();
+    EdtTestUtil.runInEdtAndWait(() -> {
+      WriteCommandAction.runWriteCommandAction(null, () -> {
+        document.insertString(document.getLineEndOffset(line), " my_not_attribute=\"\"");
+        documentManager.commitAllDocuments();
+      });
     });
     assertThat(myProjectRule.getFixture().doHighlighting(HighlightSeverity.WARNING)).isNotEmpty();
 
-    // Check that we do not return duplicate attributes (http://b/67408823)
-    WriteCommandAction.runWriteCommandAction(null, () -> {
-      document.insertString(document.getLineEndOffset(line), " android:paddin");
-      documentManager.commitAllDocuments();
+    EdtTestUtil.runInEdtAndWait(() -> {
+      // Check that we do not return duplicate attributes (http://b/67408823)
+      WriteCommandAction.runWriteCommandAction(null, () -> {
+        document.insertString(document.getLineEndOffset(line), " android:paddin");
+        documentManager.commitAllDocuments();
+      });
+      editor.getCaretModel().moveToOffset(document.getLineEndOffset(line));
+      long paddingCompletions = Arrays.stream(myProjectRule.getFixture().completeBasic())
+        .map(element -> element.getLookupString())
+        .filter(text -> "padding".equals(text))
+        .count();
+      assertThat(paddingCompletions).isEqualTo(1);
     });
-    editor.getCaretModel().moveToOffset(document.getLineEndOffset(line));
-    long paddingCompletions = Arrays.stream(myProjectRule.getFixture().completeBasic())
-      .map(LookupElement::getLookupString)
-      .filter("padding"::equals)
-      .count();
-    assertThat(paddingCompletions).isEqualTo(1);
   }
 }

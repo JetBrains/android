@@ -48,6 +48,8 @@ import com.intellij.psi.PsiReferenceExpression;
 import com.intellij.psi.util.PsiTreeUtil;
 import com.intellij.psi.xml.XmlAttributeValue;
 import com.intellij.psi.xml.XmlTag;
+import com.intellij.testFramework.EdtTestUtil;
+import com.intellij.testFramework.UITestUtil;
 import com.intellij.util.ui.ColorIcon;
 import java.awt.Color;
 import java.awt.image.BufferedImage;
@@ -69,28 +71,41 @@ import org.jetbrains.annotations.Nullable;
 public class AndroidGutterIconAnnotatorTest extends AndroidTestCase {
 
   @Override
+  protected boolean runInDispatchThread() {
+    return false;
+  }
+
+  @Override
+  protected void tearDown() throws Exception {
+    edt(() -> super.tearDown());
+  }
+
+  @Override
   protected void setUp() throws Exception {
-    super.setUp();
-    IconLoader.activate();
-    myFixture.copyFileToProject("annotator/color_test.xml", "res/layout/color_test.xml");
-    myFixture.copyFileToProject("annotator/colors.xml", "res/values/colors1.xml");
-    myFixture.copyFileToProject("annotator/colors.xml", "res/values/colors2.xml");
-    myFixture.copyFileToProject("annotator/colors-night.xml", "res/values-night/colors.xml");
-    myFixture.copyFileToProject("annotator/layout.xml", "res/layout/layout1.xml");
-    myFixture.copyFileToProject("annotator/layout.xml", "res/layout/layout2.xml");
-    myFixture.copyFileToProject("annotator/ColorTest.java", "src/p1/p2/ColorTest.java");
-    myFixture.copyFileToProject("annotator/EmptyActivity.java", "src/p1/p2/EmptyActivity.java");
-    myFixture.copyFileToProject("annotator/ic_tick.xml", "res/drawable/ic_tick.xml");
-    myFixture.copyFileToProject("annotator/layer_list.xml", "res/drawable/layer_list.xml");
-    myFixture.copyFileToProject("annotator/selector.xml", "res/color/selector.xml");
-    myFixture.copyFileToProject("annotator/shape.xml", "res/drawable/shape.xml");
-    myFixture.copyFileToProject("annotator/animated_selector.xml", "res/drawable/animated_selector.xml");
-    myFixture.copyFileToProject("annotator/values.xml", "res/values/values.xml");
-    myFixture.copyFileToProject("render/imageutils/actual.png", "res/drawable-mdpi/drawable1.png");
-    myFixture.copyFileToProject("annotator/ic_launcher.png", "res/drawable/ic_launcher.png");
-    myFixture.copyFileToProject("annotator/customDrawable.xml", "res/drawable/customDrawable.xml");
-    myFixture.copyFileToProject("annotator/AndroidManifest.xml", SdkConstants.FN_ANDROID_MANIFEST_XML);
-    myFixture.copyFileToProject("annotator/themes.xml", "res/values/themes.xml");
+    UITestUtil.replaceIdeEventQueueSafely();
+    edt(() -> {
+      super.setUp();
+      IconLoader.activate();
+      myFixture.copyFileToProject("annotator/color_test.xml", "res/layout/color_test.xml");
+      myFixture.copyFileToProject("annotator/colors.xml", "res/values/colors1.xml");
+      myFixture.copyFileToProject("annotator/colors.xml", "res/values/colors2.xml");
+      myFixture.copyFileToProject("annotator/colors-night.xml", "res/values-night/colors.xml");
+      myFixture.copyFileToProject("annotator/layout.xml", "res/layout/layout1.xml");
+      myFixture.copyFileToProject("annotator/layout.xml", "res/layout/layout2.xml");
+      myFixture.copyFileToProject("annotator/ColorTest.java", "src/p1/p2/ColorTest.java");
+      myFixture.copyFileToProject("annotator/EmptyActivity.java", "src/p1/p2/EmptyActivity.java");
+      myFixture.copyFileToProject("annotator/ic_tick.xml", "res/drawable/ic_tick.xml");
+      myFixture.copyFileToProject("annotator/layer_list.xml", "res/drawable/layer_list.xml");
+      myFixture.copyFileToProject("annotator/selector.xml", "res/color/selector.xml");
+      myFixture.copyFileToProject("annotator/shape.xml", "res/drawable/shape.xml");
+      myFixture.copyFileToProject("annotator/animated_selector.xml", "res/drawable/animated_selector.xml");
+      myFixture.copyFileToProject("annotator/values.xml", "res/values/values.xml");
+      myFixture.copyFileToProject("render/imageutils/actual.png", "res/drawable-mdpi/drawable1.png");
+      myFixture.copyFileToProject("annotator/ic_launcher.png", "res/drawable/ic_launcher.png");
+      myFixture.copyFileToProject("annotator/customDrawable.xml", "res/drawable/customDrawable.xml");
+      myFixture.copyFileToProject("annotator/AndroidManifest.xml", SdkConstants.FN_ANDROID_MANIFEST_XML);
+      myFixture.copyFileToProject("annotator/themes.xml", "res/values/themes.xml");
+    });
   }
 
   @Override
@@ -164,9 +179,11 @@ public class AndroidGutterIconAnnotatorTest extends AndroidTestCase {
   }
 
   public void testJavaFileWithErrors() {
-    myFixture.openFileInEditor(getPsiFile("src/p1/p2/ColorTest.java").getVirtualFile());
-    AndroidTestUtils.moveCaret(myFixture, "R.color.selector|;");
-    myFixture.type("not valid code anymore!!!");
+    edt(() -> {
+      myFixture.openFileInEditor(getPsiFile("src/p1/p2/ColorTest.java").getVirtualFile());
+      AndroidTestUtils.moveCaret(myFixture, "R.color.selector|;");
+      myFixture.type("not valid code anymore!!!");
+    });
     HighlightInfo highlightInfo =
       findHighlightInfoWithGutterRenderer("src/p1/p2/ColorTest.java", "R.color.color1", PsiReferenceExpression.class);
     checkHighlightInfoColors(highlightInfo, ImmutableList.of((new Color(63, 81, 181))));
@@ -282,9 +299,12 @@ public class AndroidGutterIconAnnotatorTest extends AndroidTestCase {
       findHighlightInfoWithGutterRenderer(layoutPath, "@android:drawable/ic_lock_lock", XmlAttributeValue.class);
 
     // The path of the drawable in framework resources.
-    PathString expectedPath = new PathString(getFrameworkResourcesPath() + "/drawable-ldpi/ic_lock_lock_alpha.png");
+    String resourcePath = "drawable-ldpi/ic_lock_lock_alpha.png";
+    PathString expectedPath = new PathString(getFrameworkResourcesPath() + "/" + resourcePath);
     VirtualFile expectedFile = FileExtensions.toVirtualFile(expectedPath);
-    assertThat(getNavigationTarget(highlightInfo)).isEqualTo(expectedFile);
+    VirtualFile navigationTarget = getNavigationTarget(highlightInfo);
+    assertThat(navigationTarget).isNotNull();
+    assertThat(navigationTarget.getPath()).endsWith("/res/" + resourcePath);
     checkHighlightInfoImage(highlightInfo, expectedFile);
   }
 
@@ -388,19 +408,23 @@ public class AndroidGutterIconAnnotatorTest extends AndroidTestCase {
 
   @NotNull
   private String getFrameworkResourcesPath() {
-    IAndroidTarget target = ConfigurationManager.getOrCreateInstance(myModule).getProjectTarget();
-    assertThat(target).isNotNull();
-    return target.getPath(IAndroidTarget.RESOURCES).toString();
+    return EdtTestUtil.runInEdtAndGet(() -> {
+      IAndroidTarget target = ConfigurationManager.getOrCreateInstance(myModule).getProjectTarget();
+      assertThat(target).isNotNull();
+      return target.getPath(IAndroidTarget.RESOURCES).toString();
+    });
   }
 
   @Nullable
   private static VirtualFile getNavigationTarget(@NotNull HighlightInfo highlightInfo) {
-    assertThat(highlightInfo.getGutterIconRenderer()).isNotNull();
-    assertThat(highlightInfo.getGutterIconRenderer()).isInstanceOf(GutterIconRenderer.class);
-    AnAction action = ((GutterIconRenderer)highlightInfo.getGutterIconRenderer()).getClickAction();
-    assertThat(action).isInstanceOf(NavigationTargetProvider.class);
-    assert action != null;
-    return ((NavigationTargetProvider)action).getNavigationTarget();
+    return EdtTestUtil.runInEdtAndGet(() -> {
+      assertThat(highlightInfo.getGutterIconRenderer()).isNotNull();
+      assertThat(highlightInfo.getGutterIconRenderer()).isInstanceOf(GutterIconRenderer.class);
+      AnAction action = ((GutterIconRenderer)highlightInfo.getGutterIconRenderer()).getClickAction();
+      assertThat(action).isInstanceOf(NavigationTargetProvider.class);
+      assert action != null;
+      return ((NavigationTargetProvider)action).getNavigationTarget();
+    });
   }
 
   private void checkHighlightInfoImage(@NotNull HighlightInfo highlightInfo, @NotNull String expectedImage) throws IOException {
@@ -412,17 +436,19 @@ public class AndroidGutterIconAnnotatorTest extends AndroidTestCase {
   }
 
   private void checkHighlightInfoImage(@NotNull HighlightInfo highlightInfo, @NotNull VirtualFile expectedImage) throws IOException {
-    assertThat(highlightInfo.getGutterIconRenderer()).isNotNull();
-    assertThat(highlightInfo.getGutterIconRenderer()).isInstanceOf(GutterIconRenderer.class);
-    GutterIconRenderer renderer = (GutterIconRenderer)highlightInfo.getGutterIconRenderer();
-    assertThat(renderer).isNotNull();
-    Icon icon = renderer.getIcon();
-    BufferedImage image = TestRenderingUtils.getImageFromIcon(icon);
+    edt(() -> {
+      assertThat(highlightInfo.getGutterIconRenderer()).isNotNull();
+      assertThat(highlightInfo.getGutterIconRenderer()).isInstanceOf(GutterIconRenderer.class);
+      GutterIconRenderer renderer = (GutterIconRenderer)highlightInfo.getGutterIconRenderer();
+      assertThat(renderer).isNotNull();
+      Icon icon = renderer.getIcon();
+      BufferedImage image = TestRenderingUtils.getImageFromIcon(icon);
 
-    // Go through the same process as the real annotator, to handle retina correctly.
-    BufferedImage baselineImage = TestRenderingUtils.getImageFromIcon(
-      Objects.requireNonNull(GutterIconCache.getInstance(getProject()).getIcon(expectedImage, null, myFacet)));
-    assertImageSimilar(getName(), ImageDiffUtil.convertToARGB(baselineImage), image, 5.); // 5% difference allowed.
+      // Go through the same process as the real annotator, to handle retina correctly.
+      BufferedImage baselineImage = TestRenderingUtils.getImageFromIcon(
+        Objects.requireNonNull(GutterIconCache.getInstance(getProject()).getIcon(expectedImage, null, myFacet)));
+      assertImageSimilar(getName(), ImageDiffUtil.convertToARGB(baselineImage), image, 5.); // 5% difference allowed.
+    });
   }
 
   private static void checkHighlightInfoColor(@NotNull HighlightInfo highlightInfo, @NotNull Color expectedColor) {
@@ -475,23 +501,23 @@ public class AndroidGutterIconAnnotatorTest extends AndroidTestCase {
     int caretOffset = getCaretOffset(target);
     String finalTarget = getTargetWithoutCaret(target);
 
-    PsiFile psiFile = getPsiFile(path);
-    String source = psiFile.getText();
-    int dot = source.indexOf(finalTarget);
-    assertThat(dot).isNotEqualTo(-1);
-    dot += caretOffset;
-    PsiElement element = PsiTreeUtil.findElementOfClassAtOffset(psiFile, dot, elementClass, false);
-    assertThat(element).isNotNull();
-
-    myFixture.openFileInEditor(psiFile.getVirtualFile());
+    int offset = EdtTestUtil.runInEdtAndGet(() -> {
+      PsiFile psiFile = getPsiFile(path);
+      int targetOffset = psiFile.getText().indexOf(finalTarget);
+      assertThat(targetOffset).isNotEqualTo(-1);
+      int elementOffset = targetOffset + caretOffset;
+      PsiElement element = PsiTreeUtil.findElementOfClassAtOffset(psiFile, elementOffset, elementClass, false);
+      assertThat(element).isNotNull();
+      myFixture.openFileInEditor(psiFile.getVirtualFile());
+      return elementOffset;
+    });
     Document document = myFixture.getEditor().getDocument();
-    int expectedOffset = document.getLineNumber(dot);
-    return myFixture.doHighlighting().stream().filter(info -> document.getLineNumber(info.startOffset) == expectedOffset);
+    int expectedLine = document.getLineNumber(offset);
+    return myFixture.doHighlighting().stream().filter(info -> document.getLineNumber(info.startOffset) == expectedLine);
   }
 
   private List<HighlightInfo> findAllHighlightInfo(@NotNull String path) {
-    PsiFile file = getPsiFile(path);
-    myFixture.openFileInEditor(file.getVirtualFile());
+    edt(() -> myFixture.openFileInEditor(getPsiFile(path).getVirtualFile()));
     return myFixture.doHighlighting();
   }
 

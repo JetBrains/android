@@ -26,12 +26,22 @@ import com.intellij.openapi.fileTypes.LanguageFileType
 import com.intellij.psi.PsiPolyVariantReference
 import com.intellij.psi.PsiTypes
 import com.intellij.psi.util.parentOfType
+import com.intellij.testFramework.EdtRule
+import com.intellij.testFramework.RunsInEdt
+import com.intellij.testFramework.runInEdtAndWait
+import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.junit.runners.Parameterized
 
 @RunWith(Parameterized::class)
+@RunsInEdt
 class ProguardR8FieldsTest(private val fileType: LanguageFileType) : ProguardR8TestCase() {
+  @get:Rule val edtRule = EdtRule()
+
+  override fun runInDispatchThread(): Boolean = false
+
+  override fun setUp() = runInEdtAndWait { super.setUp() }
 
   @Test
   fun testReturnsCorrectType() {
@@ -426,6 +436,7 @@ class ProguardR8FieldsTest(private val fileType: LanguageFileType) : ProguardR8T
   }
 
   @Test
+  @RunsInEdt(writeIntent = false)
   fun testInspectionOnField() {
     myFixture.addClass(
       // language=JAVA

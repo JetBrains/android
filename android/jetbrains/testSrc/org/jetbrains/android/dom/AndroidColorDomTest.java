@@ -16,6 +16,11 @@
 package org.jetbrains.android.dom;
 
 public class AndroidColorDomTest extends AndroidDomTestCase {
+  @Override
+  protected boolean runInDispatchThread() {
+    return false;
+  }
+
   public AndroidColorDomTest() {
     super("dom/color");
   }

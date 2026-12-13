@@ -172,6 +172,8 @@ import com.intellij.psi.PsiManager
 import com.intellij.testFramework.fixtures.IdeaProjectTestFixture
 import com.intellij.testFramework.fixtures.JavaCodeInsightTestFixture
 import com.intellij.testFramework.fixtures.TestFixtureBuilder
+import com.intellij.testFramework.runInEdtAndGet
+import com.intellij.testFramework.runInEdtAndWait
 import java.nio.charset.StandardCharsets
 import java.util.Locale
 import java.util.stream.Collectors
@@ -180,6 +182,8 @@ import org.jetbrains.android.facet.AndroidRootUtil
 import org.jetbrains.android.util.AndroidBundle
 
 class AndroidLintTest : AbstractAndroidLintTest() {
+  override fun runInDispatchThread(): Boolean = false
+
   override fun configureAdditionalModules(
     projectBuilder: TestFixtureBuilder<IdeaProjectTestFixture>,
     modules: List<MyAdditionalModuleData>,
@@ -202,20 +206,20 @@ class AndroidLintTest : AbstractAndroidLintTest() {
     doTestHardcodedQuickfix()
   }
 
-  private fun getAvailableFixes(): List<IntentionAction> {
+  private fun getAvailableFixes(): List<IntentionAction> = runInEdtAndGet {
     val intentions = IntentionsInfo()
     ShowIntentionsPass.getActionsToShow(myFixture.editor, myFixture.file, intentions, -1)
     val actions: MutableList<IntentionAction> = Lists.newArrayList()
     for (descriptor in intentions.inspectionFixesToShow) {
       actions.add(descriptor.action)
     }
-    return actions
+    actions
   }
 
-  private fun listAvailableFixes(): String {
+  private fun listAvailableFixes(): String = runInEdtAndGet {
     val intentions = IntentionsInfo()
     ShowIntentionsPass.getActionsToShow(myFixture.editor, myFixture.file, intentions, -1)
-    return buildString {
+    buildString {
       for (action in getAvailableFixes()) {
         appendLine(
           action.asModCommandAction()?.let { it.getPresentation(ActionContext.from(myFixture.editor, myFixture.file))?.name } ?: action.text
@@ -245,10 +249,12 @@ class AndroidLintTest : AbstractAndroidLintTest() {
         AndroidAddStringResourceQuickFix::class.java,
         AndroidBundle.message("add.string.resource.intention.text"),
       )
-    assertNotNull(action)
-    assertTrue(action!!.isAvailable(myFixture.project, myFixture.editor, myFixture.file))
-    WriteCommandAction.runWriteCommandAction(myFixture.project) {
-      action.invokeIntention(myFixture.project, myFixture.editor, myFixture.file, "hello")
+    runInEdtAndWait {
+      assertNotNull(action)
+      assertTrue(action!!.isAvailable(myFixture.project, myFixture.editor, myFixture.file))
+      WriteCommandAction.runWriteCommandAction(myFixture.project) {
+        action.invokeIntention(myFixture.project, myFixture.editor, myFixture.file, "hello")
+      }
     }
     myFixture.checkResultByFile(BASE_PATH + getTestName(true) + "_after.xml")
   }
@@ -382,9 +388,8 @@ class AndroidLintTest : AbstractAndroidLintTest() {
   fun JavaCodeInsightTestFixture.checkLint(psiFile: PsiFile, inspection: AndroidLintInspectionBase, caret: String, expected: String) {
     AndroidLintInspectionBase.setRegisterDynamicToolsFromTests(false)
     enableInspections(inspection)
-    val fileText = psiFile.text
+    val (fileText, target) = runInEdtAndGet { psiFile.text to psiFile.findCaretOffset(caret) }
     val sb = StringBuilder()
-    val target = psiFile.findCaretOffset(caret)
     val highlights = doHighlighting(HighlightSeverity.WARNING).asSequence().sortedBy { it.startOffset }
     for (highlight in highlights) {
       val startIndex = highlight.startOffset
@@ -408,7 +413,7 @@ class AndroidLintTest : AbstractAndroidLintTest() {
       highlight.findRegisteredQuickFix { desc, range ->
         val action = desc.action
         sb.append("    ")
-        if (action.isAvailable(project, editor, psiFile)) {
+        if (runInEdtAndGet { action.isAvailable(project, editor, psiFile) }) {
           sb.append("Fix: ")
           sb.append(action.text)
         } else {
@@ -748,7 +753,7 @@ class AndroidLintTest : AbstractAndroidLintTest() {
       "kt",
       false,
     )
-    val updatedManifest = manifest.text
+    val updatedManifest = runInEdtAndGet { manifest.text }
     assertEquals(
       /*language=XML*/
       """
@@ -1140,7 +1145,7 @@ class AndroidLintTest : AbstractAndroidLintTest() {
     doTestWithFix(AndroidLintWrongCaseInspection(), "Replace with `<merge>`", "/res/layout/layout.xml", "xml")
   }
 
-  fun testProguard() {
+  fun testProguard() = runInEdtAndWait {
     createManifest()
     val proguardCfgPath = myFixture.copyFileToProject("$globalTestDir/proguard.cfg", "proguard.cfg")
     myFacet.properties.RUN_PROGUARD = true
@@ -1148,19 +1153,19 @@ class AndroidLintTest : AbstractAndroidLintTest() {
     doGlobalInspectionTest(AndroidLintProguardInspection())
   }
 
-  fun testManifestOrder() {
+  fun testManifestOrder() = runInEdtAndWait {
     deleteManifest()
     myFixture.copyFileToProject("$globalTestDir/AndroidManifest.xml", "AndroidManifest.xml")
     doGlobalInspectionTest(AndroidLintManifestOrderInspection())
   }
 
-  fun testViewType() {
+  fun testViewType() = runInEdtAndWait {
     myFixture.copyFileToProject("$globalTestDir/MyActivity.java", "src/p1/p2/MyActivity.java")
     myFixture.copyFileToProject("$globalTestDir/layout.xml", "res/layout/layout.xml")
     doGlobalInspectionTest(AndroidLintWrongViewCastInspection())
   }
 
-  fun testViewTypeStub() { // Regression test for 183136: don't take id references to imply a
+  fun testViewTypeStub() = runInEdtAndWait { // Regression test for 183136: don't take id references to imply a
     // view type of the referencing type
     myFixture.copyFileToProject("$globalTestDir/stub_inflated_layout.xml", "res/layout/stub_inflated_layout.xml")
     myFixture.copyFileToProject("$globalTestDir/main.xml", "res/layout/main.xml")
@@ -1168,7 +1173,7 @@ class AndroidLintTest : AbstractAndroidLintTest() {
     doGlobalInspectionTest(AndroidLintWrongViewCastInspection())
   }
 
-  fun testDuplicateIcons() {
+  fun testDuplicateIcons() = runInEdtAndWait {
     val file = myFixture.copyFileToProject("$globalTestDir/dup1.png", "res/drawable/dup1.png")
     myFixture.copyFileToProject("$globalTestDir/dup2.png", "res/drawable/dup2.png")
     myFixture.copyFileToProject("$globalTestDir/other.png", "res/drawable/other.png")
@@ -1211,13 +1216,13 @@ class AndroidLintTest : AbstractAndroidLintTest() {
     doTestNoFix(AndroidLintHardcodedTextInspection(), "/res/layout/layout.xml", "xml")
   }
 
-  fun testSuppressingInXml3() {
+  fun testSuppressingInXml3() = runInEdtAndWait {
     createManifest()
     myFixture.copyFileToProject("$globalTestDir/layout.xml", "res/layout/layout.xml")
     doGlobalInspectionTest(AndroidLintHardcodedTextInspection())
   }
 
-  fun testApiCheck1() {
+  fun testApiCheck1() = runInEdtAndWait {
     createManifest()
     myFixture.copyFileToProject("$globalTestDir/MyActivity.java", "src/p1/p2/MyActivity.java")
     doGlobalInspectionTest(AndroidLintNewApiInspection())
@@ -1535,7 +1540,7 @@ class AndroidLintTest : AbstractAndroidLintTest() {
     assertThat(errors).hasSize(0)
   }
 
-  fun testImlFileOutsideContentRoot() {
+  fun testImlFileOutsideContentRoot() = runInEdtAndWait {
     myFixture.copyFileToProject(SdkConstants.FN_ANDROID_MANIFEST_XML, "additionalModules/module1/" + SdkConstants.FN_ANDROID_MANIFEST_XML)
     myFixture.copyFileToProject(SdkConstants.FN_ANDROID_MANIFEST_XML, "additionalModules/module2/" + SdkConstants.FN_ANDROID_MANIFEST_XML)
     val testDir = BASE_PATH_GLOBAL + "apiCheck1"
@@ -1543,7 +1548,7 @@ class AndroidLintTest : AbstractAndroidLintTest() {
     doGlobalInspectionTest(AndroidLintNewApiInspection(), testDir, AnalysisScope(project))
   }
 
-  fun testUnusedResource() {
+  fun testUnusedResource() = runInEdtAndWait {
     // This test checks 3 things.
     // First, it runs the unused resources global inspection and checks that it gets it right (the
     // results are checked
@@ -1598,7 +1603,7 @@ class AndroidLintTest : AbstractAndroidLintTest() {
     myFixture.checkResultByFile("$globalTestDir/strings_after.xml")
   }
 
-  fun testPartialResultsGlobalAnalysis1() {
+  fun testPartialResultsGlobalAnalysis1() = runInEdtAndWait {
     // Regression test for b/249387643: Partial result maps were not working in
     // IDE batch/global analysis. Detectors can use partial result maps, even in
     // a global analysis. A good example of this is
@@ -1673,7 +1678,7 @@ class AndroidLintTest : AbstractAndroidLintTest() {
     doGlobalInspectionTest(inspection, globalTestDir, AnalysisScope(project))
   }
 
-  fun testPartialResultsGlobalAnalysis2() {
+  fun testPartialResultsGlobalAnalysis2() = runInEdtAndWait {
     // Same as testPartialResultsGlobalAnalysis1, except we create two modules
     // where one calls setCommunicationDevice and the other calls
     // clearCommunicationDevice. The test checks that no problems are reported,
@@ -1741,7 +1746,7 @@ class AndroidLintTest : AbstractAndroidLintTest() {
     doGlobalInspectionTest(inspection, globalTestDir, AnalysisScope(project))
   }
 
-  fun testMergeObsoleteFolders() { // Force minSdkVersion to v14:
+  fun testMergeObsoleteFolders() = runInEdtAndWait { // Force minSdkVersion to v14:
     deleteManifest()
     addMinSdkManifest(26)
 
@@ -1771,7 +1776,7 @@ class AndroidLintTest : AbstractAndroidLintTest() {
     doTestWithFix(AndroidLintImpliedTouchscreenHardwareInspection(), "Add uses-feature tag", "AndroidManifest.xml", "xml")
   }
 
-  fun testApiInlined() {
+  fun testApiInlined() = runInEdtAndWait {
     createManifest()
     myFixture.copyFileToProject("$globalTestDir/MyActivity.java", "src/p1/p2/MyActivity.java")
     doGlobalInspectionTest(AndroidLintInlinedApiInspection())
@@ -1812,7 +1817,7 @@ class AndroidLintTest : AbstractAndroidLintTest() {
     )
   }
 
-  fun testActivityRegistered() {
+  fun testActivityRegistered() = runInEdtAndWait {
     createManifest()
     myFixture.copyFileToProject("$globalTestDir/MyActivity.java", "src/p1/p2/MyActivity.java")
     myFixture.copyFileToProject("$globalTestDir/MyDerived.java", "src/p1/p2/MyDerived.java")

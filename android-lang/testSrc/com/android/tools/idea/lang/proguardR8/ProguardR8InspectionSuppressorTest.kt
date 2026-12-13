@@ -21,12 +21,16 @@ import com.google.common.truth.Truth.assertThat
 import com.intellij.lang.annotation.HighlightSeverity
 import com.intellij.openapi.command.WriteCommandAction
 import com.intellij.openapi.fileTypes.LanguageFileType
+import com.intellij.testFramework.runInEdtAndWait
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.junit.runners.Parameterized
 
 @RunWith(Parameterized::class)
 class ProguardR8InspectionSuppressorTest(private val fileType: LanguageFileType) : ProguardR8TestCase() {
+  override fun runInDispatchThread(): Boolean = false
+
+  override fun setUp() = runInEdtAndWait { super.setUp() }
 
   private fun suppressInspection() {
     val action = myFixture.getIntentionAction("Suppress for statement")

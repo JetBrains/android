@@ -25,6 +25,8 @@ import com.intellij.openapi.application.runWriteAction
 import com.intellij.openapi.command.CommandProcessor
 import com.intellij.testFramework.RunsInEdt
 import com.intellij.testFramework.fixtures.JavaCodeInsightTestFixture
+import com.intellij.testFramework.runInEdtAndGet
+import com.intellij.testFramework.runInEdtAndWait
 import java.io.File
 import org.junit.Before
 import org.junit.Rule
@@ -34,7 +36,7 @@ import org.junit.runners.Parameterized
 import org.junit.runners.Parameterized.Parameters
 
 @RunWith(Parameterized::class)
-@RunsInEdt
+@RunsInEdt(writeIntent = false)
 class RoomSqlBooleanLiteralInspectionTest(private val minSdk: Int, private val expectWarning: Boolean) {
 
   companion object {
@@ -67,7 +69,7 @@ class RoomSqlBooleanLiteralInspectionTest(private val minSdk: Int, private val e
   val myFixture: JavaCodeInsightTestFixture by lazy { projectRule.fixture as JavaCodeInsightTestFixture }
 
   @Before
-  fun setUp() {
+  fun setUp() = runInEdtAndWait {
     // Most RoomSql tests use `createStubRoomClasses` to define the required Room interfaces. But this test requires an AndroidModel, and
     // the setup ends up requiring all source files live under the "src" directory. `createStubRoomClasses` doesn't place the sources under
     // that directory, and updating it would require changing many tests. Instead, just manually creating a few interfaces here suffices.
@@ -96,45 +98,19 @@ class RoomSqlBooleanLiteralInspectionTest(private val minSdk: Int, private val e
 
   @Test
   fun booleanLiteral() {
-    val booleanLiteralText =
-      if (expectWarning) {
-        """<warning descr="Boolean literals require API level 30 (current min is $minSdk).">TRUE</warning>"""
-      } else {
-        """TRUE"""
-      }
+    runInEdtAndWait {
+      val booleanLiteralText =
+        if (expectWarning) {
+          """<warning descr="Boolean literals require API level 30 (current min is $minSdk).">TRUE</warning>"""
+        } else {
+          """TRUE"""
+        }
 
-    val file =
-      myFixture.addFileToProject(
-        "src/com/example/UserDao.java",
-        // language=java
-        """
-      package com.example;
-
-      import androidx.room.Dao;
-      import androidx.room.Query;
-      import java.util.List;
-
-      @Dao
-      public interface UserDao {
-        @Query("SELECT * FROM user WHERE isActive = $booleanLiteralText")
-        List<Object> getObjects();
-      }
-      """
-          .trimIndent(),
-      )
-    myFixture.openFileInEditor(file.virtualFile)
-
-    myFixture.checkHighlighting()
-  }
-
-  @Test
-  fun booleanLiteralInPragma() {
-    // true/false in pragma statements is supported regardless of API level, so ensure it's never highlighted as a warning.
-    val file =
-      myFixture.addFileToProject(
-        "src/com/example/UserDao.java",
-        // language=java
-        """
+      val file =
+        myFixture.addFileToProject(
+          "src/com/example/UserDao.java",
+          // language=java
+          """
         package com.example;
 
         import androidx.room.Dao;
@@ -143,14 +119,42 @@ class RoomSqlBooleanLiteralInspectionTest(private val minSdk: Int, private val e
 
         @Dao
         public interface UserDao {
-          @Query("PRAGMA foreign_keys=true")
+          @Query("SELECT * FROM user WHERE isActive = $booleanLiteralText")
           List<Object> getObjects();
         }
         """
-          .trimIndent(),
-      )
-    myFixture.openFileInEditor(file.virtualFile)
+            .trimIndent(),
+        )
+      myFixture.openFileInEditor(file.virtualFile)
+    }
+    myFixture.checkHighlighting()
+  }
 
+  @Test
+  fun booleanLiteralInPragma() {
+    runInEdtAndWait {
+      // true/false in pragma statements is supported regardless of API level, so ensure it's never highlighted as a warning.
+      val file =
+        myFixture.addFileToProject(
+          "src/com/example/UserDao.java",
+          // language=java
+          """
+          package com.example;
+
+          import androidx.room.Dao;
+          import androidx.room.Query;
+          import java.util.List;
+
+          @Dao
+          public interface UserDao {
+            @Query("PRAGMA foreign_keys=true")
+            List<Object> getObjects();
+          }
+          """
+            .trimIndent(),
+        )
+      myFixture.openFileInEditor(file.virtualFile)
+    }
     myFixture.checkHighlighting()
   }
 
@@ -159,9 +163,44 @@ class RoomSqlBooleanLiteralInspectionTest(private val minSdk: Int, private val e
     // For API levels that don't show the warning, there's nothing to verify.
     if (!expectWarning) return
 
-    val file =
-      myFixture.addFileToProject(
-        "src/com/example/UserDao.java",
+    val file = runInEdtAndGet {
+      val file =
+        myFixture.addFileToProject(
+          "src/com/example/UserDao.java",
+          // language=java
+          """
+          package com.example;
+
+          import androidx.room.Dao;
+          import androidx.room.Query;
+          import java.util.List;
+
+          @Dao
+          public interface UserDao {
+            @Query("SELECT * FROM user WHERE isActive = TRUE")
+            List<Object> getObjects();
+          }
+          """
+            .trimIndent(),
+        )
+      myFixture.openFileInEditor(file.virtualFile)
+      myFixture.moveCaret("SELECT * FROM user WHERE isActive = TR|UE")
+      file
+    }
+
+    val intention = myFixture.getAvailableIntention("Replace Boolean literal 'TRUE' with '1'")
+    assertThat(intention).isNotNull()
+
+    runInEdtAndWait {
+      CommandProcessor.getInstance()
+        .executeCommand(
+          myFixture.project,
+          { runWriteAction { intention!!.invoke(myFixture.project, myFixture.editor, file) } },
+          /* name = */ "Apply Quick Fix",
+          /* groupId = */ null,
+        )
+
+      myFixture.checkResult(
         // language=java
         """
         package com.example;
@@ -172,43 +211,13 @@ class RoomSqlBooleanLiteralInspectionTest(private val minSdk: Int, private val e
 
         @Dao
         public interface UserDao {
-          @Query("SELECT * FROM user WHERE isActive = TRUE")
+          @Query("SELECT * FROM user WHERE isActive = 1")
           List<Object> getObjects();
         }
         """
-          .trimIndent(),
+          .trimIndent()
       )
-    myFixture.openFileInEditor(file.virtualFile)
-    myFixture.moveCaret("SELECT * FROM user WHERE isActive = TR|UE")
-
-    val intention = myFixture.getAvailableIntention("Replace Boolean literal 'TRUE' with '1'")
-    assertThat(intention).isNotNull()
-
-    CommandProcessor.getInstance()
-      .executeCommand(
-        myFixture.project,
-        { runWriteAction { intention!!.invoke(myFixture.project, myFixture.editor, file) } },
-        /* name = */ "Apply Quick Fix",
-        /* groupId = */ null,
-      )
-
-    myFixture.checkResult(
-      // language=java
-      """
-      package com.example;
-
-      import androidx.room.Dao;
-      import androidx.room.Query;
-      import java.util.List;
-
-      @Dao
-      public interface UserDao {
-        @Query("SELECT * FROM user WHERE isActive = 1")
-        List<Object> getObjects();
-      }
-      """
-        .trimIndent()
-    )
+    }
   }
 
   @Test
@@ -216,9 +225,44 @@ class RoomSqlBooleanLiteralInspectionTest(private val minSdk: Int, private val e
     // For API levels that don't show the warning, there's nothing to verify.
     if (!expectWarning) return
 
-    val file =
-      myFixture.addFileToProject(
-        "src/com/example/UserDao.java",
+    val file = runInEdtAndGet {
+      val file =
+        myFixture.addFileToProject(
+          "src/com/example/UserDao.java",
+          // language=java
+          """
+          package com.example;
+
+          import androidx.room.Dao;
+          import androidx.room.Query;
+          import java.util.List;
+
+          @Dao
+          public interface UserDao {
+            @Query("SELECT * FROM user WHERE isActive = FALSE")
+            List<Object> getObjects();
+          }
+          """
+            .trimIndent(),
+        )
+      myFixture.openFileInEditor(file.virtualFile)
+      myFixture.moveCaret("SELECT * FROM user WHERE isActive = FAL|SE")
+      file
+    }
+
+    val intention = myFixture.getAvailableIntention("Replace Boolean literal 'FALSE' with '0'")
+    assertThat(intention).isNotNull()
+
+    runInEdtAndWait {
+      CommandProcessor.getInstance()
+        .executeCommand(
+          myFixture.project,
+          { runWriteAction { intention!!.invoke(myFixture.project, myFixture.editor, file) } },
+          /* name = */ "Apply Quick Fix",
+          /* groupId = */ null,
+        )
+
+      myFixture.checkResult(
         // language=java
         """
         package com.example;
@@ -229,42 +273,12 @@ class RoomSqlBooleanLiteralInspectionTest(private val minSdk: Int, private val e
 
         @Dao
         public interface UserDao {
-          @Query("SELECT * FROM user WHERE isActive = FALSE")
+          @Query("SELECT * FROM user WHERE isActive = 0")
           List<Object> getObjects();
         }
         """
-          .trimIndent(),
+          .trimIndent()
       )
-    myFixture.openFileInEditor(file.virtualFile)
-    myFixture.moveCaret("SELECT * FROM user WHERE isActive = FAL|SE")
-
-    val intention = myFixture.getAvailableIntention("Replace Boolean literal 'FALSE' with '0'")
-    assertThat(intention).isNotNull()
-
-    CommandProcessor.getInstance()
-      .executeCommand(
-        myFixture.project,
-        { runWriteAction { intention!!.invoke(myFixture.project, myFixture.editor, file) } },
-        /* name = */ "Apply Quick Fix",
-        /* groupId = */ null,
-      )
-
-    myFixture.checkResult(
-      // language=java
-      """
-      package com.example;
-
-      import androidx.room.Dao;
-      import androidx.room.Query;
-      import java.util.List;
-
-      @Dao
-      public interface UserDao {
-        @Query("SELECT * FROM user WHERE isActive = 0")
-        List<Object> getObjects();
-      }
-      """
-        .trimIndent()
-    )
+    }
   }
 }

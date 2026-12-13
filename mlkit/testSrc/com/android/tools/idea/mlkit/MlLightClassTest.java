@@ -61,6 +61,7 @@ import java.util.stream.Collectors;
 import com.android.tools.idea.testing.AndroidProjectRule;
 import com.intellij.openapi.module.Module;
 import com.intellij.testFramework.fixtures.JavaCodeInsightTestFixture;
+import com.intellij.testFramework.EdtTestUtil;
 import com.intellij.testFramework.RunsInEdt;
 import org.jetbrains.annotations.NotNull;
 import org.junit.Before;
@@ -84,23 +85,25 @@ public class MlLightClassTest {
 
   @Before
   public void setUp() throws Exception {
-    myFixture = (JavaCodeInsightTestFixture) projectRule.getFixture();
+    EdtTestUtil.runInEdtAndWait(() -> {
+      myFixture = (JavaCodeInsightTestFixture) projectRule.getFixture();
 
-    // ML model size is over default 2.5 MiB
-    PersistentFSConstants.setMaxIntellisenseFileSize(100_000_000);
+      // ML model size is over default 2.5 MiB
+      PersistentFSConstants.setMaxIntellisenseFileSize(100_000_000);
 
-    // Pull in tflite model, which has image(i.e. name: image1) as input tensor and labels as output tensor
-    myFixture.setTestDataPath(TestUtils.resolveWorkspacePath("prebuilts/tools/common/mlkit/testData/models").toString());
+      // Pull in tflite model, which has image(i.e. name: image1) as input tensor and labels as output tensor
+      myFixture.setTestDataPath(TestUtils.resolveWorkspacePath("prebuilts/tools/common/mlkit/testData/models").toString());
 
-    // Mock TensorImage, TensorBuffer and Category
-    myFixture.addFileToProject("src/org/tensorflow/lite/support/image/TensorImage.java",
-                               "package org.tensorflow.lite.support.image; public class TensorImage {}");
-    myFixture.addFileToProject("src/org/tensorflow/lite/support/tensorbuffer/TensorBuffer.java",
-                               "package org.tensorflow.lite.support.tensorbuffer; public class TensorBuffer {}");
-    myFixture.addFileToProject("src/org/tensorflow/lite/support/model/Model.java",
-                               "package org.tensorflow.lite.support.model; public class Model { public static class Options {} }");
-    myFixture.addFileToProject("src/org/tensorflow/lite/support/label/Category.java",
-                               "package org.tensorflow.lite.support.label; public class Category {}");
+      // Mock TensorImage, TensorBuffer and Category
+      myFixture.addFileToProject("src/org/tensorflow/lite/support/image/TensorImage.java",
+                                 "package org.tensorflow.lite.support.image; public class TensorImage {}");
+      myFixture.addFileToProject("src/org/tensorflow/lite/support/tensorbuffer/TensorBuffer.java",
+                                 "package org.tensorflow.lite.support.tensorbuffer; public class TensorBuffer {}");
+      myFixture.addFileToProject("src/org/tensorflow/lite/support/model/Model.java",
+                                 "package org.tensorflow.lite.support.model; public class Model { public static class Options {} }");
+      myFixture.addFileToProject("src/org/tensorflow/lite/support/label/Category.java",
+                                 "package org.tensorflow.lite.support.label; public class Category {}");
+    });
   }
 
   private void setupProject(String version) {
@@ -116,475 +119,504 @@ public class MlLightClassTest {
   }
 
   @Test
+  @RunsInEdt(writeIntent = false)
   public void testHighlighting_java() {
-    setupProject(AGP_VERSION_SUPPORTING_ML);
-    myFixture.copyFileToProject("mobilenet_quant_metadata.tflite", "ml/mobilenet_model.tflite");
-    myFixture.copyFileToProject("mobilenet_quant_metadata.tflite", "ml/sub/mobilenet_model.tflite");
-    myFixture.copyFileToProject("style_transfer_quant_metadata.tflite", "ml/style_transfer_model.tflite");
-    myFixture.copyFileToProject("ssd_mobilenet_odt_metadata_v1.2.tflite", "ml/ssd_model_v2.tflite");
-    VirtualFile ssdModelFile = myFixture.copyFileToProject("ssd_mobilenet_odt_metadata.tflite", "ml/ssd_model.tflite");
+    EdtTestUtil.runInEdtAndWait(() -> {
+      setupProject(AGP_VERSION_SUPPORTING_ML);
+      myFixture.copyFileToProject("mobilenet_quant_metadata.tflite", "ml/mobilenet_model.tflite");
+      myFixture.copyFileToProject("mobilenet_quant_metadata.tflite", "ml/sub/mobilenet_model.tflite");
+      myFixture.copyFileToProject("style_transfer_quant_metadata.tflite", "ml/style_transfer_model.tflite");
+      myFixture.copyFileToProject("ssd_mobilenet_odt_metadata_v1.2.tflite", "ml/ssd_model_v2.tflite");
+      VirtualFile ssdModelFile = myFixture.copyFileToProject("ssd_mobilenet_odt_metadata.tflite", "ml/ssd_model.tflite");
 
 
-    PsiFile activityFile = myFixture.addFileToProject(
-      "/src/p1/p2/MainActivity.java",
-      // language=java
-      "package p1.p2;\n" +
-      "\n" +
-      "import android.app.Activity;\n" +
-      "import android.os.Bundle;\n" +
-      "import android.graphics.RectF;\n" +
-      "import java.lang.String;\n" +
-      "import java.lang.Float;\n" +
-      "import java.util.Map;\n" +
-      "import java.util.List;\n" +
-      "import org.tensorflow.lite.support.image.TensorImage;\n" +
-      "import org.tensorflow.lite.support.label.Category;\n" +
-      "import org.tensorflow.lite.support.tensorbuffer.TensorBuffer;\n" +
-      "import org.tensorflow.lite.support.model.Model;\n" +
-      "import java.io.IOException;\n" +
-      "import p1.p2.ml.MobilenetModel;\n" +
-      "import p1.p2.ml.MobilenetModel219;\n" +
-      "import p1.p2.ml.SsdModel;\n" +
-      "import p1.p2.ml.SsdModelV2;\n" +
-      "import p1.p2.ml.StyleTransferModel;\n" +
-      "\n" +
-      "public class MainActivity extends Activity {\n" +
-      "    @Override\n" +
-      "    protected void onCreate(Bundle savedInstanceState) {\n" +
-      "        super.onCreate(savedInstanceState);\n" +
-      "        try {\n" +
-      "            Model.Options options = new Model.Options();\n" +
-      "            MobilenetModel mobilenetModel = MobilenetModel.newInstance(this);\n" +
-      "            TensorImage image = new TensorImage();\n" +
-      "            TensorBuffer buffer = new TensorBuffer();\n" +
-      "            MobilenetModel.Outputs mobilenetOutputs = mobilenetModel.process(image);\n" +
-      "            mobilenetOutputs = mobilenetModel.process(buffer);\n" +
-      "            List<Category> categoryList = mobilenetOutputs.getProbabilityAsCategoryList();\n" +
-      "            TensorBuffer categoryBuffer = mobilenetOutputs.getProbabilityAsTensorBuffer();\n" +
-      "            mobilenetModel.close();\n" +
-      "\n" +
-      "            MobilenetModel219 mobilenetModel219 = MobilenetModel219.newInstance(this, options);\n" +
-      "            MobilenetModel219.Outputs mobilenetOutputs2 = mobilenetModel219.process(image);\n" +
-      "            mobilenetOutputs2 = mobilenetModel219.process(buffer);\n" +
-      "            List<Category> categoryList2 = mobilenetOutputs2.getProbabilityAsCategoryList();\n" +
-      "            TensorBuffer categoryBuffer2 = mobilenetOutputs2.getProbabilityAsTensorBuffer();\n" +
-      "            mobilenetModel219.close();\n" +
-      "\n" +
-      "            SsdModel ssdModel = SsdModel.newInstance(this);\n" +
-      "            SsdModel.Outputs ssdOutputs = ssdModel.process(image);\n" +
-      "            ssdOutputs = ssdModel.process(buffer);\n" +
-      "            TensorBuffer locations = ssdOutputs.getLocationsAsTensorBuffer();\n" +
-      "            TensorBuffer classes = ssdOutputs.getClassesAsTensorBuffer();\n" +
-      "            TensorBuffer scores = ssdOutputs.getScoresAsTensorBuffer();\n" +
-      "            TensorBuffer numberofdetections = ssdOutputs.getNumberOfDetectionsAsTensorBuffer();\n" +
-      "            ssdModel.close();\n" +
-      "\n" +
-      "            SsdModelV2 ssdModelV2 = SsdModelV2.newInstance(this);\n" +
-      "            SsdModelV2.Outputs ssdOutputsV2 = ssdModelV2.process(image);\n" +
-      "            ssdOutputsV2 = ssdModelV2.process(buffer);\n" +
-      "            TensorBuffer locationsV2 = ssdOutputsV2.getLocationsAsTensorBuffer();\n" +
-      "            TensorBuffer classesV2 = ssdOutputsV2.getClassesAsTensorBuffer();\n" +
-      "            TensorBuffer scoresV2 = ssdOutputsV2.getScoresAsTensorBuffer();\n" +
-      "            TensorBuffer numberofdetectionsV2 = ssdOutputsV2.getNumberOfDetectionsAsTensorBuffer();\n" +
-      "            List<SsdModelV2.DetectionResult> results = ssdOutputsV2.getDetectionResultList();\n" +
-      "            SsdModelV2.DetectionResult result = results.get(0);\n" +
-      "            String label = result.getClassesAsString();\n" +
-      "            RectF boundingBox = result.getLocationsAsRectF();\n" +
-      "            float score = result.getScoresAsFloat();\n" +
-      "            ssdModel.close();\n" +
-      "\n" +
-      "            TensorBuffer stylearray = null;\n" +
-      "            StyleTransferModel styleTransferModel = StyleTransferModel.newInstance(this, options);\n" +
-      "            StyleTransferModel.Outputs outputs = styleTransferModel.process(image, stylearray);\n" +
-      "            outputs = styleTransferModel.process(buffer, stylearray);\n" +
-      "            TensorImage styledimage = outputs.getStyledImageAsTensorImage();" +
-      "            TensorBuffer styledimageBuffer = outputs.getStyledImageAsTensorBuffer();" +
-      "            styleTransferModel.close();\n" +
-      "        } catch (IOException e) {};\n" +
-      "    }\n" +
-      "}"
-    );
+      PsiFile activityFile = myFixture.addFileToProject(
+        "/src/p1/p2/MainActivity.java",
+        // language=java
+        "package p1.p2;\n" +
+        "\n" +
+        "import android.app.Activity;\n" +
+        "import android.os.Bundle;\n" +
+        "import android.graphics.RectF;\n" +
+        "import java.lang.String;\n" +
+        "import java.lang.Float;\n" +
+        "import java.util.Map;\n" +
+        "import java.util.List;\n" +
+        "import org.tensorflow.lite.support.image.TensorImage;\n" +
+        "import org.tensorflow.lite.support.label.Category;\n" +
+        "import org.tensorflow.lite.support.tensorbuffer.TensorBuffer;\n" +
+        "import org.tensorflow.lite.support.model.Model;\n" +
+        "import java.io.IOException;\n" +
+        "import p1.p2.ml.MobilenetModel;\n" +
+        "import p1.p2.ml.MobilenetModel219;\n" +
+        "import p1.p2.ml.SsdModel;\n" +
+        "import p1.p2.ml.SsdModelV2;\n" +
+        "import p1.p2.ml.StyleTransferModel;\n" +
+        "\n" +
+        "public class MainActivity extends Activity {\n" +
+        "    @Override\n" +
+        "    protected void onCreate(Bundle savedInstanceState) {\n" +
+        "        super.onCreate(savedInstanceState);\n" +
+        "        try {\n" +
+        "            Model.Options options = new Model.Options();\n" +
+        "            MobilenetModel mobilenetModel = MobilenetModel.newInstance(this);\n" +
+        "            TensorImage image = new TensorImage();\n" +
+        "            TensorBuffer buffer = new TensorBuffer();\n" +
+        "            MobilenetModel.Outputs mobilenetOutputs = mobilenetModel.process(image);\n" +
+        "            mobilenetOutputs = mobilenetModel.process(buffer);\n" +
+        "            List<Category> categoryList = mobilenetOutputs.getProbabilityAsCategoryList();\n" +
+        "            TensorBuffer categoryBuffer = mobilenetOutputs.getProbabilityAsTensorBuffer();\n" +
+        "            mobilenetModel.close();\n" +
+        "\n" +
+        "            MobilenetModel219 mobilenetModel219 = MobilenetModel219.newInstance(this, options);\n" +
+        "            MobilenetModel219.Outputs mobilenetOutputs2 = mobilenetModel219.process(image);\n" +
+        "            mobilenetOutputs2 = mobilenetModel219.process(buffer);\n" +
+        "            List<Category> categoryList2 = mobilenetOutputs2.getProbabilityAsCategoryList();\n" +
+        "            TensorBuffer categoryBuffer2 = mobilenetOutputs2.getProbabilityAsTensorBuffer();\n" +
+        "            mobilenetModel219.close();\n" +
+        "\n" +
+        "            SsdModel ssdModel = SsdModel.newInstance(this);\n" +
+        "            SsdModel.Outputs ssdOutputs = ssdModel.process(image);\n" +
+        "            ssdOutputs = ssdModel.process(buffer);\n" +
+        "            TensorBuffer locations = ssdOutputs.getLocationsAsTensorBuffer();\n" +
+        "            TensorBuffer classes = ssdOutputs.getClassesAsTensorBuffer();\n" +
+        "            TensorBuffer scores = ssdOutputs.getScoresAsTensorBuffer();\n" +
+        "            TensorBuffer numberofdetections = ssdOutputs.getNumberOfDetectionsAsTensorBuffer();\n" +
+        "            ssdModel.close();\n" +
+        "\n" +
+        "            SsdModelV2 ssdModelV2 = SsdModelV2.newInstance(this);\n" +
+        "            SsdModelV2.Outputs ssdOutputsV2 = ssdModelV2.process(image);\n" +
+        "            ssdOutputsV2 = ssdModelV2.process(buffer);\n" +
+        "            TensorBuffer locationsV2 = ssdOutputsV2.getLocationsAsTensorBuffer();\n" +
+        "            TensorBuffer classesV2 = ssdOutputsV2.getClassesAsTensorBuffer();\n" +
+        "            TensorBuffer scoresV2 = ssdOutputsV2.getScoresAsTensorBuffer();\n" +
+        "            TensorBuffer numberofdetectionsV2 = ssdOutputsV2.getNumberOfDetectionsAsTensorBuffer();\n" +
+        "            List<SsdModelV2.DetectionResult> results = ssdOutputsV2.getDetectionResultList();\n" +
+        "            SsdModelV2.DetectionResult result = results.get(0);\n" +
+        "            String label = result.getClassesAsString();\n" +
+        "            RectF boundingBox = result.getLocationsAsRectF();\n" +
+        "            float score = result.getScoresAsFloat();\n" +
+        "            ssdModel.close();\n" +
+        "\n" +
+        "            TensorBuffer stylearray = null;\n" +
+        "            StyleTransferModel styleTransferModel = StyleTransferModel.newInstance(this, options);\n" +
+        "            StyleTransferModel.Outputs outputs = styleTransferModel.process(image, stylearray);\n" +
+        "            outputs = styleTransferModel.process(buffer, stylearray);\n" +
+        "            TensorImage styledimage = outputs.getStyledImageAsTensorImage();" +
+        "            TensorBuffer styledimageBuffer = outputs.getStyledImageAsTensorBuffer();" +
+        "            styleTransferModel.close();\n" +
+        "        } catch (IOException e) {};\n" +
+        "    }\n" +
+        "}"
+      );
 
-    myFixture.configureFromExistingVirtualFile(activityFile.getVirtualFile());
+      myFixture.configureFromExistingVirtualFile(activityFile.getVirtualFile());
+    });
     myFixture.checkHighlighting();
   }
 
   @Test
+  @RunsInEdt(writeIntent = false)
   public void testHighlighting_newAPINotExistInLowAGP_java() {
-    setupProject(AGP_VERSION_NOT_SUPPORTING_ML);
-    VirtualFile ssdModelFile = myFixture.copyFileToProject("ssd_mobilenet_odt_metadata_v1.2.tflite", "ml/ssd_model_v2.tflite");
+    EdtTestUtil.runInEdtAndWait(() -> {
+      setupProject(AGP_VERSION_NOT_SUPPORTING_ML);
+      VirtualFile ssdModelFile = myFixture.copyFileToProject("ssd_mobilenet_odt_metadata_v1.2.tflite", "ml/ssd_model_v2.tflite");
 
-    PsiFile activityFile = myFixture.addFileToProject(
-      "/src/p1/p2/MainActivity.java",
-      // language=java
-      "package p1.p2;\n" +
-      "\n" +
-      "import android.app.Activity;\n" +
-      "import android.os.Bundle;\n" +
-      "import android.graphics.RectF;\n" +
-      "import java.lang.String;\n" +
-      "import java.lang.Float;\n" +
-      "import java.util.Map;\n" +
-      "import java.util.List;\n" +
-      "import org.tensorflow.lite.support.image.TensorImage;\n" +
-      "import org.tensorflow.lite.support.label.Category;\n" +
-      "import org.tensorflow.lite.support.tensorbuffer.TensorBuffer;\n" +
-      "import org.tensorflow.lite.support.model.Model;\n" +
-      "import java.io.IOException;\n" +
-      "import p1.p2.ml.SsdModelV2;\n" +
-      "\n" +
-      "public class MainActivity extends Activity {\n" +
-      "    @Override\n" +
-      "    protected void onCreate(Bundle savedInstanceState) {\n" +
-      "        super.onCreate(savedInstanceState);\n" +
-      "        try {\n" +
-      "            Model.Options options = new Model.Options();\n" +
-      "            TensorImage image = new TensorImage();\n" +
-      "            TensorBuffer buffer = new TensorBuffer();\n" +
-      "\n" +
-      "            SsdModelV2 ssdModelV2 = SsdModelV2.newInstance(this);\n" +
-      "            SsdModelV2.Outputs ssdOutputsV2 = ssdModelV2.process<error descr=\"'process(org.tensorflow.lite.support.tensorbuffer.TensorBuffer)' in 'p1.p2.ml.SsdModelV2' cannot be applied to '(org.tensorflow.lite.support.image.TensorImage)'\">(image)</error>;\n" +
-      "            ssdOutputsV2 = ssdModelV2.process(buffer);\n" +
-      "            TensorBuffer locationsV2 = ssdOutputsV2.getLocationsAsTensorBuffer();\n" +
-      "            TensorBuffer classesV2 = ssdOutputsV2.getClassesAsTensorBuffer();\n" +
-      "            TensorBuffer scoresV2 = ssdOutputsV2.getScoresAsTensorBuffer();\n" +
-      "            TensorBuffer numberofdetectionsV2 = ssdOutputsV2.getNumberOfDetectionsAsTensorBuffer();\n" +
-      "            List<SsdModelV2.<error descr=\"Cannot resolve symbol 'DetectionResult'\">DetectionResult</error>> results = ssdOutputsV2.<error descr=\"Cannot resolve method 'getDetectionResultList' in 'Outputs'\">getDetectionResultList</error>();\n" +
-      "            ssdModelV2.close();\n" +
-      "        } catch (IOException e) {};\n" +
-      "    }\n" +
-      "}"
-    );
+      PsiFile activityFile = myFixture.addFileToProject(
+        "/src/p1/p2/MainActivity.java",
+        // language=java
+        "package p1.p2;\n" +
+        "\n" +
+        "import android.app.Activity;\n" +
+        "import android.os.Bundle;\n" +
+        "import android.graphics.RectF;\n" +
+        "import java.lang.String;\n" +
+        "import java.lang.Float;\n" +
+        "import java.util.Map;\n" +
+        "import java.util.List;\n" +
+        "import org.tensorflow.lite.support.image.TensorImage;\n" +
+        "import org.tensorflow.lite.support.label.Category;\n" +
+        "import org.tensorflow.lite.support.tensorbuffer.TensorBuffer;\n" +
+        "import org.tensorflow.lite.support.model.Model;\n" +
+        "import java.io.IOException;\n" +
+        "import p1.p2.ml.SsdModelV2;\n" +
+        "\n" +
+        "public class MainActivity extends Activity {\n" +
+        "    @Override\n" +
+        "    protected void onCreate(Bundle savedInstanceState) {\n" +
+        "        super.onCreate(savedInstanceState);\n" +
+        "        try {\n" +
+        "            Model.Options options = new Model.Options();\n" +
+        "            TensorImage image = new TensorImage();\n" +
+        "            TensorBuffer buffer = new TensorBuffer();\n" +
+        "\n" +
+        "            SsdModelV2 ssdModelV2 = SsdModelV2.newInstance(this);\n" +
+        "            SsdModelV2.Outputs ssdOutputsV2 = ssdModelV2.process<error descr=\"'process(org.tensorflow.lite.support.tensorbuffer.TensorBuffer)' in 'p1.p2.ml.SsdModelV2' cannot be applied to '(org.tensorflow.lite.support.image.TensorImage)'\">(image)</error>;\n" +
+        "            ssdOutputsV2 = ssdModelV2.process(buffer);\n" +
+        "            TensorBuffer locationsV2 = ssdOutputsV2.getLocationsAsTensorBuffer();\n" +
+        "            TensorBuffer classesV2 = ssdOutputsV2.getClassesAsTensorBuffer();\n" +
+        "            TensorBuffer scoresV2 = ssdOutputsV2.getScoresAsTensorBuffer();\n" +
+        "            TensorBuffer numberofdetectionsV2 = ssdOutputsV2.getNumberOfDetectionsAsTensorBuffer();\n" +
+        "            List<SsdModelV2.<error descr=\"Cannot resolve symbol 'DetectionResult'\">DetectionResult</error>> results = ssdOutputsV2.<error descr=\"Cannot resolve method 'getDetectionResultList' in 'Outputs'\">getDetectionResultList</error>();\n" +
+        "            ssdModelV2.close();\n" +
+        "        } catch (IOException e) {};\n" +
+        "    }\n" +
+        "}"
+      );
 
-    myFixture.configureFromExistingVirtualFile(activityFile.getVirtualFile());
+      myFixture.configureFromExistingVirtualFile(activityFile.getVirtualFile());
+    });
     myFixture.checkHighlighting();
   }
 
   @Test
+  @RunsInEdt(writeIntent = false)
   public void testHighlighting_modelWithoutMetadata_java() {
-    setupProject(AGP_VERSION_SUPPORTING_ML);
-    VirtualFile modelVirtualFile = myFixture.copyFileToProject("mobilenet_quant_no_metadata.tflite", "ml/my_plain_model.tflite");
-    PsiFile activityFile = myFixture.addFileToProject(
-      "/src/p1/p2/MainActivity.java",
-      // language=java
-      "package p1.p2;\n" +
-      "\n" +
-      "import android.app.Activity;\n" +
-      "import android.os.Bundle;\n" +
-      "import p1.p2.ml.MyPlainModel;\n" +
-      "import java.lang.String;\n" +
-      "import java.lang.Float;\n" +
-      "import java.util.Map;\n" +
-      "import android.graphics.Bitmap;\n" +
-      "import java.nio.ByteBuffer;\n" +
-      "import java.io.IOException;\n" +
-      "import org.tensorflow.lite.support.tensorbuffer.TensorBuffer;\n" +
-      "\n" +
-      "public class MainActivity extends Activity {\n" +
-      "    @Override\n" +
-      "    protected void onCreate(Bundle savedInstanceState) {\n" +
-      "        super.onCreate(savedInstanceState);\n" +
-      "        try {\n" +
-      "            MyPlainModel myModel = MyPlainModel.newInstance(this);\n" +
-      "            TensorBuffer tensorBuffer = null;\n" +
-      "            MyPlainModel.Outputs output = myModel.process(tensorBuffer);\n" +
-      "            TensorBuffer data0 = output.getOutputFeature0AsTensorBuffer();\n" +
-      "            myModel.close();\n" +
-      "        } catch (IOException e) {};\n" +
-      "    }\n" +
-      "}"
-    );
+    EdtTestUtil.runInEdtAndWait(() -> {
+      setupProject(AGP_VERSION_SUPPORTING_ML);
+      VirtualFile modelVirtualFile = myFixture.copyFileToProject("mobilenet_quant_no_metadata.tflite", "ml/my_plain_model.tflite");
+      PsiFile activityFile = myFixture.addFileToProject(
+        "/src/p1/p2/MainActivity.java",
+        // language=java
+        "package p1.p2;\n" +
+        "\n" +
+        "import android.app.Activity;\n" +
+        "import android.os.Bundle;\n" +
+        "import p1.p2.ml.MyPlainModel;\n" +
+        "import java.lang.String;\n" +
+        "import java.lang.Float;\n" +
+        "import java.util.Map;\n" +
+        "import android.graphics.Bitmap;\n" +
+        "import java.nio.ByteBuffer;\n" +
+        "import java.io.IOException;\n" +
+        "import org.tensorflow.lite.support.tensorbuffer.TensorBuffer;\n" +
+        "\n" +
+        "public class MainActivity extends Activity {\n" +
+        "    @Override\n" +
+        "    protected void onCreate(Bundle savedInstanceState) {\n" +
+        "        super.onCreate(savedInstanceState);\n" +
+        "        try {\n" +
+        "            MyPlainModel myModel = MyPlainModel.newInstance(this);\n" +
+        "            TensorBuffer tensorBuffer = null;\n" +
+        "            MyPlainModel.Outputs output = myModel.process(tensorBuffer);\n" +
+        "            TensorBuffer data0 = output.getOutputFeature0AsTensorBuffer();\n" +
+        "            myModel.close();\n" +
+        "        } catch (IOException e) {};\n" +
+        "    }\n" +
+        "}"
+      );
 
-    myFixture.configureFromExistingVirtualFile(activityFile.getVirtualFile());
+      myFixture.configureFromExistingVirtualFile(activityFile.getVirtualFile());
+    });
     myFixture.checkHighlighting();
   }
 
   @Test
+  @RunsInEdt(writeIntent = false)
   public void testHighlighting_modelWithV2Metadata_java() {
-    setupProject(AGP_VERSION_SUPPORTING_ML);
-    VirtualFile modelVirtualFile = myFixture.copyFileToProject("mobilenet_quant_metadata_v2.tflite", "ml/my_model_v2.tflite");
-    PsiFile activityFile = myFixture.addFileToProject(
-      "/src/p1/p2/MainActivity.java",
-      // language=java
-      "package p1.p2;\n" +
-      "\n" +
-      "import android.app.Activity;\n" +
-      "import android.os.Bundle;\n" +
-      "import p1.p2.ml.MyModelV2;\n" +
-      "import java.io.IOException;\n" +
-      "import org.tensorflow.lite.support.tensorbuffer.TensorBuffer;\n" +
-      "\n" +
-      "public class MainActivity extends Activity {\n" +
-      "    @Override\n" +
-      "    protected void onCreate(Bundle savedInstanceState) {\n" +
-      "        super.onCreate(savedInstanceState);\n" +
-      "        try {\n" +
-      "            MyModelV2 myModel = MyModelV2.newInstance(this);\n" +
-      "            TensorBuffer tensorBuffer = null;\n" +
-      "            MyModelV2.Outputs output = myModel.process(tensorBuffer);\n" +
-      "            TensorBuffer data0 = output.getProbabilityAsTensorBuffer();\n" +
-      "            myModel.close();\n" +
-      "        } catch (IOException e) {};\n" +
-      "    }\n" +
-      "}"
-    );
+    EdtTestUtil.runInEdtAndWait(() -> {
+      setupProject(AGP_VERSION_SUPPORTING_ML);
+      VirtualFile modelVirtualFile = myFixture.copyFileToProject("mobilenet_quant_metadata_v2.tflite", "ml/my_model_v2.tflite");
+      PsiFile activityFile = myFixture.addFileToProject(
+        "/src/p1/p2/MainActivity.java",
+        // language=java
+        "package p1.p2;\n" +
+        "\n" +
+        "import android.app.Activity;\n" +
+        "import android.os.Bundle;\n" +
+        "import p1.p2.ml.MyModelV2;\n" +
+        "import java.io.IOException;\n" +
+        "import org.tensorflow.lite.support.tensorbuffer.TensorBuffer;\n" +
+        "\n" +
+        "public class MainActivity extends Activity {\n" +
+        "    @Override\n" +
+        "    protected void onCreate(Bundle savedInstanceState) {\n" +
+        "        super.onCreate(savedInstanceState);\n" +
+        "        try {\n" +
+        "            MyModelV2 myModel = MyModelV2.newInstance(this);\n" +
+        "            TensorBuffer tensorBuffer = null;\n" +
+        "            MyModelV2.Outputs output = myModel.process(tensorBuffer);\n" +
+        "            TensorBuffer data0 = output.getProbabilityAsTensorBuffer();\n" +
+        "            myModel.close();\n" +
+        "        } catch (IOException e) {};\n" +
+        "    }\n" +
+        "}"
+      );
 
-    myFixture.configureFromExistingVirtualFile(activityFile.getVirtualFile());
+      myFixture.configureFromExistingVirtualFile(activityFile.getVirtualFile());
+    });
     myFixture.checkHighlighting();
   }
 
   @Test
+  @RunsInEdt(writeIntent = false)
   public void testHighlighting_invokeConstructorThrowError_java() {
-    setupProject(AGP_VERSION_SUPPORTING_ML);
-    VirtualFile modelVirtualFile = myFixture.copyFileToProject("mobilenet_quant_no_metadata.tflite", "ml/my_plain_model.tflite");
-    PsiFile activityFile = myFixture.addFileToProject(
-      "/src/p1/p2/MainActivity.java",
-      // language=java
-      "package p1.p2;\n" +
-      "\n" +
-      "import android.app.Activity;\n" +
-      "import android.os.Bundle;\n" +
-      "import p1.p2.ml.MyPlainModel;\n" +
-      "import java.lang.String;\n" +
-      "import java.lang.Float;\n" +
-      "import java.util.Map;\n" +
-      "import android.graphics.Bitmap;\n" +
-      "import java.nio.ByteBuffer;\n" +
-      "import java.io.IOException;\n" +
-      "import org.tensorflow.lite.support.tensorbuffer.TensorBuffer;\n" +
-      "\n" +
-      "public class MainActivity extends Activity {\n" +
-      "    @Override\n" +
-      "    protected void onCreate(Bundle savedInstanceState) {\n" +
-      "        super.onCreate(savedInstanceState);\n" +
-      "        try {\n" +
-      "            MyPlainModel myModel = new <error descr=\"'MyPlainModel(android.content.Context)' has private access in 'p1.p2.ml.MyPlainModel'\">MyPlainModel</error>();\n" +
-      "        } catch (IOException e) {};\n" +
-      "    }\n" +
-      "}"
-    );
+    EdtTestUtil.runInEdtAndWait(() -> {
+      setupProject(AGP_VERSION_SUPPORTING_ML);
+      VirtualFile modelVirtualFile = myFixture.copyFileToProject("mobilenet_quant_no_metadata.tflite", "ml/my_plain_model.tflite");
+      PsiFile activityFile = myFixture.addFileToProject(
+        "/src/p1/p2/MainActivity.java",
+        // language=java
+        "package p1.p2;\n" +
+        "\n" +
+        "import android.app.Activity;\n" +
+        "import android.os.Bundle;\n" +
+        "import p1.p2.ml.MyPlainModel;\n" +
+        "import java.lang.String;\n" +
+        "import java.lang.Float;\n" +
+        "import java.util.Map;\n" +
+        "import android.graphics.Bitmap;\n" +
+        "import java.nio.ByteBuffer;\n" +
+        "import java.io.IOException;\n" +
+        "import org.tensorflow.lite.support.tensorbuffer.TensorBuffer;\n" +
+        "\n" +
+        "public class MainActivity extends Activity {\n" +
+        "    @Override\n" +
+        "    protected void onCreate(Bundle savedInstanceState) {\n" +
+        "        super.onCreate(savedInstanceState);\n" +
+        "        try {\n" +
+        "            MyPlainModel myModel = new <error descr=\"'MyPlainModel(android.content.Context)' has private access in 'p1.p2.ml.MyPlainModel'\">MyPlainModel</error>();\n" +
+        "        } catch (IOException e) {};\n" +
+        "    }\n" +
+        "}"
+      );
 
-    myFixture.configureFromExistingVirtualFile(activityFile.getVirtualFile());
+      myFixture.configureFromExistingVirtualFile(activityFile.getVirtualFile());
+    });
     myFixture.checkHighlighting();
   }
 
   @Test
+  @RunsInEdt(writeIntent = false)
   public void testHighlighting_invokeConstructorWithContextThrowError_java() {
-    setupProject(AGP_VERSION_SUPPORTING_ML);
-    VirtualFile modelVirtualFile = myFixture.copyFileToProject("mobilenet_quant_no_metadata.tflite", "ml/my_plain_model.tflite");
-    PsiFile activityFile = myFixture.addFileToProject(
-      "/src/p1/p2/MainActivity.java",
-      // language=java
-      "package p1.p2;\n" +
-      "\n" +
-      "import android.app.Activity;\n" +
-      "import android.os.Bundle;\n" +
-      "import p1.p2.ml.MyPlainModel;\n" +
-      "import java.lang.String;\n" +
-      "import java.lang.Float;\n" +
-      "import java.util.Map;\n" +
-      "import android.graphics.Bitmap;\n" +
-      "import java.nio.ByteBuffer;\n" +
-      "import java.io.IOException;\n" +
-      "import org.tensorflow.lite.support.tensorbuffer.TensorBuffer;\n" +
-      "\n" +
-      "public class MainActivity extends Activity {\n" +
-      "    @Override\n" +
-      "    protected void onCreate(Bundle savedInstanceState) {\n" +
-      "        super.onCreate(savedInstanceState);\n" +
-      "        try {\n" +
-      "            MyPlainModel myModel = new <error descr=\"'MyPlainModel(android.content.Context)' has private access in 'p1.p2.ml.MyPlainModel'\">MyPlainModel</error>(this);\n" +
-      "        } catch (IOException e) {};\n" +
-      "    }\n" +
-      "}"
-    );
+    EdtTestUtil.runInEdtAndWait(() -> {
+      setupProject(AGP_VERSION_SUPPORTING_ML);
+      VirtualFile modelVirtualFile = myFixture.copyFileToProject("mobilenet_quant_no_metadata.tflite", "ml/my_plain_model.tflite");
+      PsiFile activityFile = myFixture.addFileToProject(
+        "/src/p1/p2/MainActivity.java",
+        // language=java
+        "package p1.p2;\n" +
+        "\n" +
+        "import android.app.Activity;\n" +
+        "import android.os.Bundle;\n" +
+        "import p1.p2.ml.MyPlainModel;\n" +
+        "import java.lang.String;\n" +
+        "import java.lang.Float;\n" +
+        "import java.util.Map;\n" +
+        "import android.graphics.Bitmap;\n" +
+        "import java.nio.ByteBuffer;\n" +
+        "import java.io.IOException;\n" +
+        "import org.tensorflow.lite.support.tensorbuffer.TensorBuffer;\n" +
+        "\n" +
+        "public class MainActivity extends Activity {\n" +
+        "    @Override\n" +
+        "    protected void onCreate(Bundle savedInstanceState) {\n" +
+        "        super.onCreate(savedInstanceState);\n" +
+        "        try {\n" +
+        "            MyPlainModel myModel = new <error descr=\"'MyPlainModel(android.content.Context)' has private access in 'p1.p2.ml.MyPlainModel'\">MyPlainModel</error>(this);\n" +
+        "        } catch (IOException e) {};\n" +
+        "    }\n" +
+        "}"
+      );
 
-    myFixture.configureFromExistingVirtualFile(activityFile.getVirtualFile());
+      myFixture.configureFromExistingVirtualFile(activityFile.getVirtualFile());
+    });
     myFixture.checkHighlighting();
   }
 
   @Test
+  @RunsInEdt(writeIntent = false)
   public void testHighlighting_kotlin() {
-    setupProjectWithKotlin(AGP_VERSION_SUPPORTING_ML);
-    myFixture.copyFileToProject("mobilenet_quant_metadata.tflite", "ml/mobilenet_model.tflite");
-    myFixture.copyFileToProject("style_transfer_quant_metadata.tflite", "ml/style_transfer_model.tflite");
-    myFixture.copyFileToProject("ssd_mobilenet_odt_metadata_v1.2.tflite", "ml/ssd_model_v2.tflite");
-    VirtualFile ssdModelFile = myFixture.copyFileToProject("ssd_mobilenet_odt_metadata.tflite", "ml/ssd_model.tflite");
+    EdtTestUtil.runInEdtAndWait(() -> {
+      setupProjectWithKotlin(AGP_VERSION_SUPPORTING_ML);
+      myFixture.copyFileToProject("mobilenet_quant_metadata.tflite", "ml/mobilenet_model.tflite");
+      myFixture.copyFileToProject("style_transfer_quant_metadata.tflite", "ml/style_transfer_model.tflite");
+      myFixture.copyFileToProject("ssd_mobilenet_odt_metadata_v1.2.tflite", "ml/ssd_model_v2.tflite");
+      VirtualFile ssdModelFile = myFixture.copyFileToProject("ssd_mobilenet_odt_metadata.tflite", "ml/ssd_model.tflite");
 
-    PsiFile activityFile = myFixture.addFileToProject(
-      "/src/p1/p2/MainActivity.kt",
-      // language=kotlin
-      "package p1.p2\n" +
-      "\n" +
-      "import android.app.Activity\n" +
-      "import android.os.Bundle\n" +
-      "import android.graphics.RectF\n" +
-      "import android.util.Log\n" +
-      "import kotlin.collections.List\n" +
-      "import org.tensorflow.lite.support.image.TensorImage\n" +
-      "import org.tensorflow.lite.support.label.Category\n" +
-      "import org.tensorflow.lite.support.model.Model\n" +
-      "import org.tensorflow.lite.support.tensorbuffer.TensorBuffer\n" +
-      "import p1.p2.ml.MobilenetModel\n" +
-      "import p1.p2.ml.SsdModel\n" +
-      "import p1.p2.ml.SsdModelV2\n" +
-      "import p1.p2.ml.StyleTransferModel\n" +
-      "\n" +
-      "class MainActivity : Activity() {\n" +
-      "    @Suppress(\"DEPRECATION\", \"UNUSED_VARIABLE\")" +
-      "    override fun onCreate(savedInstanceState: Bundle?) {\n" +
-      "        super.onCreate(savedInstanceState)\n" +
-      "        val options = Model.Options()\n" +
-      "        val tensorImage = TensorImage()\n" +
-      "        val tensorBuffer = TensorBuffer()\n" +
-      "\n" +
-      "        val mobilenetModel : MobilenetModel = MobilenetModel.newInstance(this)\n" +
-      "        val mobilenetOutputs : MobilenetModel.Outputs = mobilenetModel.process(tensorImage)\n" +
-      "        val mobilenetOutputs2 : MobilenetModel.Outputs = mobilenetModel.process(tensorBuffer)\n" +
-      "        val probability : List<Category> = mobilenetOutputs.probabilityAsCategoryList\n" +
-      "        val probabilityBuffer : TensorBuffer = mobilenetOutputs.probabilityAsTensorBuffer\n" +
-      "        mobilenetModel.close()\n" +
-      "\n" +
-      "        val ssdModel : SsdModel = SsdModel.newInstance(this, options)\n" +
-      "        val ssdOutputs : SsdModel.Outputs = ssdModel.process(tensorImage)\n" +
-      "        val ssdOutputs2 : SsdModel.Outputs = ssdModel.process(tensorBuffer)\n" +
-      "        val locations : TensorBuffer = ssdOutputs.locationsAsTensorBuffer\n" +
-      "        val classes : TensorBuffer = ssdOutputs.classesAsTensorBuffer\n" +
-      "        val scores : TensorBuffer = ssdOutputs.scoresAsTensorBuffer\n" +
-      "        val numberofdetections : TensorBuffer = ssdOutputs.numberOfDetectionsAsTensorBuffer\n" +
-      "        ssdModel.close()\n" +
-      "\n" +
-      "        val ssdModelV2: SsdModelV2 = SsdModelV2.newInstance(this);\n" +
-      "        val ssdOutputsV2: SsdModelV2.Outputs = ssdModelV2.process(tensorImage);\n" +
-      "        val ssdOutputsFromBuffer: SsdModelV2.Outputs = ssdModelV2.process(tensorBuffer);\n" +
-      "        val locationsV2: TensorBuffer  = ssdOutputsV2.getLocationsAsTensorBuffer();\n" +
-      "        val classesV2: TensorBuffer = ssdOutputsV2.getClassesAsTensorBuffer();\n" +
-      "        val scoresV2: TensorBuffer = ssdOutputsV2.getScoresAsTensorBuffer();\n" +
-      "        val numberofdetectionsV2: TensorBuffer  = ssdOutputsV2.getNumberOfDetectionsAsTensorBuffer();\n" +
-      "        val results:List<SsdModelV2.DetectionResult> = ssdOutputsV2.getDetectionResultList();\n" +
-      "        val result: SsdModelV2.DetectionResult = results.get(0);\n" +
-      "        val label: String = result.getClassesAsString();\n" +
-      "        val boundingBox: RectF = result.getLocationsAsRectF();\n" +
-      "        val score = result.getScoresAsFloat();\n" +
-      "        ssdModel.close();\n" +
-      "\n" +
-      "        val styleTransferModel : StyleTransferModel = StyleTransferModel.newInstance(this, options)\n" +
-      "        val styleTransferOutputs : StyleTransferModel.Outputs = styleTransferModel.process(tensorImage, tensorBuffer)\n" +
-      "        val styleTransferOutputs2 : StyleTransferModel.Outputs = styleTransferModel.process(tensorBuffer, tensorBuffer)\n" +
-      "        val styledImage : TensorImage = styleTransferOutputs.styledImageAsTensorImage\n" +
-      "        val styledImageBuffer : TensorBuffer = styleTransferOutputs.styledImageAsTensorBuffer\n" +
-      "        styleTransferModel.close()\n" +
-      "    }\n" +
-      "}"
-    );
+      PsiFile activityFile = myFixture.addFileToProject(
+        "/src/p1/p2/MainActivity.kt",
+        // language=kotlin
+        "package p1.p2\n" +
+        "\n" +
+        "import android.app.Activity\n" +
+        "import android.os.Bundle\n" +
+        "import android.graphics.RectF\n" +
+        "import android.util.Log\n" +
+        "import kotlin.collections.List\n" +
+        "import org.tensorflow.lite.support.image.TensorImage\n" +
+        "import org.tensorflow.lite.support.label.Category\n" +
+        "import org.tensorflow.lite.support.model.Model\n" +
+        "import org.tensorflow.lite.support.tensorbuffer.TensorBuffer\n" +
+        "import p1.p2.ml.MobilenetModel\n" +
+        "import p1.p2.ml.SsdModel\n" +
+        "import p1.p2.ml.SsdModelV2\n" +
+        "import p1.p2.ml.StyleTransferModel\n" +
+        "\n" +
+        "class MainActivity : Activity() {\n" +
+        "    @Suppress(\"DEPRECATION\", \"UNUSED_VARIABLE\")" +
+        "    override fun onCreate(savedInstanceState: Bundle?) {\n" +
+        "        super.onCreate(savedInstanceState)\n" +
+        "        val options = Model.Options()\n" +
+        "        val tensorImage = TensorImage()\n" +
+        "        val tensorBuffer = TensorBuffer()\n" +
+        "\n" +
+        "        val mobilenetModel : MobilenetModel = MobilenetModel.newInstance(this)\n" +
+        "        val mobilenetOutputs : MobilenetModel.Outputs = mobilenetModel.process(tensorImage)\n" +
+        "        val mobilenetOutputs2 : MobilenetModel.Outputs = mobilenetModel.process(tensorBuffer)\n" +
+        "        val probability : List<Category> = mobilenetOutputs.probabilityAsCategoryList\n" +
+        "        val probabilityBuffer : TensorBuffer = mobilenetOutputs.probabilityAsTensorBuffer\n" +
+        "        mobilenetModel.close()\n" +
+        "\n" +
+        "        val ssdModel : SsdModel = SsdModel.newInstance(this, options)\n" +
+        "        val ssdOutputs : SsdModel.Outputs = ssdModel.process(tensorImage)\n" +
+        "        val ssdOutputs2 : SsdModel.Outputs = ssdModel.process(tensorBuffer)\n" +
+        "        val locations : TensorBuffer = ssdOutputs.locationsAsTensorBuffer\n" +
+        "        val classes : TensorBuffer = ssdOutputs.classesAsTensorBuffer\n" +
+        "        val scores : TensorBuffer = ssdOutputs.scoresAsTensorBuffer\n" +
+        "        val numberofdetections : TensorBuffer = ssdOutputs.numberOfDetectionsAsTensorBuffer\n" +
+        "        ssdModel.close()\n" +
+        "\n" +
+        "        val ssdModelV2: SsdModelV2 = SsdModelV2.newInstance(this);\n" +
+        "        val ssdOutputsV2: SsdModelV2.Outputs = ssdModelV2.process(tensorImage);\n" +
+        "        val ssdOutputsFromBuffer: SsdModelV2.Outputs = ssdModelV2.process(tensorBuffer);\n" +
+        "        val locationsV2: TensorBuffer  = ssdOutputsV2.getLocationsAsTensorBuffer();\n" +
+        "        val classesV2: TensorBuffer = ssdOutputsV2.getClassesAsTensorBuffer();\n" +
+        "        val scoresV2: TensorBuffer = ssdOutputsV2.getScoresAsTensorBuffer();\n" +
+        "        val numberofdetectionsV2: TensorBuffer  = ssdOutputsV2.getNumberOfDetectionsAsTensorBuffer();\n" +
+        "        val results:List<SsdModelV2.DetectionResult> = ssdOutputsV2.getDetectionResultList();\n" +
+        "        val result: SsdModelV2.DetectionResult = results.get(0);\n" +
+        "        val label: String = result.getClassesAsString();\n" +
+        "        val boundingBox: RectF = result.getLocationsAsRectF();\n" +
+        "        val score = result.getScoresAsFloat();\n" +
+        "        ssdModel.close();\n" +
+        "\n" +
+        "        val styleTransferModel : StyleTransferModel = StyleTransferModel.newInstance(this, options)\n" +
+        "        val styleTransferOutputs : StyleTransferModel.Outputs = styleTransferModel.process(tensorImage, tensorBuffer)\n" +
+        "        val styleTransferOutputs2 : StyleTransferModel.Outputs = styleTransferModel.process(tensorBuffer, tensorBuffer)\n" +
+        "        val styledImage : TensorImage = styleTransferOutputs.styledImageAsTensorImage\n" +
+        "        val styledImageBuffer : TensorBuffer = styleTransferOutputs.styledImageAsTensorBuffer\n" +
+        "        styleTransferModel.close()\n" +
+        "    }\n" +
+        "}"
+      );
 
-    myFixture.configureFromExistingVirtualFile(activityFile.getVirtualFile());
+      myFixture.configureFromExistingVirtualFile(activityFile.getVirtualFile());
+    });
     myFixture.checkHighlighting();
   }
 
   @Test
+  @RunsInEdt(writeIntent = false)
   public void testHighlighting_modelWithoutMetadata_kotlin() {
-    setupProjectWithKotlin(AGP_VERSION_SUPPORTING_ML);
-    VirtualFile modelVirtualFile = myFixture.copyFileToProject("mobilenet_quant_no_metadata.tflite", "ml/my_plain_model.tflite");
+    EdtTestUtil.runInEdtAndWait(() -> {
+      setupProjectWithKotlin(AGP_VERSION_SUPPORTING_ML);
+      VirtualFile modelVirtualFile = myFixture.copyFileToProject("mobilenet_quant_no_metadata.tflite", "ml/my_plain_model.tflite");
 
-    PsiFile activityFile = myFixture.addFileToProject(
-      "/src/p1/p2/MainActivity.kt",
-      // language=kotlin
-      "package p1.p2\n" +
-      "\n" +
-      "import android.app.Activity\n" +
-      "import android.os.Bundle\n" +
-      "import p1.p2.ml.MyPlainModel\n" +
-      "import android.util.Log\n" +
-      "import org.tensorflow.lite.support.tensorbuffer.TensorBuffer;\n" +
-      "\n" +
-      "class MainActivity : Activity() {\n" +
-      "    override fun onCreate(savedInstanceState: Bundle?) {\n" +
-      "        super.onCreate(savedInstanceState)\n" +
-      "        val inputFeature = TensorBuffer()\n" +
-      "        val mymodel = MyPlainModel.newInstance(this)\n" +
-      "        val outputs = mymodel.process(inputFeature)\n" +
-      "        val outputFeature = outputs.outputFeature0AsTensorBuffer\n" +
-      "        Log.d(\"TAG\", outputFeature.toString())\n" +
-      "    }\n" +
-      "}"
-    );
+      PsiFile activityFile = myFixture.addFileToProject(
+        "/src/p1/p2/MainActivity.kt",
+        // language=kotlin
+        "package p1.p2\n" +
+        "\n" +
+        "import android.app.Activity\n" +
+        "import android.os.Bundle\n" +
+        "import p1.p2.ml.MyPlainModel\n" +
+        "import android.util.Log\n" +
+        "import org.tensorflow.lite.support.tensorbuffer.TensorBuffer;\n" +
+        "\n" +
+        "class MainActivity : Activity() {\n" +
+        "    override fun onCreate(savedInstanceState: Bundle?) {\n" +
+        "        super.onCreate(savedInstanceState)\n" +
+        "        val inputFeature = TensorBuffer()\n" +
+        "        val mymodel = MyPlainModel.newInstance(this)\n" +
+        "        val outputs = mymodel.process(inputFeature)\n" +
+        "        val outputFeature = outputs.outputFeature0AsTensorBuffer\n" +
+        "        Log.d(\"TAG\", outputFeature.toString())\n" +
+        "    }\n" +
+        "}"
+      );
 
-    myFixture.configureFromExistingVirtualFile(activityFile.getVirtualFile());
+      myFixture.configureFromExistingVirtualFile(activityFile.getVirtualFile());
+    });
     myFixture.checkHighlighting();
   }
 
   @Test
+  @RunsInEdt(writeIntent = false)
   public void testHighlighting_modelFileOverwriting() {
-    setupProject(AGP_VERSION_SUPPORTING_ML);
     String targetModelFilePath = "ml/my_model.tflite";
-    VirtualFile modelFile = myFixture.copyFileToProject("mobilenet_quant_metadata.tflite", targetModelFilePath);
+    EdtTestUtil.runInEdtAndWait(() -> {
+      setupProject(AGP_VERSION_SUPPORTING_ML);
+      myFixture.copyFileToProject("mobilenet_quant_metadata.tflite", targetModelFilePath);
 
-    PsiFile activityFile = myFixture.addFileToProject(
-      "/src/p1/p2/MainActivity.java",
-      // language=java
-      "package p1.p2;\n" +
-      "\n" +
-      "import android.app.Activity;\n" +
-      "import android.os.Bundle;\n" +
-      "import java.lang.String;\n" +
-      "import java.util.Map;\n" +
-      "import java.util.List;\n" +
-      "import org.tensorflow.lite.support.image.TensorImage;\n" +
-      "import org.tensorflow.lite.support.label.Category;\n" +
-      "import java.io.IOException;\n" +
-      "import p1.p2.ml.MyModel;\n" +
-      "\n" +
-      "public class MainActivity extends Activity {\n" +
-      "    @Override\n" +
-      "    protected void onCreate(Bundle savedInstanceState) {\n" +
-      "        super.onCreate(savedInstanceState);\n" +
-      "        try {\n" +
-      "            MyModel myModel = MyModel.newInstance(this);\n" +
-      "            TensorImage image = null;\n" +
-      "            MyModel.Outputs outputs = myModel.process(image);\n" +
-      "            List<Category> categoryList = outputs.getProbabilityAsCategoryList();\n" +
-      "        } catch (IOException e) {};\n" +
-      "    }\n" +
-      "}"
-    );
+      PsiFile activityFile = myFixture.addFileToProject(
+        "/src/p1/p2/MainActivity.java",
+        // language=java
+        "package p1.p2;\n" +
+        "\n" +
+        "import android.app.Activity;\n" +
+        "import android.os.Bundle;\n" +
+        "import java.lang.String;\n" +
+        "import java.util.Map;\n" +
+        "import java.util.List;\n" +
+        "import org.tensorflow.lite.support.image.TensorImage;\n" +
+        "import org.tensorflow.lite.support.label.Category;\n" +
+        "import java.io.IOException;\n" +
+        "import p1.p2.ml.MyModel;\n" +
+        "\n" +
+        "public class MainActivity extends Activity {\n" +
+        "    @Override\n" +
+        "    protected void onCreate(Bundle savedInstanceState) {\n" +
+        "        super.onCreate(savedInstanceState);\n" +
+        "        try {\n" +
+        "            MyModel myModel = MyModel.newInstance(this);\n" +
+        "            TensorImage image = null;\n" +
+        "            MyModel.Outputs outputs = myModel.process(image);\n" +
+        "            List<Category> categoryList = outputs.getProbabilityAsCategoryList();\n" +
+        "        } catch (IOException e) {};\n" +
+        "    }\n" +
+        "}"
+      );
 
-    myFixture.configureFromExistingVirtualFile(activityFile.getVirtualFile());
+      myFixture.configureFromExistingVirtualFile(activityFile.getVirtualFile());
+    });
     myFixture.checkHighlighting();
 
-    // Overwrites the target model file and then verify the light class gets updated.
-    modelFile = myFixture.copyFileToProject("style_transfer_quant_metadata.tflite", targetModelFilePath);
+    EdtTestUtil.runInEdtAndWait(() -> {
+      // Overwrites the target model file and then verify the light class gets updated.
+      myFixture.copyFileToProject("style_transfer_quant_metadata.tflite", targetModelFilePath);
 
-    activityFile = myFixture.addFileToProject(
-      "/src/p1/p2/MainActivity2.java",
-      // language=java
-      "package p1.p2;\n" +
-      "\n" +
-      "import android.app.Activity;\n" +
-      "import android.os.Bundle;\n" +
-      "import java.lang.String;\n" +
-      "import java.util.Map;\n" +
-      "import org.tensorflow.lite.support.image.TensorImage;\n" +
-      "import org.tensorflow.lite.support.tensorbuffer.TensorBuffer;\n" +
-      "import java.io.IOException;\n" +
-      "import p1.p2.ml.MyModel;\n" +
-      "\n" +
-      "public class MainActivity2 extends Activity {\n" +
-      "    @Override\n" +
-      "    protected void onCreate(Bundle savedInstanceState) {\n" +
-      "        super.onCreate(savedInstanceState);\n" +
-      "        try {\n" +
-      "            TensorImage image = null;\n" +
-      "            TensorBuffer stylearray = null;\n" +
-      "            MyModel myModel = MyModel.newInstance(this);\n" +
-      "            MyModel.Outputs outputs = myModel.process(image, stylearray);\n" +
-      "            TensorImage styledimage = outputs.getStyledImageAsTensorImage();\n" +
-      "        } catch (IOException e) {};\n" +
-      "    }\n" +
-      "}"
-    );
+      PsiFile activityFile = myFixture.addFileToProject(
+        "/src/p1/p2/MainActivity2.java",
+        // language=java
+        "package p1.p2;\n" +
+        "\n" +
+        "import android.app.Activity;\n" +
+        "import android.os.Bundle;\n" +
+        "import java.lang.String;\n" +
+        "import java.util.Map;\n" +
+        "import org.tensorflow.lite.support.image.TensorImage;\n" +
+        "import org.tensorflow.lite.support.tensorbuffer.TensorBuffer;\n" +
+        "import java.io.IOException;\n" +
+        "import p1.p2.ml.MyModel;\n" +
+        "\n" +
+        "public class MainActivity2 extends Activity {\n" +
+        "    @Override\n" +
+        "    protected void onCreate(Bundle savedInstanceState) {\n" +
+        "        super.onCreate(savedInstanceState);\n" +
+        "        try {\n" +
+        "            TensorImage image = null;\n" +
+        "            TensorBuffer stylearray = null;\n" +
+        "            MyModel myModel = MyModel.newInstance(this);\n" +
+        "            MyModel.Outputs outputs = myModel.process(image, stylearray);\n" +
+        "            TensorImage styledimage = outputs.getStyledImageAsTensorImage();\n" +
+        "        } catch (IOException e) {};\n" +
+        "    }\n" +
+        "}"
+      );
 
-    myFixture.configureFromExistingVirtualFile(activityFile.getVirtualFile());
+      myFixture.configureFromExistingVirtualFile(activityFile.getVirtualFile());
+    });
 /* b/215645288
     myFixture.checkHighlighting();
 b/215645288 */
@@ -908,34 +940,37 @@ b/215645288 */
   }
 
   @Test
+  @RunsInEdt(writeIntent = false)
   public void testModelApiGenEventIsLogged() throws Exception {
-    setupProject(AGP_VERSION_SUPPORTING_ML);
     TestUsageTracker usageTracker = new TestUsageTracker(new VirtualTimeScheduler());
     UsageTracker.setWriterForTest(usageTracker);
 
-    VirtualFile mobilenetModelFile = myFixture.copyFileToProject("mobilenet_quant_metadata.tflite", "ml/mobilenet_model.tflite");
+    EdtTestUtil.runInEdtAndWait(() -> {
+      setupProject(AGP_VERSION_SUPPORTING_ML);
+      VirtualFile mobilenetModelFile = myFixture.copyFileToProject("mobilenet_quant_metadata.tflite", "ml/mobilenet_model.tflite");
 
-    PsiFile activityFile = myFixture.addFileToProject(
-      "/src/p1/p2/MainActivity.java",
-      // language=java
-      "package p1.p2;\n" +
-      "\n" +
-      "import android.app.Activity;\n" +
-      "import android.os.Bundle;\n" +
-      "import java.io.IOException;\n" +
-      "import p1.p2.ml.MobilenetModel;\n" +
-      "\n" +
-      "public class MainActivity extends Activity {\n" +
-      "    @Override\n" +
-      "    protected void onCreate(Bundle savedInstanceState) {\n" +
-      "        super.onCreate(savedInstanceState);\n" +
-      "        try {\n" +
-      "            MobilenetModel mobilenetModel = MobilenetModel.newInstance(this);\n" +
-      "        } catch (IOException e) {};\n" +
-      "    }\n" +
-      "}"
-    );
-    myFixture.configureFromExistingVirtualFile(activityFile.getVirtualFile());
+      PsiFile activityFile = myFixture.addFileToProject(
+        "/src/p1/p2/MainActivity.java",
+        // language=java
+        "package p1.p2;\n" +
+        "\n" +
+        "import android.app.Activity;\n" +
+        "import android.os.Bundle;\n" +
+        "import java.io.IOException;\n" +
+        "import p1.p2.ml.MobilenetModel;\n" +
+        "\n" +
+        "public class MainActivity extends Activity {\n" +
+        "    @Override\n" +
+        "    protected void onCreate(Bundle savedInstanceState) {\n" +
+        "        super.onCreate(savedInstanceState);\n" +
+        "        try {\n" +
+        "            MobilenetModel mobilenetModel = MobilenetModel.newInstance(this);\n" +
+        "        } catch (IOException e) {};\n" +
+        "    }\n" +
+        "}"
+      );
+      myFixture.configureFromExistingVirtualFile(activityFile.getVirtualFile());
+    });
     myFixture.checkHighlighting();
 
     List<MlModelBindingEvent> loggedUsageList =

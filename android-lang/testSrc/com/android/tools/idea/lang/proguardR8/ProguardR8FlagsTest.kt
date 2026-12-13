@@ -18,13 +18,15 @@ package com.android.tools.idea.lang.proguardR8
 import com.android.tools.idea.testing.highlightedAs
 import com.intellij.lang.annotation.HighlightSeverity
 import com.intellij.openapi.fileTypes.LanguageFileType
+import com.intellij.testFramework.runInEdtAndWait
 import org.jetbrains.android.JavaCodeInsightFixtureAdtTestCase
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.junit.runners.Parameterized
 
 abstract class ProguardR8FlagsTestCase : JavaCodeInsightFixtureAdtTestCase() {
-  override fun setUp() {
+  override fun runInDispatchThread(): Boolean = false
+  override fun setUp() = runInEdtAndWait {
     super.setUp()
     // Only turn on expensive keep rule inspections
     myFixture.enableInspections(ProguardR8InvalidFlagInspection::class.java)

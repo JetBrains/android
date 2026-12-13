@@ -20,6 +20,11 @@ import com.android.SdkConstants;
 import com.android.resources.ResourceConstants;
 
 public class AndroidTransitionDomTest extends AndroidDomTestCase {
+  @Override
+  protected boolean runInDispatchThread() {
+    return false;
+  }
+
   public AndroidTransitionDomTest() {
     super("dom/transition");
   }

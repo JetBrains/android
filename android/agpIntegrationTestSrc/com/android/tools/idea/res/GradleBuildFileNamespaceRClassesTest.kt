@@ -33,6 +33,7 @@ import com.intellij.openapi.project.guessProjectDir
 import com.intellij.psi.PsiClass
 import com.intellij.testFramework.RunsInEdt
 import com.intellij.testFramework.VfsTestUtil
+import com.intellij.testFramework.runInEdtAndWait
 import java.io.File
 import org.jetbrains.android.dom.inspections.AndroidDomInspection
 import org.junit.Before
@@ -47,7 +48,7 @@ class GradleBuildFileNamespaceRClassesTest {
   val fixture by lazy { projectRule.fixture }
 
   @Before
-  fun setup() {
+  fun setup() = runInEdtAndWait {
     projectRule.loadProject(TestProjectPaths.PROJECT_WITH_APP_AND_LIB_DEPENDENCY) { projectRoot ->
       VfsTestUtil.createFile(
         project.guessProjectDir()!!,
@@ -124,166 +125,188 @@ class GradleBuildFileNamespaceRClassesTest {
 
   // Regression test for b/202006729
   @Test
+  @RunsInEdt(writeIntent = false)
   fun testManifestActivityXml() {
-    val virtualFile = project.guessProjectDir()!!.findFileByRelativePath("lib/src/main/AndroidManifest.xml")
-    fixture.openFileInEditor(virtualFile!!)
+    runInEdtAndWait {
+      val virtualFile = project.guessProjectDir()!!.findFileByRelativePath("lib/src/main/AndroidManifest.xml")
+      fixture.openFileInEditor(virtualFile!!)
 
-    // Checking that the basic AndroidManifest.xml file resolves correctly.
+      // Checking that the basic AndroidManifest.xml file resolves correctly.
+    }
     fixture.checkHighlighting()
 
-    // Add activity to the Manifest tag.
-    fixture.moveCaret("""xmlns:android="http://schemas.android.com/apk/res/android">|""")
-    fixture.editor.executeAndSave {
-      insertText(
-        """
+    runInEdtAndWait {
+      // Add activity to the Manifest tag.
+      fixture.moveCaret("""xmlns:android="http://schemas.android.com/apk/res/android">|""")
+      fixture.editor.executeAndSave {
+        insertText(
+          """
 
-        <application>
-          <activity
-              android:name="com.example.foo.libmodule.BasicActivity" />
-        </application>
-        """
-          .trimIndent()
-      )
+          <application>
+            <activity
+                android:name="com.example.foo.libmodule.BasicActivity" />
+          </application>
+          """
+            .trimIndent()
+        )
+      }
     }
     fixture.checkHighlighting()
 
     fixture.checkHighlighting()
 
-    // Remove the package prefix to the class name
-    fixture.editor.executeAndSave { replaceText("""com.example.foo.libmodule.BasicActivity""", """.BasicActivity""") }
+    runInEdtAndWait {
+      // Remove the package prefix to the class name
+      fixture.editor.executeAndSave { replaceText("""com.example.foo.libmodule.BasicActivity""", """.BasicActivity""") }
+    }
 
     fixture.checkHighlighting()
-    fixture.moveCaret("Basic|Activity")
-    val elementAtCaret = fixture.elementAtCaret
-    assertThat(elementAtCaret).isInstanceOf(PsiClass::class.java)
-    assertThat((elementAtCaret as PsiClass).name).isEqualTo("BasicActivity")
+    runInEdtAndWait {
+      fixture.moveCaret("Basic|Activity")
+      val elementAtCaret = fixture.elementAtCaret
+      assertThat(elementAtCaret).isInstanceOf(PsiClass::class.java)
+      assertThat((elementAtCaret as PsiClass).name).isEqualTo("BasicActivity")
+    }
   }
 
   @Test
+  @RunsInEdt(writeIntent = false)
   fun testAppResources() {
-    val rClassUsageFile =
-      VfsTestUtil.createFile(
-        project.guessProjectDir()!!,
-        "app/src/main/java/com/example/projectwithappandlib/app/RClassAndroid.java",
-        // language=java
-        """
+    runInEdtAndWait {
+      val rClassUsageFile =
+        VfsTestUtil.createFile(
+          project.guessProjectDir()!!,
+          "app/src/main/java/com/example/projectwithappandlib/app/RClassAndroid.java",
+          // language=java
+          """
+          package com.example.projectwithappandlib.app;
+
+          public class RClassAndroid {
+              void useResources() {
+                 int[] id = new int[] {
+                  // Module R class resources work as normal
+                  //    resource from app module:
+                  R.string.app_name,
+                  //    resource from lib module not recognized because of non-transitive R classes
+                  R.string.${"libResource" highlightedAs HighlightSeverity.ERROR},
+
+                  // Fully qualified reference to lib module with package name from manifest:
+                  com.example.projectwithappandlib.lib.${"R" highlightedAs HighlightSeverity.ERROR}.string.libResource,
+                  // Fully qualified reference to lib module with package name from build.gradle DSL:
+                  com.example.foo.libmodule.R.string.libResource
+                 };
+              }
+          }
+          """
+            .trimIndent(),
+        )
+
+      fixture.configureFromExistingVirtualFile(rClassUsageFile)
+    }
+    fixture.checkHighlighting()
+  }
+
+  @Test
+  @RunsInEdt(writeIntent = false)
+  fun testAppTestResources() {
+    runInEdtAndWait {
+      val androidTest =
+        VfsTestUtil.createFile(
+          project.guessProjectDir()!!,
+          "app/src/androidTest/java/com/example/projectwithappandlib/app/RClassAndroidTest.java",
+          // language=java
+          """
         package com.example.projectwithappandlib.app;
 
-        public class RClassAndroid {
+        public class RClassAndroidTest {
             void useResources() {
                int[] id = new int[] {
-                // Module R class resources work as normal
-                //    resource from app module:
-                R.string.app_name,
-                //    resource from lib module not recognized because of non-transitive R classes
-                R.string.${"libResource" highlightedAs HighlightSeverity.ERROR},
+                // Accessing resources transitively via the app module R Class should fail with non-transitive R classes enabled
+                com.example.projectwithappandlib.app.test.R.string.${caret}appTestResource,
+                com.example.projectwithappandlib.app.test.R.string.${"libResource" highlightedAs HighlightSeverity.ERROR},
+                com.example.projectwithappandlib.app.test.R.color.${"primary_material_dark" highlightedAs HighlightSeverity.ERROR},
 
-                // Fully qualified reference to lib module with package name from manifest:
-                com.example.projectwithappandlib.lib.${"R" highlightedAs HighlightSeverity.ERROR}.string.libResource,
+                // Main resources are not in the test R class:
+                com.example.projectwithappandlib.app.test.R.string.${"app_name" highlightedAs HighlightSeverity.ERROR},
+
+                // Main resources from dependencies are not in R class:
+                com.example.projectwithappandlib.app.test.R.string.${"libTestResource" highlightedAs HighlightSeverity.ERROR},
+
                 // Fully qualified reference to lib module with package name from build.gradle DSL:
-                com.example.foo.libmodule.R.string.libResource
+                com.example.foo.libmodule.R.string.libResource,
+
+                androidx.appcompat.R.color.primary_material_dark,
+
+                R.string.app_name // Main R class is still accessible.
                };
             }
         }
         """
-          .trimIndent(),
-      )
+            .trimIndent(),
+        )
 
-    fixture.configureFromExistingVirtualFile(rClassUsageFile)
+      fixture.configureFromExistingVirtualFile(androidTest)
+    }
     fixture.checkHighlighting()
+
+    runInEdtAndWait {
+      fixture.completeBasic()
+      Truth.assertThat(fixture.lookupElementStrings)
+        .contains(
+          "appTestResource" // app test resources
+        )
+
+      // Private resources are filtered out.
+      Truth.assertThat(fixture.lookupElementStrings).doesNotContain("abc_action_bar_home_description")
+      Truth.assertThat(fixture.lookupElementStrings).doesNotContain("libResource")
+    }
   }
 
   @Test
-  fun testAppTestResources() {
-    val androidTest =
-      VfsTestUtil.createFile(
-        project.guessProjectDir()!!,
-        "app/src/androidTest/java/com/example/projectwithappandlib/app/RClassAndroidTest.java",
-        // language=java
-        """
-      package com.example.projectwithappandlib.app;
-
-      public class RClassAndroidTest {
-          void useResources() {
-             int[] id = new int[] {
-              // Accessing resources transitively via the app module R Class should fail with non-transitive R classes enabled
-              com.example.projectwithappandlib.app.test.R.string.${caret}appTestResource,
-              com.example.projectwithappandlib.app.test.R.string.${"libResource" highlightedAs HighlightSeverity.ERROR},
-              com.example.projectwithappandlib.app.test.R.color.${"primary_material_dark" highlightedAs HighlightSeverity.ERROR},
-
-              // Main resources are not in the test R class:
-              com.example.projectwithappandlib.app.test.R.string.${"app_name" highlightedAs HighlightSeverity.ERROR},
-
-              // Main resources from dependencies are not in R class:
-              com.example.projectwithappandlib.app.test.R.string.${"libTestResource" highlightedAs HighlightSeverity.ERROR},
-
-              // Fully qualified reference to lib module with package name from build.gradle DSL:
-              com.example.foo.libmodule.R.string.libResource,
-
-              androidx.appcompat.R.color.primary_material_dark,
-
-              R.string.app_name // Main R class is still accessible.
-             };
-          }
-      }
-      """
-          .trimIndent(),
-      )
-
-    fixture.configureFromExistingVirtualFile(androidTest)
-    fixture.checkHighlighting()
-
-    fixture.completeBasic()
-    Truth.assertThat(fixture.lookupElementStrings)
-      .contains(
-        "appTestResource" // app test resources
-      )
-
-    // Private resources are filtered out.
-    Truth.assertThat(fixture.lookupElementStrings).doesNotContain("abc_action_bar_home_description")
-    Truth.assertThat(fixture.lookupElementStrings).doesNotContain("libResource")
-  }
-
-  @Test
+  @RunsInEdt(writeIntent = false)
   fun testLibTestResources() {
-    val androidTest =
-      VfsTestUtil.createFile(
-        project.guessProjectDir()!!,
-        "lib/src/androidTest/java/com/example/projectwithappandlib/lib/RClassAndroidTest.java",
-        // language=java
-        """
-      package com.example.projectwithappandlib.lib;
+    runInEdtAndWait {
+      val androidTest =
+        VfsTestUtil.createFile(
+          project.guessProjectDir()!!,
+          "lib/src/androidTest/java/com/example/projectwithappandlib/lib/RClassAndroidTest.java",
+          // language=java
+          """
+        package com.example.projectwithappandlib.lib;
 
-      public class RClassAndroidTest {
-          void useResources() {
-             int[] id = new int[] {
-              com.example.foo.libmodule.test.R.string.${caret}libTestResource,
+        public class RClassAndroidTest {
+            void useResources() {
+               int[] id = new int[] {
+                com.example.foo.libmodule.test.R.string.${caret}libTestResource,
               
-              androidx.appcompat.R.color.primary_material_dark,
+                androidx.appcompat.R.color.primary_material_dark,
 
-              // Main resources are accessible:
-              com.example.foo.libmodule.R.string.libResource,
+                // Main resources are accessible:
+                com.example.foo.libmodule.R.string.libResource,
 
-              ${"R" highlightedAs HighlightSeverity.ERROR}.string.libResource // Main R class is no longer accessible as the package name in build file is
-                                                            // different to the current file.
-             };
-          }
-      }
-      """
-          .trimIndent(),
-      )
+                ${"R" highlightedAs HighlightSeverity.ERROR}.string.libResource // Main R class is no longer accessible as the package name in build file is
+                                                              // different to the current file.
+               };
+            }
+        }
+        """
+            .trimIndent(),
+        )
 
-    fixture.configureFromExistingVirtualFile(androidTest)
+      fixture.configureFromExistingVirtualFile(androidTest)
+    }
     fixture.checkHighlighting()
 
-    fixture.completeBasic()
-    Truth.assertThat(fixture.lookupElementStrings)
-      .contains(
-        "libTestResource" // lib test resources
-      )
+    runInEdtAndWait {
+      fixture.completeBasic()
+      Truth.assertThat(fixture.lookupElementStrings)
+        .contains(
+          "libTestResource" // lib test resources
+        )
 
-    // Private resources are filtered out.
-    Truth.assertThat(fixture.lookupElementStrings).doesNotContain("abc_action_bar_home_description")
-    Truth.assertThat(fixture.lookupElementStrings).doesNotContain("libResource")
+      // Private resources are filtered out.
+      Truth.assertThat(fixture.lookupElementStrings).doesNotContain("abc_action_bar_home_description")
+      Truth.assertThat(fixture.lookupElementStrings).doesNotContain("libResource")
+    }
   }
 }

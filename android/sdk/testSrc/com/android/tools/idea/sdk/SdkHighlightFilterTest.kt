@@ -21,8 +21,7 @@ import com.google.common.truth.Truth.assertThat
 import com.intellij.codeInsight.daemon.ProblemHighlightFilter
 import com.intellij.ide.highlighter.JavaFileType
 import com.intellij.lang.annotation.HighlightSeverity
-import com.intellij.testFramework.EdtRule
-import com.intellij.testFramework.RunsInEdt
+import com.intellij.testFramework.runInEdtAndWait
 import org.junit.Rule
 import org.junit.Test
 
@@ -32,28 +31,28 @@ class SdkHighlightFilterTest {
   // TODO(b/291755082): Update to 34 once 34 sources are published
   @get:Rule val projectRule = AndroidProjectRule.withSdk(AndroidVersion(33))
 
-  @get:Rule val edtRule = EdtRule()
-
   @Test
-  @RunsInEdt
   fun testSdkHighlighting() {
     val fixture = projectRule.fixture
-    val sdkFile = fixture.findClass("android.view.View").navigationElement.containingFile
-    assertThat(sdkFile.fileType).isEqualTo(JavaFileType.INSTANCE) // Should be a source file, not a .class file.
-    assertThat(ProblemHighlightFilter.shouldHighlightFile(sdkFile)).isTrue()
+    runInEdtAndWait {
+      val sdkFile = fixture.findClass("android.view.View").navigationElement.containingFile
+      assertThat(sdkFile.fileType).isEqualTo(JavaFileType.INSTANCE) // Should be a source file, not a .class file.
+      assertThat(ProblemHighlightFilter.shouldHighlightFile(sdkFile)).isTrue()
 
-    // SDK files should have no errors highlighted.
-    fixture.openFileInEditor(sdkFile.virtualFile)
+      // SDK files should have no errors highlighted.
+      fixture.openFileInEditor(sdkFile.virtualFile)
+    }
     assertThat(fixture.doHighlighting(HighlightSeverity.ERROR)).isEmpty()
   }
 
   @Test
-  @RunsInEdt
   fun testNonSdkHighlighting() {
     // Non-SDK files should be highlighted with errors as usual.
     val fixture = projectRule.fixture
-    val nonSdkFile = fixture.addFileToProject("src/Test.kt", "fun main() = Nonexistent.foo()")
-    fixture.openFileInEditor(nonSdkFile.virtualFile)
+    runInEdtAndWait {
+      val nonSdkFile = fixture.addFileToProject("src/Test.kt", "fun main() = Nonexistent.foo()")
+      fixture.openFileInEditor(nonSdkFile.virtualFile)
+    }
     assertThat(fixture.doHighlighting(HighlightSeverity.ERROR)).isNotEmpty()
   }
 }
