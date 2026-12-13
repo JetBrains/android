@@ -57,6 +57,7 @@ import java.util.concurrent.CountDownLatch
 import javax.swing.JTextField
 import kotlin.time.Duration.Companion.seconds
 import org.jetbrains.android.facet.AndroidFacet
+import org.junit.After
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -89,6 +90,19 @@ class StringResourceViewPanelFakeUiTest {
     }
     AppUIExecutor.onWriteThread().run { ResourceLoadingTask(stringResourceViewPanel).queue() }
     waitForCondition(5.seconds) { stringResourceViewPanel.table.data != null }
+  }
+
+  /**
+   * A test that edits a field sends `focusGained` to the field by hand.
+   * Swing then keeps the field in the `AppContext` as the last focused text component, and the field reaches the project.
+   * A focus event of a new field replaces it.
+   */
+  @After
+  fun forgetFocusedTextField() {
+    invokeAndWaitIfNeeded {
+      val field = JTextField()
+      field.focusListeners.forEach { it.focusGained(FocusEvent(field, FocusEvent.FOCUS_GAINED)) }
+    }
   }
 
   @Test
