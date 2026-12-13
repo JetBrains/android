@@ -22,6 +22,7 @@ import com.android.tools.idea.testing.AndroidGradleProjectRule
 import com.android.tools.idea.testing.TestProjectPaths
 import com.android.tools.idea.testing.onEdt
 import com.intellij.testFramework.RunsInEdt
+import com.intellij.testFramework.runInEdtAndWait
 import org.junit.After
 import org.junit.Before
 import org.junit.Ignore
@@ -29,35 +30,37 @@ import org.junit.Rule
 import org.junit.Test
 
 @Ignore("390226821")
-@RunsInEdt
+@RunsInEdt(writeIntent = false)
 class DeclarativeUnresolvedReferenceTest {
   @get:Rule val projectRule = AndroidGradleProjectRule().onEdt()
 
   @Before
-  fun setUp() {
+  fun setUp() = runInEdtAndWait {
     DeclarativeIdeSupport.override(true)
     projectRule.fixture.enableInspections(DeclarativeUnresolvedReferenceInspection::class.java)
   }
 
   @After
-  fun tearDown() {
+  fun tearDown() = runInEdtAndWait {
     DeclarativeIdeSupport.clearOverride()
   }
 
   @Test
   fun testWrongReference() {
-    projectRule.loadProject(TestProjectPaths.SIMPLE_APPLICATION_MULTI_VERSION_CATALOG)
-    val file =
-      projectRule.fixture.createFile(
-        FN_BUILD_GRADLE_DECLARATIVE,
-        """
-        dependencies {
-          implementation(libs.<warning descr="Cannot resolve symbol 'libs.some-guava'">some.guava</warning>)
-        }
-        """
-          .trimIndent(),
-      )
-    projectRule.fixture.openFileInEditor(file)
+    runInEdtAndWait {
+      projectRule.loadProject(TestProjectPaths.SIMPLE_APPLICATION_MULTI_VERSION_CATALOG)
+      val file =
+        projectRule.fixture.createFile(
+          FN_BUILD_GRADLE_DECLARATIVE,
+          """
+          dependencies {
+            implementation(libs.<warning descr="Cannot resolve symbol 'libs.some-guava'">some.guava</warning>)
+          }
+          """
+            .trimIndent(),
+        )
+      projectRule.fixture.openFileInEditor(file)
+    }
     projectRule.fixture.checkHighlighting()
   }
 }
