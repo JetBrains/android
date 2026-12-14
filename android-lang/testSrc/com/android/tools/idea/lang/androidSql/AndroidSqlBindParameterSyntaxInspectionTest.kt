@@ -15,15 +15,17 @@ package com.android.tools.idea.lang.androidSql
 
 import com.android.tools.idea.lang.androidSql.room.RoomBindParameterSyntaxInspection
 import com.intellij.testFramework.LightProjectDescriptor
+import com.intellij.testFramework.runInEdtAndWait
 import org.jetbrains.android.AndroidFacetProjectDescriptor
 import org.jetbrains.android.LightJavaCodeInsightFixtureAdtTestCase
 
 class AndroidSqlBindParameterSyntaxInspectionTest : LightJavaCodeInsightFixtureAdtTestCase() {
+  override fun runInDispatchThread(): Boolean = false
 
   /** Uses a descriptor that gives us the Android SDK. */
   override fun getProjectDescriptor(): LightProjectDescriptor = AndroidFacetProjectDescriptor
 
-  override fun setUp() {
+  override fun setUp() = runInEdtAndWait {
     super.setUp()
     createStubRoomClasses(myFixture)
     myFixture.enableInspections(RoomBindParameterSyntaxInspection::class.java)

@@ -27,6 +27,7 @@ import com.android.tools.idea.testing.IdeComponents
 import com.android.tools.idea.testing.caret
 import com.google.common.truth.Truth.assertThat
 import com.intellij.ide.highlighter.JavaFileType
+import com.intellij.testFramework.runInEdtAndWait
 import com.intellij.util.concurrency.EdtExecutorService
 import icons.StudioIcons
 import kotlin.coroutines.EmptyCoroutineContext
@@ -36,6 +37,8 @@ import org.jetbrains.ide.PooledThreadExecutor
 import org.mockito.kotlin.mock
 
 class RunSqliteStatementAnnotatorTest : LightJavaCodeInsightFixtureAdtTestCase() {
+  override fun runInDispatchThread(): Boolean = false
+
   private lateinit var ideComponents: IdeComponents
 
   private lateinit var databaseInspectorProjectService: DatabaseInspectorProjectService
@@ -44,7 +47,7 @@ class RunSqliteStatementAnnotatorTest : LightJavaCodeInsightFixtureAdtTestCase()
   private val taskExecutor = PooledThreadExecutor.INSTANCE
   private val scope = CoroutineScope(EmptyCoroutineContext)
 
-  override fun setUp() {
+  override fun setUp() = runInEdtAndWait {
     super.setUp()
     sqliteDatabaseId1 = SqliteDatabaseId.fromLiveDatabase("db1", 1)
 
@@ -73,7 +76,9 @@ class RunSqliteStatementAnnotatorTest : LightJavaCodeInsightFixtureAdtTestCase()
   }
 
   fun testRunIconWhenDatabaseIsOpen() {
-    databaseInspectorProjectService.openSqliteDatabase(sqliteDatabaseId1, getMockLiveDatabaseConnection())
+    runInEdtAndWait {
+      databaseInspectorProjectService.openSqliteDatabase(sqliteDatabaseId1, getMockLiveDatabaseConnection())
+    }
 
     myFixture.configureByText(
       JavaFileType.INSTANCE,
@@ -97,7 +102,9 @@ class RunSqliteStatementAnnotatorTest : LightJavaCodeInsightFixtureAdtTestCase()
   }
 
   fun testRendererVisibleWhenSqlStatementMadeOfMultipleStrings() {
-    databaseInspectorProjectService.openSqliteDatabase(sqliteDatabaseId1, getMockLiveDatabaseConnection())
+    runInEdtAndWait {
+      databaseInspectorProjectService.openSqliteDatabase(sqliteDatabaseId1, getMockLiveDatabaseConnection())
+    }
 
     myFixture.configureByText(
       JavaFileType.INSTANCE,
@@ -121,7 +128,9 @@ class RunSqliteStatementAnnotatorTest : LightJavaCodeInsightFixtureAdtTestCase()
   }
 
   fun testAnnotatorWorksWithKotlin() {
-    databaseInspectorProjectService.openSqliteDatabase(sqliteDatabaseId1, getMockLiveDatabaseConnection())
+    runInEdtAndWait {
+      databaseInspectorProjectService.openSqliteDatabase(sqliteDatabaseId1, getMockLiveDatabaseConnection())
+    }
 
     myFixture.configureByText(
       JavaFileType.INSTANCE,

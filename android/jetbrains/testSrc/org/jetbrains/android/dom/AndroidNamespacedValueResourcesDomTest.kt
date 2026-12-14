@@ -26,8 +26,10 @@ import com.intellij.lang.annotation.HighlightSeverity.ERROR
 import com.intellij.openapi.util.registry.Registry
 import com.intellij.psi.util.parentOfType
 import com.intellij.psi.xml.XmlTag
+import com.intellij.testFramework.UITestUtil
 import com.intellij.testFramework.fixtures.IdeaProjectTestFixture
 import com.intellij.testFramework.fixtures.TestFixtureBuilder
+import com.intellij.testFramework.runInEdtAndWait
 import org.jetbrains.android.AndroidGotoDeclarationHandlerTestBase
 import org.jetbrains.android.AndroidTestCase
 import org.jetbrains.android.dom.inspections.AndroidDomInspection
@@ -41,6 +43,7 @@ import org.jetbrains.android.facet.AndroidFacet
  * Namespaced equivalent of [AndroidValueResourcesTest], covers features that have been fixed to work in namespaced projects.
  */
 class AndroidNamespacedValueResourcesDomTest : AndroidTestCase() {
+  override fun runInDispatchThread(): Boolean = false
 
   private val libRes
     get() = getAdditionalModulePath("lib") + "/res"
@@ -53,35 +56,40 @@ class AndroidNamespacedValueResourcesDomTest : AndroidTestCase() {
   }
 
   override fun setUp() {
-    super.setUp()
+    UITestUtil.replaceIdeEventQueueSafely()
+    runInEdtAndWait {
+      super.setUp()
 
-    myFixture.enableInspections(
-      AndroidDomInspection::class.java,
-      AndroidUnknownAttributeInspection::class.java,
-      AndroidElementNotAllowedInspection::class.java,
-      XmlUnusedNamespaceInspection::class.java,
-    )
+      myFixture.enableInspections(
+        AndroidDomInspection::class.java,
+        AndroidUnknownAttributeInspection::class.java,
+        AndroidElementNotAllowedInspection::class.java,
+        XmlUnusedNamespaceInspection::class.java,
+      )
 
-    enableNamespacing(myFacet, "com.example.app")
-    enableNamespacing(AndroidFacet.getInstance(getAdditionalModuleByName("lib")!!)!!, "com.example.lib")
+      enableNamespacing(myFacet, "com.example.app")
+      enableNamespacing(AndroidFacet.getInstance(getAdditionalModuleByName("lib")!!)!!, "com.example.lib")
 
-    myFixture.addFileToProject(
-      "$libRes/values/strings.xml",
-      // language=xml
-      """
-      <!--suppress ALL -->
-      <resources>
-        <string name="hello">Hello from lib</string>
-      </resources>
-      """
-        .trimIndent(),
-    )
+      myFixture.addFileToProject(
+        "$libRes/values/strings.xml",
+        // language=xml
+        """
+        <!--suppress ALL -->
+        <resources>
+          <string name="hello">Hello from lib</string>
+        </resources>
+        """
+          .trimIndent(),
+      )
 
-    // Some tests trigger a large list of possible completions.
-    Registry.get("ide.completion.variant.limit").setValue(2000, testRootDisposable)
+      // Some tests trigger a large list of possible completions.
+      Registry.get("ide.completion.variant.limit").setValue(2000, testRootDisposable)
+    }
   }
 
-  fun testDifferentNamespacesCompletion() {
+  override fun tearDown() = runInEdtAndWait { super.tearDown() }
+
+  fun testDifferentNamespacesCompletion() = runInEdtAndWait {
     val values =
       myFixture.addFileToProject(
         "res/values/values.xml",
@@ -100,7 +108,7 @@ class AndroidNamespacedValueResourcesDomTest : AndroidTestCase() {
       .containsExactly("@android:", "@string/app_string", "@string/some_string", "@com.example.lib:string/hello")
   }
 
-  fun testNamespaceReferenceGotoDeclarationValues() {
+  fun testNamespaceReferenceGotoDeclarationValues() = runInEdtAndWait {
     val values =
       myFixture.addFileToProject(
         "res/values/values.xml",
@@ -130,7 +138,7 @@ class AndroidNamespacedValueResourcesDomTest : AndroidTestCase() {
       )
   }
 
-  fun testNamespaceReferenceGotoDeclarationLayout() {
+  fun testNamespaceReferenceGotoDeclarationLayout() = runInEdtAndWait {
     val layout =
       myFixture.addFileToProject(
         "res/layout/activity_main.xml",
@@ -187,11 +195,11 @@ class AndroidNamespacedValueResourcesDomTest : AndroidTestCase() {
           .trimIndent(),
       )
 
-    myFixture.configureFromExistingVirtualFile(values.virtualFile)
+    runInEdtAndWait { myFixture.configureFromExistingVirtualFile(values.virtualFile) }
     myFixture.checkHighlighting(true, false, false)
   }
 
-  fun testDifferentNamespacesPrefixCompletion() {
+  fun testDifferentNamespacesPrefixCompletion() = runInEdtAndWait {
     val values =
       myFixture.addFileToProject(
         "res/values/values.xml",
@@ -232,7 +240,7 @@ class AndroidNamespacedValueResourcesDomTest : AndroidTestCase() {
           .trimIndent(),
       )
 
-    myFixture.configureFromExistingVirtualFile(values.virtualFile)
+    runInEdtAndWait { myFixture.configureFromExistingVirtualFile(values.virtualFile) }
     myFixture.checkHighlighting(true, false, false)
   }
 
@@ -248,10 +256,10 @@ class AndroidNamespacedValueResourcesDomTest : AndroidTestCase() {
       """
           .trimIndent(),
       )
-    myFixture.configureFromExistingVirtualFile(values.virtualFile)
+    runInEdtAndWait { myFixture.configureFromExistingVirtualFile(values.virtualFile) }
     myFixture.checkHighlighting()
 
-    myFixture.renameElementAtCaret("newName")
+    runInEdtAndWait { myFixture.renameElementAtCaret("newName") }
     myFixture.checkResult(
       """
         <resources xmlns:newName="http://schemas.android.com/apk/res/com.example.lib">
@@ -262,7 +270,7 @@ class AndroidNamespacedValueResourcesDomTest : AndroidTestCase() {
         .trimIndent()
     )
 
-    myFixture.goToElementAtCaret()
+    runInEdtAndWait { myFixture.goToElementAtCaret() }
     myFixture.checkResult(
       """
         <resources xmlns:${caret}newName="http://schemas.android.com/apk/res/com.example.lib">
@@ -286,10 +294,10 @@ class AndroidNamespacedValueResourcesDomTest : AndroidTestCase() {
       """
           .trimIndent(),
       )
-    myFixture.configureFromExistingVirtualFile(values.virtualFile)
+    runInEdtAndWait { myFixture.configureFromExistingVirtualFile(values.virtualFile) }
     myFixture.checkHighlighting()
 
-    myFixture.goToElementAtCaret()
+    runInEdtAndWait { myFixture.goToElementAtCaret() }
     myFixture.checkResult(
       """
         <resources>
@@ -315,10 +323,10 @@ class AndroidNamespacedValueResourcesDomTest : AndroidTestCase() {
       """
           .trimIndent(),
       )
-    myFixture.configureFromExistingVirtualFile(values.virtualFile)
+    runInEdtAndWait { myFixture.configureFromExistingVirtualFile(values.virtualFile) }
     myFixture.checkHighlighting()
 
-    myFixture.goToElementAtCaret()
+    runInEdtAndWait { myFixture.goToElementAtCaret() }
     myFixture.checkResult(
       """
         <resources>
@@ -330,7 +338,7 @@ class AndroidNamespacedValueResourcesDomTest : AndroidTestCase() {
     )
   }
 
-  fun testAttributeNames() {
+  fun testAttributeNames() = runInEdtAndWait {
     myFixture.addFileToProject(
       "$libRes/values/styles.xml",
       // language=xml
@@ -372,7 +380,7 @@ class AndroidNamespacedValueResourcesDomTest : AndroidTestCase() {
     assertThat(lookupStrings).contains("android:color")
   }
 
-  fun testAttributeValues() {
+  fun testAttributeValues() = runInEdtAndWait {
     myFixture.addFileToProject(
       "$libRes/values/styles.xml",
       // language=xml

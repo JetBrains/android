@@ -21,86 +21,106 @@ import com.android.tools.idea.room.migrations.generators.JavaMigrationTestGenera
 import com.intellij.openapi.command.WriteCommandAction;
 import com.intellij.psi.PsiClass;
 import com.intellij.psi.PsiDirectory;
+import com.intellij.psi.PsiFile;
 import com.intellij.psi.PsiPackage;
+import com.intellij.testFramework.EdtTestUtil;
+import com.intellij.testFramework.UITestUtil;
 import org.jetbrains.android.AndroidTestCase;
 
 public class JavaMigrationTestGeneratorTest extends AndroidTestCase {
   @Override
+  protected boolean runInDispatchThread() {
+    return false;
+  }
+
+  @Override
   protected void setUp() throws Exception {
-    super.setUp();
+    UITestUtil.replaceIdeEventQueueSafely();
+    EdtTestUtil.runInEdtAndWait(() -> {
+      super.setUp();
 
-    myFixture.addClass("package androidx.room.migration;" +
-                       "public abstract class Migration {}");
+      myFixture.addClass("package androidx.room.migration;" +
+                         "public abstract class Migration {}");
 
-    myFixture.addClass("package androidx.sqlite.db;" +
-                       "public abstract class SupportSQLiteDatabase {" +
-                       "public void execSQL(String statement) {}" +
-                       "public void close() {}" +
-                       "}");
+      myFixture.addClass("package androidx.sqlite.db;" +
+                         "public abstract class SupportSQLiteDatabase {" +
+                         "public void execSQL(String statement) {}" +
+                         "public void close() {}" +
+                         "}");
 
-    myFixture.addClass("package org.junit.runner;" +
-                       "public @interface RunWith {" +
-                       "java.lang.Class<androidx.test.ext.junit.runners.AndroidJUnit4> value();" +
-                       "}");
+      myFixture.addClass("package org.junit.runner;" +
+                         "public @interface RunWith {" +
+                         "java.lang.Class<androidx.test.ext.junit.runners.AndroidJUnit4> value();" +
+                         "}");
 
-    myFixture.addClass("package androidx.test.ext.junit.runners;" +
-                       "public class AndroidJUnit4 {}");
-    myFixture.addClass("public class Instrumentation {}");
+      myFixture.addClass("package androidx.test.ext.junit.runners;" +
+                         "public class AndroidJUnit4 {}");
+      myFixture.addClass("public class Instrumentation {}");
 
-    myFixture.addClass("package androidx.room.testing;" +
-                       "public class MigrationTestHelper {" +
-                       "public MigrationTestHelper(" +
-                       "Instrumentation instrumentation, " +
-                       "String assetsFolder, " +
-                       "androidx.sqlite.db.framework.FrameworkSQLiteOpenHelperFactory factory) {}" +
-                       "public androidx.sqlite.db.SupportSQLiteDatabase createDatabase(String name, int version) {}" +
-                       "public androidx.sqlite.db.SupportSQLiteDatabase runMigrationsAndValidate(" +
-                       "String name, int version, boolean validateDroppedTables, androidx.room.migration.Migration... migrations) {}" +
-                       "}");
+      myFixture.addClass("package androidx.room.testing;" +
+                         "public class MigrationTestHelper {" +
+                         "public MigrationTestHelper(" +
+                         "Instrumentation instrumentation, " +
+                         "String assetsFolder, " +
+                         "androidx.sqlite.db.framework.FrameworkSQLiteOpenHelperFactory factory) {}" +
+                         "public androidx.sqlite.db.SupportSQLiteDatabase createDatabase(String name, int version) {}" +
+                         "public androidx.sqlite.db.SupportSQLiteDatabase runMigrationsAndValidate(" +
+                         "String name, int version, boolean validateDroppedTables, androidx.room.migration.Migration... migrations) {}" +
+                         "}");
 
-    myFixture.addClass("package androidx.test.platform.app;" +
-                       "public final class InstrumentationRegistry {" +
-                       "public static Instrumentation getInstrumentation() {}" +
-                       "}");
+      myFixture.addClass("package androidx.test.platform.app;" +
+                         "public final class InstrumentationRegistry {" +
+                         "public static Instrumentation getInstrumentation() {}" +
+                         "}");
 
-    myFixture.addClass("package androidx.sqlite.db.framework;" +
-                       "public final class FrameworkSQLiteOpenHelperFactory {}");
+      myFixture.addClass("package androidx.sqlite.db.framework;" +
+                         "public final class FrameworkSQLiteOpenHelperFactory {}");
 
-    myFixture.addClass("package org.junit;" +
-                       "public @interface Rule {}");
+      myFixture.addClass("package org.junit;" +
+                         "public @interface Rule {}");
 
-    myFixture.addClass("package org.junit;" +
-                       "public @interface Test {}");
+      myFixture.addClass("package org.junit;" +
+                         "public @interface Test {}");
 
-    myFixture.addClass("package org.junit;" +
-                       "public class Assert {" +
-                       "public static void fail(String text) {}" +
-                       "}");
+      myFixture.addClass("package org.junit;" +
+                         "public class Assert {" +
+                         "public static void fail(String text) {}" +
+                         "}");
 
-    myFixture.addClass("package com.example;" +
-                       "class Migration_1_2 extends androidx.room.migration.Migration {}");
+      myFixture.addClass("package com.example;" +
+                         "class Migration_1_2 extends androidx.room.migration.Migration {}");
+    });
+  }
+
+  @Override
+  protected void tearDown() throws Exception {
+    EdtTestUtil.runInEdtAndWait(() -> super.tearDown());
   }
 
   public void testMigrationTestGenerator() {
-    PsiClass databaseClass = myFixture.addClass("package com.example;" +
-                                                "public class AppDatabase {}");
-    PsiPackage targetPackage = myFixture.findPackage("com.example");
-    PsiDirectory targetDirectory = databaseClass.getContainingFile().getParent();
+    PsiFile migrationFile = EdtTestUtil.runInEdtAndGet(() -> {
+      PsiClass databaseClass = myFixture.addClass("package com.example;" +
+                                                  "public class AppDatabase {}");
+      PsiPackage targetPackage = myFixture.findPackage("com.example");
+      PsiDirectory targetDirectory = databaseClass.getContainingFile().getParent();
 
-    WriteCommandAction.runWriteCommandAction(myFixture.getProject(), () -> {
-      JavaMigrationTestGenerator javaMigrationTestGenerator = new JavaMigrationTestGenerator(myFixture.getProject());
-      javaMigrationTestGenerator.createMigrationTest(targetPackage,
-                                                     targetDirectory,
-                                                     "com.example.AppDatabase",
-                                                     "com.example.Migration_1_2",
-                                                     1,
-                                                     2);
+      WriteCommandAction.runWriteCommandAction(myFixture.getProject(), () -> {
+        JavaMigrationTestGenerator javaMigrationTestGenerator = new JavaMigrationTestGenerator(myFixture.getProject());
+        javaMigrationTestGenerator.createMigrationTest(targetPackage,
+                                                       targetDirectory,
+                                                       "com.example.AppDatabase",
+                                                       "com.example.Migration_1_2",
+                                                       1,
+                                                       2);
+      });
+
+      PsiClass migrationTest = myFixture.findClass("com.example.Migration_1_2_Test");
+
+      assertThat(migrationTest).isNotNull();
+      PsiFile file = migrationTest.getContainingFile();
+      myFixture.openFileInEditor(file.getVirtualFile());
+      return file;
     });
-
-    PsiClass migrationTest = myFixture.findClass("com.example.Migration_1_2_Test");
-
-    assertThat(migrationTest).isNotNull();
-    myFixture.openFileInEditor(migrationTest.getContainingFile().getVirtualFile());
     myFixture.checkHighlighting();
     assertEquals("package com.example;\n" +
                  "\n" +
@@ -144,6 +164,6 @@ public class JavaMigrationTestGeneratorTest extends AndroidTestCase {
                  "        Assert.fail(\"TODO: Verify data after migration is correct\");\n" +
                  "    }\n" +
                  "}\n",
-                 migrationTest.getContainingFile().getText());
+                 EdtTestUtil.runInEdtAndGet(() -> migrationFile.getText()));
   }
 }

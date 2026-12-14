@@ -25,12 +25,14 @@ import com.intellij.psi.SyntaxTraverser
 import com.intellij.psi.impl.source.tree.LeafPsiElement
 import com.intellij.testFramework.DumbModeTestUtils
 import com.intellij.testFramework.RunsInEdt
+import com.intellij.testFramework.runInEdtAndGet
+import com.intellij.testFramework.runInEdtAndWait
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
 
 /** Tests the gutter icons added by [GradientLineMarkerProvider] through the regular daemon highlighting passes. */
-@RunsInEdt
+@RunsInEdt(writeIntent = false)
 class GradientLineMarkerGutterTest {
   @get:Rule val projectRule = AndroidProjectRule.inMemory().onEdt()
 
@@ -177,23 +179,25 @@ class GradientLineMarkerGutterTest {
       val brushes = listOf(Brush.linearGradient(colors), Brush.radialGradient(colors), Brush.sweepGradient(colors))
       """
         .trimIndent()
-    fixture.configureByText("Test.kt", code)
+    runInEdtAndWait { fixture.configureByText("Test.kt", code) }
     fixture.doHighlighting()
 
-    val infos = getDisplayedLineMarkers(fixture.editor.document, projectRule.project).filter { it.isGradientMarker() }
+    runInEdtAndWait {
+      val infos = getDisplayedLineMarkers(fixture.editor.document, projectRule.project).filter { it.isGradientMarker() }
 
-    assertEquals(
-      listOf("linearGradient", "radialGradient", "sweepGradient").map { code.indexOf(it) },
-      infos.map { it.startOffset }.sorted(),
-    )
-    assertEquals(
-      listOf(
-        Marker("linearGradient", 4, "Edit Linear Gradient"),
-        Marker("radialGradient", 4, "Edit Radial Gradient"),
-        Marker("sweepGradient", 4, "Edit Sweep Gradient"),
-      ),
-      infos.toMarkers(),
-    )
+      assertEquals(
+        listOf("linearGradient", "radialGradient", "sweepGradient").map { code.indexOf(it) },
+        infos.map { it.startOffset }.sorted(),
+      )
+      assertEquals(
+        listOf(
+          Marker("linearGradient", 4, "Edit Linear Gradient"),
+          Marker("radialGradient", 4, "Edit Radial Gradient"),
+          Marker("sweepGradient", 4, "Edit Sweep Gradient"),
+        ),
+        infos.toMarkers(),
+      )
+    }
   }
 
   @Test
@@ -306,6 +310,7 @@ class GradientLineMarkerGutterTest {
   }
 
   @Test
+  @RunsInEdt
   fun gutterRendererIsStableAcrossPasses() {
     fixture.configureByText(
       "Test.kt",
@@ -329,6 +334,7 @@ class GradientLineMarkerGutterTest {
   }
 
   @Test
+  @RunsInEdt
   fun markersAreComputedWithoutResolvingReferences() {
     fixture.configureByText(
       "Test.kt",
@@ -358,9 +364,11 @@ class GradientLineMarkerGutterTest {
   }
 
   private fun gradientMarkers(code: String): List<Marker> {
-    fixture.configureByText("Test.kt", code.trimIndent())
+    runInEdtAndWait { fixture.configureByText("Test.kt", code.trimIndent()) }
     fixture.doHighlighting()
-    return getDisplayedLineMarkers(fixture.editor.document, projectRule.project).filter { it.isGradientMarker() }.toMarkers()
+    return runInEdtAndGet {
+      getDisplayedLineMarkers(fixture.editor.document, projectRule.project).filter { it.isGradientMarker() }.toMarkers()
+    }
   }
 
   private fun LineMarkerInfo<*>.isGradientMarker(): Boolean = this is GradientLineMarkerInfo

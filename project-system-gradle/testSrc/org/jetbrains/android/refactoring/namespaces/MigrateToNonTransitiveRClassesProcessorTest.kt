@@ -47,6 +47,7 @@ import com.intellij.openapi.fileEditor.impl.text.TextEditorProvider
 import com.intellij.openapi.project.guessProjectDir
 import com.intellij.openapi.vfs.VfsUtil
 import com.intellij.testFramework.RunsInEdt
+import com.intellij.testFramework.runInEdtAndWait
 import com.intellij.usageView.UsageInfo
 import com.intellij.usages.UsageGroup
 import com.intellij.usages.UsageInfo2UsageAdapter
@@ -571,214 +572,219 @@ class MigrateToNonTransitiveRClassesProcessorTest {
   }
 
   @Test
+  @RunsInEdt(writeIntent = false)
   fun testWholeProject() {
-    val unusedSymbolInspection = UnusedSymbolInspection()
-    projectRule.fixture.enableInspections(unusedSymbolInspection as InspectionProfileEntry)
-    projectRule.replaceService(GradleSyncInvoker::class.java, GradleSyncInvoker.FakeInvoker())
+    runInEdtAndWait {
+      val unusedSymbolInspection = UnusedSymbolInspection()
+      projectRule.fixture.enableInspections(unusedSymbolInspection as InspectionProfileEntry)
+      projectRule.replaceService(GradleSyncInvoker::class.java, GradleSyncInvoker.FakeInvoker())
 
-    MigrateToNonTransitiveRClassesProcessor.forEntireProject(projectRule.project, AgpVersion.parse("7.0.0")).run()
+      MigrateToNonTransitiveRClassesProcessor.forEntireProject(projectRule.project, AgpVersion.parse("7.0.0")).run()
 
-    projectRule.fixture.checkResult(
-      "app/src/main/java/com/example/app/AppJavaClass.java",
-      // language=java
-      """
-      package com.example.app;
+      projectRule.fixture.checkResult(
+        "app/src/main/java/com/example/app/AppJavaClass.java",
+        // language=java
+        """
+        package com.example.app;
 
-      public class AppJavaClass {
-          public void foo() {
-              int[] ids = new int[] {
-                      R.string.from_app,
-                      R.string.another_app_string,
-                      com.example.lib.R.string.from_lib,
-                      com.example.lib.R.string.another_lib_string,
-                      com.example.sublib.R.string.from_sublib,
-                      com.example.lib.R.string.from_lib,
-                      com.example.lib.R.string.another_lib_string,
-                      com.example.sublib.R.string.from_sublib,
-                      com.example.sublib.R.string.from_sublib,
+        public class AppJavaClass {
+            public void foo() {
+                int[] ids = new int[] {
+                        R.string.from_app,
+                        R.string.another_app_string,
+                        com.example.lib.R.string.from_lib,
+                        com.example.lib.R.string.another_lib_string,
+                        com.example.sublib.R.string.from_sublib,
+                        com.example.lib.R.string.from_lib,
+                        com.example.lib.R.string.another_lib_string,
+                        com.example.sublib.R.string.from_sublib,
+                        com.example.sublib.R.string.from_sublib,
 
-                      // Styleable_Attr has more logic than other ResourceTypes
-                      R.styleable.styleable_from_app_Attr_from_app,
-                      com.example.lib.R.styleable.styleable_from_lib_Attr_from_lib,
-                      com.example.sublib.R.styleable.styleable_from_sublib_Attr_from_sublib,
-                      com.example.lib.R.styleable.styleable_from_lib_Attr_from_lib,
-                      com.example.sublib.R.styleable.styleable_from_sublib_Attr_from_sublib,
-                      com.example.sublib.R.styleable.styleable_from_sublib_Attr_from_sublib,
-              };
-          }
-      }
-      """
-        .trimIndent(),
-      true,
-    )
+                        // Styleable_Attr has more logic than other ResourceTypes
+                        R.styleable.styleable_from_app_Attr_from_app,
+                        com.example.lib.R.styleable.styleable_from_lib_Attr_from_lib,
+                        com.example.sublib.R.styleable.styleable_from_sublib_Attr_from_sublib,
+                        com.example.lib.R.styleable.styleable_from_lib_Attr_from_lib,
+                        com.example.sublib.R.styleable.styleable_from_sublib_Attr_from_sublib,
+                        com.example.sublib.R.styleable.styleable_from_sublib_Attr_from_sublib,
+                };
+            }
+        }
+        """
+          .trimIndent(),
+        true,
+      )
 
-    // Java files have optimized imports. In this case because it's in a different package, and there are no references to resources in the
-    // same module, the import statement has been removed.
-    projectRule.fixture.checkResult(
-      "app/src/main/java/com/other/folder/AppOtherPackageJavaClass.java",
-      // language=java
-      """
-      package com.other.folder;
+      // Java files have optimized imports. In this case because it's in a different package, and there are no references to resources in the
+      // same module, the import statement has been removed.
+      projectRule.fixture.checkResult(
+        "app/src/main/java/com/other/folder/AppOtherPackageJavaClass.java",
+        // language=java
+        """
+        package com.other.folder;
 
-      public class AppOtherPackageJavaClass {
-          public void foo() {
-              int[] ids = new int[] {
-                      com.example.lib.R.string.from_lib,
-                      com.example.lib.R.string.another_lib_string,
-                      com.example.sublib.R.string.from_sublib,
-                      com.example.lib.R.string.from_lib,
-                      com.example.lib.R.string.another_lib_string,
-                      com.example.sublib.R.string.from_sublib,
-                      com.example.sublib.R.string.from_sublib,
+        public class AppOtherPackageJavaClass {
+            public void foo() {
+                int[] ids = new int[] {
+                        com.example.lib.R.string.from_lib,
+                        com.example.lib.R.string.another_lib_string,
+                        com.example.sublib.R.string.from_sublib,
+                        com.example.lib.R.string.from_lib,
+                        com.example.lib.R.string.another_lib_string,
+                        com.example.sublib.R.string.from_sublib,
+                        com.example.sublib.R.string.from_sublib,
 
-                      // Styleable_Attr has more logic than other ResourceTypes
-                      com.example.lib.R.styleable.styleable_from_lib_Attr_from_lib,
-                      com.example.sublib.R.styleable.styleable_from_sublib_Attr_from_sublib,
-                      com.example.lib.R.styleable.styleable_from_lib_Attr_from_lib,
-                      com.example.sublib.R.styleable.styleable_from_sublib_Attr_from_sublib,
-                      com.example.sublib.R.styleable.styleable_from_sublib_Attr_from_sublib,
-              };
-          }
-      }
-      """
-        .trimIndent(),
-      true,
-    )
+                        // Styleable_Attr has more logic than other ResourceTypes
+                        com.example.lib.R.styleable.styleable_from_lib_Attr_from_lib,
+                        com.example.sublib.R.styleable.styleable_from_sublib_Attr_from_sublib,
+                        com.example.lib.R.styleable.styleable_from_lib_Attr_from_lib,
+                        com.example.sublib.R.styleable.styleable_from_sublib_Attr_from_sublib,
+                        com.example.sublib.R.styleable.styleable_from_sublib_Attr_from_sublib,
+                };
+            }
+        }
+        """
+          .trimIndent(),
+        true,
+      )
 
-    // Kotlin files do not have optimized imports. An unused R class import is left behind if there are no longer references to current
-    // module R class.
-    projectRule.fixture.checkResult(
-      "app/src/main/java/com/other/folder/AppOtherPackageKotlinClass.kt",
-      // language=kotlin
-      """
-      package com.other.folder
+      // Kotlin files do not have optimized imports. An unused R class import is left behind if there are no longer references to current
+      // module R class.
+      projectRule.fixture.checkResult(
+        "app/src/main/java/com/other/folder/AppOtherPackageKotlinClass.kt",
+        // language=kotlin
+        """
+        package com.other.folder
 
-      import com.example.app.R
+        import com.example.app.R
 
-      class AppOtherPackageKotlinClass {
-          fun foo() {
-              val ids = intArrayOf(
-                  com.example.lib.R.string.from_lib,
-                  com.example.lib.R.string.another_lib_string,
-                  com.example.sublib.R.string.from_sublib,
-                  com.example.lib.R.string.from_lib,
-                  com.example.lib.R.string.another_lib_string,
-                  com.example.sublib.R.string.from_sublib,
-                  com.example.sublib.R.string.from_sublib,
+        class AppOtherPackageKotlinClass {
+            fun foo() {
+                val ids = intArrayOf(
+                    com.example.lib.R.string.from_lib,
+                    com.example.lib.R.string.another_lib_string,
+                    com.example.sublib.R.string.from_sublib,
+                    com.example.lib.R.string.from_lib,
+                    com.example.lib.R.string.another_lib_string,
+                    com.example.sublib.R.string.from_sublib,
+                    com.example.sublib.R.string.from_sublib,
 
-                  // Styleable_Attr has more logic than other ResourceTypes
-                  com.example.lib.R.styleable.styleable_from_lib_Attr_from_lib,
-                  com.example.sublib.R.styleable.styleable_from_sublib_Attr_from_sublib,
-                  com.example.lib.R.styleable.styleable_from_lib_Attr_from_lib,
-                  com.example.sublib.R.styleable.styleable_from_sublib_Attr_from_sublib,
-                  com.example.sublib.R.styleable.styleable_from_sublib_Attr_from_sublib
-              )
-          }
-      }
-      """
-        .trimIndent(),
-      true,
-    )
-    projectRule.fixture.openFileInEditor(
-      projectRule.fixture.findFileInTempDir("app/src/main/java/com/other/folder/AppOtherPackageKotlinClass.kt")
-    )
+                    // Styleable_Attr has more logic than other ResourceTypes
+                    com.example.lib.R.styleable.styleable_from_lib_Attr_from_lib,
+                    com.example.sublib.R.styleable.styleable_from_sublib_Attr_from_sublib,
+                    com.example.lib.R.styleable.styleable_from_lib_Attr_from_lib,
+                    com.example.sublib.R.styleable.styleable_from_sublib_Attr_from_sublib,
+                    com.example.sublib.R.styleable.styleable_from_sublib_Attr_from_sublib
+                )
+            }
+        }
+        """
+          .trimIndent(),
+        true,
+      )
+      projectRule.fixture.openFileInEditor(
+        projectRule.fixture.findFileInTempDir("app/src/main/java/com/other/folder/AppOtherPackageKotlinClass.kt")
+      )
+    }
     val highlightInfos = projectRule.fixture.doHighlighting(HighlightSeverity.WARNING)
 
     val expectedHighlightDescription = "Property \"ids\" is never used"
     assertTrue(highlightInfos.any { it.description == expectedHighlightDescription })
 
-    projectRule.fixture.checkResult(
-      "lib/src/main/java/com/example/lib/LibJavaClass.java",
-      // language=java
-      """
-      package com.example.lib;
+    runInEdtAndWait {
+      projectRule.fixture.checkResult(
+        "lib/src/main/java/com/example/lib/LibJavaClass.java",
+        // language=java
+        """
+        package com.example.lib;
 
-      public class LibJavaClass {
-          public void foo() {
-              int[] ids = new int[] {
-                      R.string.from_lib,
-                      R.string.another_lib_string,
-                      com.example.sublib.R.string.from_sublib,
-                      com.example.sublib.R.string.from_sublib,
+        public class LibJavaClass {
+            public void foo() {
+                int[] ids = new int[] {
+                        R.string.from_lib,
+                        R.string.another_lib_string,
+                        com.example.sublib.R.string.from_sublib,
+                        com.example.sublib.R.string.from_sublib,
 
-                      // Styleable_Attr has more logic than other ResourceTypes
-                      R.styleable.styleable_from_lib_Attr_from_lib,
-                      com.example.sublib.R.styleable.styleable_from_sublib_Attr_from_sublib,
-                      com.example.sublib.R.styleable.styleable_from_sublib_Attr_from_sublib,
-              };
-          }
-      }
-      """
-        .trimIndent(),
-      true,
-    )
+                        // Styleable_Attr has more logic than other ResourceTypes
+                        R.styleable.styleable_from_lib_Attr_from_lib,
+                        com.example.sublib.R.styleable.styleable_from_sublib_Attr_from_sublib,
+                        com.example.sublib.R.styleable.styleable_from_sublib_Attr_from_sublib,
+                };
+            }
+        }
+        """
+          .trimIndent(),
+        true,
+      )
 
-    projectRule.fixture.checkResult(
-      "app/src/main/java/com/example/app/AppKotlinClass.kt",
-      // language=kotlin
-      """
-      package com.example.app
+      projectRule.fixture.checkResult(
+        "app/src/main/java/com/example/app/AppKotlinClass.kt",
+        // language=kotlin
+        """
+        package com.example.app
 
-      class AppKotlinClass {
-          fun foo() {
-              val ids = intArrayOf(
-                  R.string.from_app,
-                  R.string.another_app_string,
-                  com.example.lib.R.string.from_lib,
-                  com.example.lib.R.string.another_lib_string,
-                  com.example.sublib.R.string.from_sublib,
-                  com.example.lib.R.string.from_lib,
-                  com.example.lib.R.string.another_lib_string,
-                  com.example.sublib.R.string.from_sublib,
-                  com.example.sublib.R.string.from_sublib,
+        class AppKotlinClass {
+            fun foo() {
+                val ids = intArrayOf(
+                    R.string.from_app,
+                    R.string.another_app_string,
+                    com.example.lib.R.string.from_lib,
+                    com.example.lib.R.string.another_lib_string,
+                    com.example.sublib.R.string.from_sublib,
+                    com.example.lib.R.string.from_lib,
+                    com.example.lib.R.string.another_lib_string,
+                    com.example.sublib.R.string.from_sublib,
+                    com.example.sublib.R.string.from_sublib,
 
-                  // Styleable_Attr has more logic than other ResourceTypes
-                  R.styleable.styleable_from_app_Attr_from_app,
-                  com.example.lib.R.styleable.styleable_from_lib_Attr_from_lib,
-                  com.example.sublib.R.styleable.styleable_from_sublib_Attr_from_sublib,
-                  com.example.lib.R.styleable.styleable_from_lib_Attr_from_lib,
-                  com.example.sublib.R.styleable.styleable_from_sublib_Attr_from_sublib,
-                  com.example.sublib.R.styleable.styleable_from_sublib_Attr_from_sublib
-              )
-          }
-      }
-      """
-        .trimIndent(),
-      true,
-    )
+                    // Styleable_Attr has more logic than other ResourceTypes
+                    R.styleable.styleable_from_app_Attr_from_app,
+                    com.example.lib.R.styleable.styleable_from_lib_Attr_from_lib,
+                    com.example.sublib.R.styleable.styleable_from_sublib_Attr_from_sublib,
+                    com.example.lib.R.styleable.styleable_from_lib_Attr_from_lib,
+                    com.example.sublib.R.styleable.styleable_from_sublib_Attr_from_sublib,
+                    com.example.sublib.R.styleable.styleable_from_sublib_Attr_from_sublib
+                )
+            }
+        }
+        """
+          .trimIndent(),
+        true,
+      )
 
-    val properties = VfsUtil.findRelativeFile(projectRule.project.guessProjectDir(), "gradle.properties")!!
-    assertThat(FileDocumentManager.getInstance().getDocument(properties)!!.text).contains("android.nonTransitiveRClass=true")
+      val properties = VfsUtil.findRelativeFile(projectRule.project.guessProjectDir(), "gradle.properties")!!
+      assertThat(FileDocumentManager.getInstance().getDocument(properties)!!.text).contains("android.nonTransitiveRClass=true")
 
-    val usages =
-      usageTrackerRule.testTracker.usages.filter { it.studioEvent.kind == MIGRATE_TO_NON_TRANSITIVE_R_CLASS }.map { it.studioEvent }
-    assertThat(usages).hasSize(3)
+      val usages =
+        usageTrackerRule.testTracker.usages.filter { it.studioEvent.kind == MIGRATE_TO_NON_TRANSITIVE_R_CLASS }.map { it.studioEvent }
+      assertThat(usages).hasSize(3)
 
-    val findUsagesEvent = usageTrackerRule.testTracker.relevantUsages.first { it.nonTransitiveRClassMigrationEvent.kind == FIND_USAGES }
-    assertThat(findUsagesEvent.nonTransitiveRClassMigrationEvent.usages).isEqualTo(32)
+      val findUsagesEvent = usageTrackerRule.testTracker.relevantUsages.first { it.nonTransitiveRClassMigrationEvent.kind == FIND_USAGES }
+      assertThat(findUsagesEvent.nonTransitiveRClassMigrationEvent.usages).isEqualTo(32)
 
-    val executesEvent = usageTrackerRule.testTracker.relevantUsages.first { it.nonTransitiveRClassMigrationEvent.kind == EXECUTE }
-    assertThat(executesEvent.nonTransitiveRClassMigrationEvent.usages).isEqualTo(33)
+      val executesEvent = usageTrackerRule.testTracker.relevantUsages.first { it.nonTransitiveRClassMigrationEvent.kind == EXECUTE }
+      assertThat(executesEvent.nonTransitiveRClassMigrationEvent.usages).isEqualTo(33)
 
-    val syncSkippedEvent = usageTrackerRule.testTracker.relevantUsages.first { it.nonTransitiveRClassMigrationEvent.kind == SYNC_SKIPPED }
-    assertThat(syncSkippedEvent.nonTransitiveRClassMigrationEvent.hasUsages()).isFalse()
+      val syncSkippedEvent = usageTrackerRule.testTracker.relevantUsages.first { it.nonTransitiveRClassMigrationEvent.kind == SYNC_SKIPPED }
+      assertThat(syncSkippedEvent.nonTransitiveRClassMigrationEvent.hasUsages()).isFalse()
 
-    val textEditor = TextEditorProvider.getInstance().getTextEditor(projectRule.fixture.editor)
-    UndoManagerImpl.ourNeverAskUser = true
-    val undoManager = UndoManager.getInstance(projectRule.fixture.project)
+      val textEditor = TextEditorProvider.getInstance().getTextEditor(projectRule.fixture.editor)
+      UndoManagerImpl.ourNeverAskUser = true
+      val undoManager = UndoManager.getInstance(projectRule.fixture.project)
 
-    // Undo the migration and assert that sync was triggered again
-    undoManager.undo(textEditor)
+      // Undo the migration and assert that sync was triggered again
+      undoManager.undo(textEditor)
 
-    val syncSkippedEvents = usageTrackerRule.testTracker.relevantUsages.filter { it.nonTransitiveRClassMigrationEvent.kind == SYNC_SKIPPED }
-    assertThat(syncSkippedEvents).hasSize(2)
+      val syncSkippedEvents = usageTrackerRule.testTracker.relevantUsages.filter { it.nonTransitiveRClassMigrationEvent.kind == SYNC_SKIPPED }
+      assertThat(syncSkippedEvents).hasSize(2)
 
-    // Redo the migration and assert that sync was triggered again
-    undoManager.redo(textEditor)
+      // Redo the migration and assert that sync was triggered again
+      undoManager.redo(textEditor)
 
-    val syncSkippedEventsAfterRedo =
-      usageTrackerRule.testTracker.relevantUsages.filter { it.nonTransitiveRClassMigrationEvent.kind == SYNC_SKIPPED }
-    assertThat(syncSkippedEventsAfterRedo).hasSize(3)
+      val syncSkippedEventsAfterRedo =
+        usageTrackerRule.testTracker.relevantUsages.filter { it.nonTransitiveRClassMigrationEvent.kind == SYNC_SKIPPED }
+      assertThat(syncSkippedEventsAfterRedo).hasSize(3)
+    }
   }
 
   /** Test for [ResourcePackageGroupingRuleProvider], checks that the relevant UsageGroupingRules are included. */

@@ -23,7 +23,6 @@ import com.intellij.openapi.application.runReadAction
 import com.intellij.openapi.command.WriteCommandAction
 import com.intellij.openapi.util.text.StringUtil
 import com.intellij.psi.PsiElement
-import com.intellij.testFramework.RunsInEdt
 import com.intellij.testFramework.fixtures.CodeInsightTestUtil
 import com.intellij.testFramework.fixtures.JavaCodeInsightTestFixture
 import org.junit.Assert.assertEquals
@@ -37,7 +36,6 @@ import org.toml.lang.psi.TomlPsiFactory
 import org.toml.lang.psi.TomlRecursiveVisitor
 
 @RunWith(JUnit4::class)
-@RunsInEdt
 class VersionsTomlAnnotatorTest {
 
   @get:Rule val projectRule = AndroidProjectRule.withSdk()

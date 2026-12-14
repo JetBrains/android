@@ -11,6 +11,7 @@ import com.android.tools.idea.testing.EdtAndroidGradleProjectRule
 import com.android.tools.idea.testing.onEdt
 import com.intellij.lang.annotation.HighlightSeverity
 import com.intellij.testFramework.RunsInEdt
+import com.intellij.testFramework.runInEdtAndWait
 import org.junit.After
 import org.junit.Before
 import org.junit.Rule
@@ -19,7 +20,7 @@ import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
-@RunsInEdt
+@RunsInEdt(writeIntent = false)
 class KotlinMultiplatformRememberInCompositionTest {
 
   @get:Rule
@@ -29,8 +30,10 @@ class KotlinMultiplatformRememberInCompositionTest {
 
   @Before
   fun setUp() {
-    AndroidLintInspectionBase.setRegisterDynamicToolsFromTests(true)
-    projectRule.loadProject(PROJECT_PATH)
+    runInEdtAndWait {
+      AndroidLintInspectionBase.setRegisterDynamicToolsFromTests(true)
+      projectRule.loadProject(PROJECT_PATH)
+    }
   }
 
   @After
@@ -59,11 +62,13 @@ class KotlinMultiplatformRememberInCompositionTest {
   }
 
   private fun assertRememberInCompositionWarning(methodLocator: Method, expectWarning: Boolean = true) {
-    val testMethod = projectRule.project.getPsiElement(methodLocator)
-    assertNotNull(testMethod, "Could not find PSI element for method: ${methodLocator.methodName}")
+    runInEdtAndWait {
+      val testMethod = projectRule.project.getPsiElement(methodLocator)
+      assertNotNull(testMethod, "Could not find PSI element for method: ${methodLocator.methodName}")
 
-    val virtualFile = testMethod.containingFile.virtualFile
-    projectRule.fixture.openFileInEditor(virtualFile)
+      val virtualFile = testMethod.containingFile.virtualFile
+      projectRule.fixture.openFileInEditor(virtualFile)
+    }
 
     val warnings = projectRule.fixture.doHighlighting(HighlightSeverity.WARNING)
       .mapNotNull { it.description }

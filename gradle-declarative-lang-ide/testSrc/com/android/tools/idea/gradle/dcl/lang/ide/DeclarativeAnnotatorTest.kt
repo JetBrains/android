@@ -18,10 +18,9 @@ package com.android.tools.idea.gradle.dcl.lang.ide
 import com.android.tools.idea.gradle.dcl.lang.flags.DeclarativeIdeSupport
 import com.android.tools.idea.testing.AndroidProjectRule
 import com.android.tools.idea.testing.highlightedAs
-import com.android.tools.idea.testing.onEdt
 import com.intellij.lang.annotation.HighlightSeverity
-import com.intellij.testFramework.RunsInEdt
 import com.intellij.testFramework.UsefulTestCase
+import com.intellij.testFramework.runInEdtAndWait
 import org.junit.After
 import org.junit.Before
 import org.junit.Rule
@@ -30,12 +29,13 @@ import org.junit.runner.RunWith
 import org.junit.runners.JUnit4
 
 @RunWith(JUnit4::class)
-@RunsInEdt
 class DeclarativeAnnotatorTest : UsefulTestCase() {
 
-  @get:Rule val projectRule = AndroidProjectRule.onDisk().onEdt()
+  @get:Rule val projectRule = AndroidProjectRule.onDisk()
 
   private val fixture by lazy { projectRule.fixture }
+
+  override fun runInDispatchThread(): Boolean = false
 
   @Before
   fun before() {
@@ -465,26 +465,32 @@ class DeclarativeAnnotatorTest : UsefulTestCase() {
   }
 
   private fun doBuildFileTest(buildFileContent: String) {
-    registerTestDeclarativeService(projectRule.project, fixture.testRootDisposable)
+    runInEdtAndWait {
+      registerTestDeclarativeService(projectRule.project, fixture.testRootDisposable)
 
-    val file = addDeclarativeBuildFile(buildFileContent)
-    fixture.configureFromExistingVirtualFile(file.virtualFile)
+      val file = addDeclarativeBuildFile(buildFileContent)
+      fixture.configureFromExistingVirtualFile(file.virtualFile)
+    }
     fixture.checkHighlighting()
   }
 
   private fun doPatchedBuildFileTest(buildFileContent: String) {
-    registerTestDeclarativeServicePatchedSchema(projectRule.project, fixture.testRootDisposable)
+    runInEdtAndWait {
+      registerTestDeclarativeServicePatchedSchema(projectRule.project, fixture.testRootDisposable)
 
-    val file = addDeclarativeBuildFile(buildFileContent)
-    fixture.configureFromExistingVirtualFile(file.virtualFile)
+      val file = addDeclarativeBuildFile(buildFileContent)
+      fixture.configureFromExistingVirtualFile(file.virtualFile)
+    }
     fixture.checkHighlighting()
   }
 
   private fun doSettingsFileTest(settingsFileContent: String) {
-    registerTestDeclarativeService(projectRule.project, fixture.testRootDisposable)
+    runInEdtAndWait {
+      registerTestDeclarativeService(projectRule.project, fixture.testRootDisposable)
 
-    val file = addDeclarativeSettingsFile(settingsFileContent)
-    fixture.configureFromExistingVirtualFile(file.virtualFile)
+      val file = addDeclarativeSettingsFile(settingsFileContent)
+      fixture.configureFromExistingVirtualFile(file.virtualFile)
+    }
     fixture.checkHighlighting()
   }
 

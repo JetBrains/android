@@ -15,14 +15,11 @@
  */
 package com.android.tools.idea.gradle.dcl.lang.ide
 
-import com.intellij.editor.TodoItemsTestCase
+import com.intellij.editor.TodoItemsTestUtil
+import com.intellij.testFramework.fixtures.BasePlatformTestCase
 
-class DeclarativeTodoTest : TodoItemsTestCase() {
-  override fun getFileExtension(): String = "build.dcl"
-
-  override fun supportsCStyleMultiLineComments(): Boolean = false
-
-  override fun supportsCStyleSingleLineComments(): Boolean = false
+class DeclarativeTodoTest : BasePlatformTestCase() {
+  override fun runInDispatchThread(): Boolean = false
 
   fun `test single line todo`() =
     testTodos(
@@ -57,4 +54,8 @@ class DeclarativeTodoTest : TodoItemsTestCase() {
        */
     """
     )
+
+  private fun testTodos(text: String) {
+    TodoItemsTestUtil.testTodos(myFixture, "build.dcl", text)
+  }
 }

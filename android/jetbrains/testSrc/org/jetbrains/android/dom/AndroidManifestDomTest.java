@@ -10,7 +10,7 @@ import com.intellij.grazie.spellcheck.GrazieSpellCheckingInspection;
 import com.intellij.idea.IgnoreJUnit3;
 import com.intellij.openapi.command.WriteCommandAction;
 import com.intellij.openapi.vfs.VirtualFile;
-import com.intellij.psi.PsiElement;
+import com.intellij.testFramework.EdtTestUtil;
 import com.intellij.testFramework.fixtures.IdeaProjectTestFixture;
 import com.intellij.testFramework.fixtures.TestFixtureBuilder;
 import java.util.Arrays;
@@ -27,6 +27,11 @@ public class AndroidManifestDomTest extends AndroidDomTestCase {
 
   public AndroidManifestDomTest() {
     super("dom/manifest");
+  }
+
+  @Override
+  protected boolean runInDispatchThread() {
+    return false;
   }
 
   @Override
@@ -313,12 +318,12 @@ public class AndroidManifestDomTest extends AndroidDomTestCase {
     assertThat(myFixture.getLookupElementStrings()).containsExactly("data", "action", "category");
 
     // Testing Package tag attributes
-    AndroidTestUtils.moveCaret(myFixture, "<package |/>");
+    EdtTestUtil.runInEdtAndWait(() -> AndroidTestUtils.moveCaret(myFixture, "<package |/>"));
     myFixture.completeBasic();
     assertThat(myFixture.getLookupElementStrings()).containsExactly("android:name");
 
     // Testing Provider tag attributes
-    AndroidTestUtils.moveCaret(myFixture, " <provider |/>");
+    EdtTestUtil.runInEdtAndWait(() -> AndroidTestUtils.moveCaret(myFixture, " <provider |/>"));
     myFixture.completeBasic();
     assertThat(myFixture.getLookupElementStrings()).containsExactly("android:authorities");
   }
@@ -375,7 +380,7 @@ public class AndroidManifestDomTest extends AndroidDomTestCase {
     assertThat(myFixture.getLookupElementStrings())
       .containsAllIn(Arrays.asList("android.hardware.audio.low_latency", "android.hardware.camera", "android.hardware.telephony"));
 
-    AndroidTestUtils.moveCaret(myFixture, "android:required=\"|\"");
+    EdtTestUtil.runInEdtAndWait(() -> AndroidTestUtils.moveCaret(myFixture, "android:required=\"|\""));
     myFixture.completeBasic();
     assertThat(myFixture.getLookupElementStrings()).containsAllIn(Arrays.asList("true", "false"));
   }
@@ -609,9 +614,10 @@ public class AndroidManifestDomTest extends AndroidDomTestCase {
   */
 
   public void testUsesPermissionDoc2() throws Throwable {
-    myFixture.configureFromExistingVirtualFile(copyFileToProject(getTestName(false) + ".xml"));
-    PsiElement originalElement = myFixture.getFile().findElementAt(myFixture.getEditor().getCaretModel().getOffset());
-    doTestDoc("Removed in <a href=\"" + API_LEVELS_URL + "\">API level 24</a>");
+    EdtTestUtil.runInEdtAndWait(() -> {
+      myFixture.configureFromExistingVirtualFile(copyFileToProject(getTestName(false) + ".xml"));
+      doTestDoc("Removed in <a href=\"" + API_LEVELS_URL + "\">API level 24</a>");
+    });
   }
 
   /* b/115735357: We don't currently have a valid docs package, nor do we plan to have one again soon.
@@ -874,10 +880,9 @@ public class AndroidManifestDomTest extends AndroidDomTestCase {
     VirtualFile manifestFile = copyFileToProject("AddUsesFeature.xml");
     myFixture.configureFromExistingVirtualFile(manifestFile);
 
-    Manifest manifest = AndroidUtils.loadDomElement(myModule, manifestFile, Manifest.class);
-    assertNotNull(manifest);
-
     WriteCommandAction.runWriteCommandAction(getProject(), () -> {
+      Manifest manifest = AndroidUtils.loadDomElement(myModule, manifestFile, Manifest.class);
+      assertNotNull(manifest);
       UsesFeature feature = manifest.addUsesFeature();
       feature.getName().setStringValue("android.hardware.type.watch");
     });

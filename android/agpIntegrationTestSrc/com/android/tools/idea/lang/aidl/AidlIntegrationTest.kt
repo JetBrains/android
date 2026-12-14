@@ -20,6 +20,7 @@ import com.android.tools.idea.testing.TestProjectPaths
 import com.intellij.openapi.project.guessProjectDir
 import com.intellij.testFramework.EdtRule
 import com.intellij.testFramework.RunsInEdt
+import com.intellij.testFramework.runInEdtAndWait
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -28,7 +29,7 @@ import org.junit.runner.RunWith
 import org.junit.runners.JUnit4
 
 @RunWith(JUnit4::class)
-@RunsInEdt
+@RunsInEdt(writeIntent = false)
 class AidlIntegrationTest {
   private val projectRule = AndroidGradleProjectRule()
 
@@ -39,15 +40,19 @@ class AidlIntegrationTest {
 
   @Before
   fun setUp() {
-    projectRule.loadProject(TestProjectPaths.SIMPLE_AIDL)
-    projectRule.generateSources()
+    runInEdtAndWait {
+      projectRule.loadProject(TestProjectPaths.SIMPLE_AIDL)
+      projectRule.generateSources()
+    }
   }
 
   @Test
   fun kotlinImplementation() {
-    fixture.openFileInEditor(
-      project.guessProjectDir()!!.findFileByRelativePath("app/src/main/java/com/example/KotlinRemoteInterfaceImpl.kt")!!
-    )
+    runInEdtAndWait {
+      fixture.openFileInEditor(
+        project.guessProjectDir()!!.findFileByRelativePath("app/src/main/java/com/example/KotlinRemoteInterfaceImpl.kt")!!
+      )
+    }
 
     // Checking highlighting ensures that the AIDL generated code was created and built correctly.
     // Otherwise, there would be errors (whether about a missing base class, un-matching override,
@@ -57,9 +62,11 @@ class AidlIntegrationTest {
 
   @Test
   fun javaImplementation() {
-    fixture.openFileInEditor(
-      project.guessProjectDir()!!.findFileByRelativePath("app/src/main/java/com/example/JavaRemoteInterfaceImpl.java")!!
-    )
+    runInEdtAndWait {
+      fixture.openFileInEditor(
+        project.guessProjectDir()!!.findFileByRelativePath("app/src/main/java/com/example/JavaRemoteInterfaceImpl.java")!!
+      )
+    }
 
     // Checking highlighting ensures that the AIDL generated code was created and built correctly.
     // Otherwise, there would be errors (whether about a missing base class, un-matching override,

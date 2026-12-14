@@ -23,33 +23,42 @@ import com.google.common.truth.Truth.assertThat
 import com.google.common.truth.Truth.assertWithMessage
 import com.intellij.codeInsight.intention.IntentionAction
 import com.intellij.openapi.command.WriteCommandAction
+import com.intellij.testFramework.UITestUtil
+import com.intellij.testFramework.runInEdtAndWait
 import org.jetbrains.android.JavaCodeInsightFixtureAdtTestCase
 import org.jetbrains.android.compose.stubComposableAnnotation
 
 /** Test for [ComposeSurroundWithWidgetActionGroup] and [ComposeSurroundWithWidgetAction] */
 class ComposeSurroundWithWidgetActionTest : JavaCodeInsightFixtureAdtTestCase() {
+  override fun runInDispatchThread(): Boolean = false
+
   public override fun setUp() {
-    super.setUp()
-    myFixture.stubComposableAnnotation()
+    UITestUtil.replaceIdeEventQueueSafely()
+    runInEdtAndWait {
+      super.setUp()
+      myFixture.stubComposableAnnotation()
 
-    myFixture.addFileToProject(
-      "src/androidx/compose/foundation/layout/ColumnAndRow.kt",
-      // language=kotlin
+      myFixture.addFileToProject(
+        "src/androidx/compose/foundation/layout/ColumnAndRow.kt",
+        // language=kotlin
+        """
+      package androidx.compose.foundation.layout
+
+      import $COMPOSABLE_ANNOTATION_FQ_NAME
+
+      inline fun Row(content: @Composable () -> Unit) {}
+      inline fun Column(content: @Composable () -> Unit) {}
+      inline fun Box(content: @Composable () -> Unit) {}
       """
-    package androidx.compose.foundation.layout
-
-    import $COMPOSABLE_ANNOTATION_FQ_NAME
-
-    inline fun Row(content: @Composable () -> Unit) {}
-    inline fun Column(content: @Composable () -> Unit) {}
-    inline fun Box(content: @Composable () -> Unit) {}
-    """
-        .trimIndent(),
-    )
+          .trimIndent(),
+      )
+    }
   }
 
+  override fun tearDown() = runInEdtAndWait { super.tearDown() }
+
   private fun invokeActionAndAssertResult(actionProvider: () -> IntentionAction, inputFileContent: String, expectedResult: String) {
-    myFixture.loadNewFile("src/com/example/Test.kt", inputFileContent)
+    runInEdtAndWait { myFixture.loadNewFile("src/com/example/Test.kt", inputFileContent) }
     val action = actionProvider()
     WriteCommandAction.runWriteCommandAction(myFixture.project) {
       // Within unit tests ListPopupImpl.showInBestPositionFor doesn't open popup and acts like fist
@@ -337,7 +346,7 @@ class ComposeSurroundWithWidgetActionTest : JavaCodeInsightFixtureAdtTestCase() 
       )
 
     cases.forEachIndexed { index, content ->
-      myFixture.loadNewFile("src/com/example/Test${index}.kt", content)
+      runInEdtAndWait { myFixture.loadNewFile("src/com/example/Test${index}.kt", content) }
       assertThat(myFixture.availableIntentions.map { intention -> intention.text }.toList()).doesNotContain("Surround with widget")
     }
   }
@@ -602,7 +611,7 @@ class ComposeSurroundWithWidgetActionTest : JavaCodeInsightFixtureAdtTestCase() 
       )
 
     cases.forEachIndexed { index, content ->
-      myFixture.loadNewFile("src/com/example/Test${index}.kt", content)
+      runInEdtAndWait { myFixture.loadNewFile("src/com/example/Test${index}.kt", content) }
       assertWithMessage("'Surround with widget' intention not expected for:\n$content")
         .that(myFixture.availableIntentions.map { intention -> intention.text }.toList())
         .doesNotContain("Surround with widget")
@@ -721,17 +730,19 @@ class ComposeSurroundWithWidgetActionTest : JavaCodeInsightFixtureAdtTestCase() 
   }
 
   fun testSurroundWithWidgetInGradleKtsNotAvailable() {
-    maskKotlinProblemHighlightFilter(myFixture)
+    runInEdtAndWait {
+      maskKotlinProblemHighlightFilter(myFixture)
 
-    val file =
-      myFixture.addFileToProject(
-        "app/build.gradle.kts",
-        """
-        ${caret}dependencies { }
-      """
-          .trimIndent(),
-      )
-    myFixture.configureFromExistingVirtualFile(file.virtualFile)
+      val file =
+        myFixture.addFileToProject(
+          "app/build.gradle.kts",
+          """
+          ${caret}dependencies { }
+          """
+            .trimIndent(),
+        )
+      myFixture.configureFromExistingVirtualFile(file.virtualFile)
+    }
 
     assertWithMessage("'Surround with widget' intention not expected for build.gradle.kts file.")
       .that(myFixture.availableIntentions.map { it.text })

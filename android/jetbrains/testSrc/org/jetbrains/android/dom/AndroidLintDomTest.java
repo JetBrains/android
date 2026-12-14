@@ -26,6 +26,11 @@ public class AndroidLintDomTest extends AndroidDomTestCase {
     super("dom/lint");
   }
 
+  @Override
+  protected boolean runInDispatchThread() {
+    return false;
+  }
+
   public void testIssueAttributeCompletion() throws Throwable {
     doTestCompletionVariants("issue_tag_attribute.xml", "id", "severity", "in", "tests");
   }

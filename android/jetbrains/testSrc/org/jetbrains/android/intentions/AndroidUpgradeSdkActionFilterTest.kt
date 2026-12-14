@@ -21,32 +21,45 @@ import com.intellij.codeInsight.daemon.impl.IntentionActionFilter
 import com.intellij.java.JavaBundle
 import com.intellij.pom.java.LanguageLevel
 import com.intellij.testFramework.ExtensionTestUtil
+import com.intellij.testFramework.UITestUtil
+import com.intellij.testFramework.runInEdtAndWait
 import org.jetbrains.android.AndroidTestCase
 
 class AndroidUpgradeSdkActionFilterTest : AndroidTestCase() {
+  override fun runInDispatchThread(): Boolean = false
+
+  override fun setUp() {
+    UITestUtil.replaceIdeEventQueueSafely()
+    runInEdtAndWait { super.setUp() }
+  }
+
+  override fun tearDown() = runInEdtAndWait { super.tearDown() }
+
   fun testNoIntention() {
     // add enhanced switch block to trigger the intention of upgrading to jdk 14+
     assertThat(languageLevel).isLessThan(LanguageLevel.JDK_14)
-    val psiClass =
-      myFixture.addClass(
-        """
-        package p1.p2;
+    runInEdtAndWait {
+      val psiClass =
+        myFixture.addClass(
+          """
+          package p1.p2;
 
-        class MyClass {
-          void f() {
-            String myField = "foo";
-            switch (myField) {
-                case "bar" -> System.out.println();
+          class MyClass {
+            void f() {
+              String myField = "foo";
+              switch (myField) {
+                  case "bar" -> System.out.println();
+              }
             }
           }
-        }
-        """
-          .trimIndent()
-      )
-    myFixture.openFileInEditor(psiClass.containingFile.virtualFile)
-    myFixture.moveCaret("bar|")
+          """
+            .trimIndent()
+        )
+      myFixture.openFileInEditor(psiClass.containingFile.virtualFile)
+      myFixture.moveCaret("bar|")
+    }
     assertThat(myFixture.availableIntentions.filter { it.familyName == JavaBundle.message("intention.family.name.upgrade.jdk") }).isEmpty()
-    ExtensionTestUtil.maskExtensions(IntentionActionFilter.EXTENSION_POINT_NAME, listOf(), testRootDisposable)
+    runInEdtAndWait { ExtensionTestUtil.maskExtensions(IntentionActionFilter.EXTENSION_POINT_NAME, listOf(), testRootDisposable) }
     assertThat(myFixture.availableIntentions.filter { it.familyName == JavaBundle.message("intention.family.name.upgrade.jdk") })
       .isNotEmpty()
   }

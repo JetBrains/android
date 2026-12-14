@@ -25,6 +25,7 @@ import com.intellij.openapi.project.DumbService;
 import com.intellij.openapi.vfs.StandardFileSystems;
 import com.intellij.openapi.vfs.VfsUtilCore;
 import com.intellij.openapi.vfs.VirtualFile;
+import com.intellij.testFramework.UITestUtil;
 import com.intellij.psi.PsiElement;
 import com.intellij.psi.PsiFile;
 import com.intellij.testFramework.fixtures.IdeaProjectTestFixture;
@@ -43,15 +44,28 @@ public class AndroidLibraryProjectTest extends AndroidTestCase {
   private static final String BASE_PATH = "libModule/";
 
   @Override
+  protected boolean runInDispatchThread() {
+    return false;
+  }
+
+  @Override
+  protected void tearDown() throws Exception {
+    edt(() -> super.tearDown());
+  }
+
+  @Override
   public void setUp() throws Exception {
-    super.setUp();
+    UITestUtil.replaceIdeEventQueueSafely();
+    edt(() -> {
+      super.setUp();
 
-    myFixture.copyFileToProject(SdkConstants.FN_ANDROID_MANIFEST_XML, SdkConstants.FN_ANDROID_MANIFEST_XML);
-    myFixture.copyFileToProject(BASE_PATH + "LibAndroidManifest.xml", "additionalModules/lib/" + SdkConstants.FN_ANDROID_MANIFEST_XML);
-    myFixture.copyDirectoryToProject("res", "res");
-    myFixture.copyDirectoryToProject(BASE_PATH + "res", "additionalModules/lib/res");
+      myFixture.copyFileToProject(SdkConstants.FN_ANDROID_MANIFEST_XML, SdkConstants.FN_ANDROID_MANIFEST_XML);
+      myFixture.copyFileToProject(BASE_PATH + "LibAndroidManifest.xml", "additionalModules/lib/" + SdkConstants.FN_ANDROID_MANIFEST_XML);
+      myFixture.copyDirectoryToProject("res", "res");
+      myFixture.copyDirectoryToProject(BASE_PATH + "res", "additionalModules/lib/res");
 
-    myFixture.enableInspections(AndroidDomInspection.class);
+      myFixture.enableInspections(AndroidDomInspection.class);
+    });
   }
 
   @Override
@@ -61,32 +75,40 @@ public class AndroidLibraryProjectTest extends AndroidTestCase {
   }
 
   public void testHighlighting() {
-    VirtualFile file = myFixture.copyFileToProject(BASE_PATH + getTestManifest(), "res/layout/" + getTestManifest());
-    myFixture.configureFromExistingVirtualFile(file);
+    edt(() -> {
+      VirtualFile file = myFixture.copyFileToProject(BASE_PATH + getTestManifest(), "res/layout/" + getTestManifest());
+      myFixture.configureFromExistingVirtualFile(file);
+    });
     myFixture.doHighlighting();
     myFixture.checkHighlighting(true, false, true);
   }
 
   public void testHighlighting1() {
-    VirtualFile file = myFixture.copyFileToProject(BASE_PATH + getTestManifest(), "res/layout/" + getTestManifest());
-    myFixture.configureFromExistingVirtualFile(file);
+    edt(() -> {
+      VirtualFile file = myFixture.copyFileToProject(BASE_PATH + getTestManifest(), "res/layout/" + getTestManifest());
+      myFixture.configureFromExistingVirtualFile(file);
+    });
     myFixture.doHighlighting();
     myFixture.checkHighlighting(true, false, true);
   }
 
   public void testHighlighting2() {
-    myFixture.copyFileToProject(BASE_PATH + "LibAndroidManifest.xml", "additionalModules/lib/" + SdkConstants.FN_ANDROID_MANIFEST_XML);
-    VirtualFile manifestFile = myFixture.copyFileToProject(BASE_PATH + getTestManifest(), SdkConstants.FN_ANDROID_MANIFEST_XML);
-    myFixture.copyDirectoryToProject(BASE_PATH + "res", "additionalModules/lib/res");
-    myFixture.configureFromExistingVirtualFile(manifestFile);
+    edt(() -> {
+      myFixture.copyFileToProject(BASE_PATH + "LibAndroidManifest.xml", "additionalModules/lib/" + SdkConstants.FN_ANDROID_MANIFEST_XML);
+      VirtualFile manifestFile = myFixture.copyFileToProject(BASE_PATH + getTestManifest(), SdkConstants.FN_ANDROID_MANIFEST_XML);
+      myFixture.copyDirectoryToProject(BASE_PATH + "res", "additionalModules/lib/res");
+      myFixture.configureFromExistingVirtualFile(manifestFile);
+    });
     myFixture.doHighlighting();
     myFixture.checkHighlighting(true, false, true);
   }
 
   public void testJavaHighlighting() {
-    String to = "additionalModules/lib/src/p1/p2/lib/" + getTestName(true) + ".java";
-    VirtualFile file = myFixture.copyFileToProject(BASE_PATH + getTestName(false) + ".java", to);
-    myFixture.configureFromExistingVirtualFile(file);
+    edt(() -> {
+      String to = "additionalModules/lib/src/p1/p2/lib/" + getTestName(true) + ".java";
+      VirtualFile file = myFixture.copyFileToProject(BASE_PATH + getTestName(false) + ".java", to);
+      myFixture.configureFromExistingVirtualFile(file);
+    });
     myFixture.doHighlighting();
     myFixture.checkHighlighting(true, true, true);
   }
@@ -106,24 +128,28 @@ public class AndroidLibraryProjectTest extends AndroidTestCase {
   }
 
   private void doTestCompletion() {
-    String to = "res/layout/" + getTestManifest();
-    VirtualFile file = myFixture.copyFileToProject(BASE_PATH + getTestManifest(), to);
-    myFixture.configureFromExistingVirtualFile(file);
-    myFixture.complete(CompletionType.BASIC);
-    myFixture.checkResultByFile(BASE_PATH + getTestName(true) + "_after.xml");
+    edt(() -> {
+      String to = "res/layout/" + getTestManifest();
+      VirtualFile file = myFixture.copyFileToProject(BASE_PATH + getTestManifest(), to);
+      myFixture.configureFromExistingVirtualFile(file);
+      myFixture.complete(CompletionType.BASIC);
+      myFixture.checkResultByFile(BASE_PATH + getTestName(true) + "_after.xml");
+    });
   }
 
   public void testJavaNavigation() {
-    VirtualFile file = myFixture.copyFileToProject(BASE_PATH + getTestName(false) + ".java", "src/p1/p2/Java.java");
-    myFixture.configureFromExistingVirtualFile(file);
+    edt(() -> {
+      VirtualFile file = myFixture.copyFileToProject(BASE_PATH + getTestName(false) + ".java", "src/p1/p2/Java.java");
+      myFixture.configureFromExistingVirtualFile(file);
 
-    PsiElement[] targets =
-      GotoDeclarationAction.findAllTargetElements(myFixture.getProject(), myFixture.getEditor(), myFixture.getCaretOffset());
-    assertNotNull(targets);
-    assertEquals(1, targets.length);
-    PsiElement targetElement = targets[0];
-    assertInstanceOf(targetElement, PsiFile.class);
-    assertEquals("main.xml", ((PsiFile)targetElement).getName());
+      PsiElement[] targets =
+        GotoDeclarationAction.findAllTargetElements(myFixture.getProject(), myFixture.getEditor(), myFixture.getCaretOffset());
+      assertNotNull(targets);
+      assertEquals(1, targets.length);
+      PsiElement targetElement = targets[0];
+      assertInstanceOf(targetElement, PsiFile.class);
+      assertEquals("main.xml", ((PsiFile)targetElement).getName());
+    });
   }
 
   public void testFileResourceFindUsages() throws Throwable {
@@ -155,36 +181,38 @@ public class AndroidLibraryProjectTest extends AndroidTestCase {
   }
 
   private void doFindUsagesTest(String extension, String dir, String resourceDeclarationFilePath) throws Throwable {
-    myFixture.copyFileToProject(BASE_PATH + "FindUsagesClass.java",
-                                "src/p1/p2/FindUsagesClass.java");
-    myFixture.copyFileToProject(BASE_PATH + "FindUsagesClass1.java",
-                                "additionalModules/lib/src/p1/p2/lib/FindUsagesClass.java");
-    myFixture.copyFileToProject(BASE_PATH + "FindUsagesStyles.xml", "res/values/styles.xml");
-    myFixture.copyFileToProject(BASE_PATH + "picture1.png", "additionalModules/lib/res/drawable/picture1.png");
+    edt(() -> {
+      myFixture.copyFileToProject(BASE_PATH + "FindUsagesClass.java",
+                                  "src/p1/p2/FindUsagesClass.java");
+      myFixture.copyFileToProject(BASE_PATH + "FindUsagesClass1.java",
+                                  "additionalModules/lib/src/p1/p2/lib/FindUsagesClass.java");
+      myFixture.copyFileToProject(BASE_PATH + "FindUsagesStyles.xml", "res/values/styles.xml");
+      myFixture.copyFileToProject(BASE_PATH + "picture1.png", "additionalModules/lib/res/drawable/picture1.png");
 
-    String path = getTestName(false) + "." + extension;
-    String newFilePath = dir + path;
-    VirtualFile file = myFixture.copyFileToProject(BASE_PATH + path, newFilePath);
+      String path = getTestName(false) + "." + extension;
+      String newFilePath = dir + path;
+      VirtualFile file = myFixture.copyFileToProject(BASE_PATH + path, newFilePath);
 
-    refreshProjectFiles();
+      refreshProjectFiles();
 
-    DumbService.getInstance(getProject()).runReadActionInSmartMode(() -> {
-      Collection<UsageInfo> usages = AndroidResourcesFindUsagesTest.findUsages(file, myFixture);
-      List<UsageInfo> result = new ArrayList<>();
-      for (UsageInfo usage : usages) {
-        if (!usage.isNonCodeUsage) {
-          result.add(usage);
+      DumbService.getInstance(getProject()).runReadActionInSmartMode(() -> {
+        Collection<UsageInfo> usages = AndroidResourcesFindUsagesTest.findUsages(file, myFixture);
+        List<UsageInfo> result = new ArrayList<>();
+        for (UsageInfo usage : usages) {
+          if (!usage.isNonCodeUsage) {
+            result.add(usage);
+          }
         }
-      }
 
-      List<String> files = new ArrayList<>(Arrays.asList(newFilePath,
-                                                         "res/values/styles.xml",
-                                                         "additionalModules/lib/src/p1/p2/lib/FindUsagesClass.java",
-                                                         "src/p1/p2/FindUsagesClass.java"));
-      files.add(resourceDeclarationFilePath);
-      assertThat(buildFileList(result)).containsExactlyElementsIn(files);
+        List<String> files = new ArrayList<>(Arrays.asList(newFilePath,
+                                                           "res/values/styles.xml",
+                                                           "additionalModules/lib/src/p1/p2/lib/FindUsagesClass.java",
+                                                           "src/p1/p2/FindUsagesClass.java"));
+        files.add(resourceDeclarationFilePath);
+        assertThat(buildFileList(result)).containsExactlyElementsIn(files);
+      });
+
     });
-
   }
 
   @NotNull

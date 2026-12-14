@@ -45,7 +45,6 @@ import com.android.tools.idea.testing.gradleModule
 import com.android.tools.idea.testing.highlightedAs
 import com.android.tools.idea.testing.loadNewFile
 import com.android.tools.idea.testing.moveCaret
-import com.android.tools.idea.testing.onEdt
 import com.android.tools.idea.testing.updatePrimaryManifest
 import com.android.tools.idea.testing.waitForResourceRepositoryUpdates
 import com.android.tools.idea.util.androidFacet
@@ -64,12 +63,14 @@ import com.intellij.psi.PsiModifierListOwner
 import com.intellij.psi.impl.ElementPresentationUtil
 import com.intellij.psi.impl.light.LightElement
 import com.intellij.psi.search.GlobalSearchScope
+import com.intellij.testFramework.EdtRule
 import com.intellij.testFramework.RunsInEdt
 import com.intellij.testFramework.VfsTestUtil.createFile
 import com.intellij.testFramework.fixtures.CodeInsightTestFixture
 import com.intellij.testFramework.fixtures.IdeaProjectTestFixture
-import com.intellij.testFramework.fixtures.JavaCodeInsightTestFixture
 import com.intellij.testFramework.fixtures.TestFixtureBuilder
+import com.intellij.testFramework.runInEdtAndGet
+import com.intellij.testFramework.runInEdtAndWait
 import com.intellij.usageView.UsageInfo
 import kotlin.test.assertFailsWith
 import kotlin.time.Duration.Companion.milliseconds
@@ -85,6 +86,7 @@ import org.jetbrains.android.resourceManagers.LocalResourceManager
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
+import org.junit.rules.RuleChain
 import org.junit.runner.RunWith
 import org.junit.runners.JUnit4
 
@@ -187,11 +189,12 @@ sealed class LightClassesTestBase : AndroidTestCase() {
 @RunsInEdt
 abstract class SingleModuleLightClassesTestBase {
 
-  @get:Rule val androidProjectRule = AndroidProjectRule.withSdk().withKotlin().onEdt()
+  val androidProjectRule = AndroidProjectRule.withSdk().withKotlin()
+
+  @get:Rule val ruleChain: RuleChain = RuleChain.outerRule(androidProjectRule).around(EdtRule())
 
   private val myFixture by lazy {
     androidProjectRule.fixture.apply { testDataPath = TestUtils.resolveWorkspacePath("tools/adt/idea/android/testData").toString() }
-      as JavaCodeInsightTestFixture
   }
   private val project by lazy { myFixture.project }
   private val myModule by lazy { myFixture.module }
@@ -200,7 +203,7 @@ abstract class SingleModuleLightClassesTestBase {
   abstract val packageNameForNamespacing: String?
 
   @Before
-  fun setUp() {
+  fun setUp() = runInEdtAndWait {
     MergedManifestModificationListener.ensureSubscribed(project)
     myFixture.copyFileToProject(SdkConstants.FN_ANDROID_MANIFEST_XML, SdkConstants.FN_ANDROID_MANIFEST_XML)
     myFixture.addFileToProject(
@@ -222,55 +225,61 @@ abstract class SingleModuleLightClassesTestBase {
   }
 
   @Test
+  @RunsInEdt(writeIntent = false)
   fun highlighting_java() {
-    val activity =
-      myFixture.addFileToProject(
-        "/src/p1/p2/MainActivity.java",
-        // language=java
-        """
-        package p1.p2;
+    runInEdtAndWait {
+      val activity =
+        myFixture.addFileToProject(
+          "/src/p1/p2/MainActivity.java",
+          // language=java
+          """
+          package p1.p2;
 
-        import android.app.Activity;
-        import android.os.Bundle;
+          import android.app.Activity;
+          import android.os.Bundle;
 
-        public class MainActivity extends Activity {
-            @Override
-            protected void onCreate(Bundle savedInstanceState) {
-                super.onCreate(savedInstanceState);
-                getResources().getString(R.string.appString);
-            }
-        }
-        """
-          .trimIndent(),
-      )
+          public class MainActivity extends Activity {
+              @Override
+              protected void onCreate(Bundle savedInstanceState) {
+                  super.onCreate(savedInstanceState);
+                  getResources().getString(R.string.appString);
+              }
+          }
+          """
+            .trimIndent(),
+        )
 
-    myFixture.configureFromExistingVirtualFile(activity.virtualFile)
+      myFixture.configureFromExistingVirtualFile(activity.virtualFile)
+    }
     myFixture.checkHighlighting()
   }
 
   @Test
+  @RunsInEdt(writeIntent = false)
   fun highlighting_kotlin() {
-    val activity =
-      myFixture.addFileToProject(
-        "/src/p1/p2/MainActivity.kt",
-        // language=kotlin
-        """
-        package p1.p2
+    runInEdtAndWait {
+      val activity =
+        myFixture.addFileToProject(
+          "/src/p1/p2/MainActivity.kt",
+          // language=kotlin
+          """
+          package p1.p2
 
-        import android.app.Activity
-        import android.os.Bundle
+          import android.app.Activity
+          import android.os.Bundle
 
-        class MainActivity : Activity() {
-            override fun onCreate(savedInstanceState: Bundle?) {
-                super.onCreate(savedInstanceState)
-                resources.getString(R.string.appString)
-            }
-        }
-        """
-          .trimIndent(),
-      )
+          class MainActivity : Activity() {
+              override fun onCreate(savedInstanceState: Bundle?) {
+                  super.onCreate(savedInstanceState)
+                  resources.getString(R.string.appString)
+              }
+          }
+          """
+            .trimIndent(),
+        )
 
-    myFixture.configureFromExistingVirtualFile(activity.virtualFile)
+      myFixture.configureFromExistingVirtualFile(activity.virtualFile)
+    }
     myFixture.checkHighlighting()
   }
 
@@ -444,35 +453,39 @@ abstract class SingleModuleLightClassesTestBase {
   }
 
   @Test
+  @RunsInEdt(writeIntent = false)
   fun kotlinCompletion_b412606827() {
-    val activity =
-      myFixture.addFileToProject(
-        "/src/p1/p2/sub/test.kt",
-        // language=kotlin
-        """
-      package p1.p2.sub
+    val activity = runInEdtAndGet {
+      val activity =
+        myFixture.addFileToProject(
+          "/src/p1/p2/sub/test.kt",
+          // language=kotlin
+          """
+        package p1.p2.sub
 
-      import android.app.Activity
-      import android.os.Bundle
+        import android.app.Activity
+        import android.os.Bundle
 
-      class MainActivity : Activity() {
-        override fun onCreate(savedInstanceState: Bundle?) {
-          super.onCreate(savedInstanceState)
-          R${caret}.string.appString
+        class MainActivity : Activity() {
+          override fun onCreate(savedInstanceState: Bundle?) {
+            super.onCreate(savedInstanceState)
+            R${caret}.string.appString
+          }
         }
-      }
-      """
-          .trimIndent(),
-      )
+        """
+            .trimIndent(),
+        )
 
-    myFixture.configureFromExistingVirtualFile(activity.virtualFile)
+      myFixture.configureFromExistingVirtualFile(activity.virtualFile)
+      activity
+    }
     myFixture.doHighlighting()
 
     val intentions = myFixture.filterAvailableIntentions("Import")
     assertThat(intentions).hasSize(1)
     myFixture.launchAction(intentions.single())
 
-    assertThat(activity.text).contains("\nimport p1.p2.R\n")
+    runInEdtAndWait { assertThat(activity.text).contains("\nimport p1.p2.R\n") }
   }
 
   @Test
@@ -516,63 +529,69 @@ abstract class SingleModuleLightClassesTestBase {
   }
 
   @Test
+  @RunsInEdt(writeIntent = false)
   fun manifestClass_java() {
-    myFixture.loadNewFile(
-      "/src/p1/p2/MainActivity.java",
-      // language=java
-      """
-      package p1.p2;
+    runInEdtAndWait {
+      myFixture.loadNewFile(
+        "/src/p1/p2/MainActivity.java",
+        // language=java
+        """
+        package p1.p2;
 
-      import android.app.Activity;
-      import android.os.Bundle;
-      import android.util.Log;
+        import android.app.Activity;
+        import android.os.Bundle;
+        import android.util.Log;
 
-      public class MainActivity extends Activity {
-          @Override
-          protected void onCreate(Bundle savedInstanceState) {
-              super.onCreate(savedInstanceState);
-              Log.d("tag", Manifest.permission.${caret}SEND_MESSAGE);
-          }
-      }
-      """
-        .trimIndent(),
-    )
+        public class MainActivity extends Activity {
+            @Override
+            protected void onCreate(Bundle savedInstanceState) {
+                super.onCreate(savedInstanceState);
+                Log.d("tag", Manifest.permission.${caret}SEND_MESSAGE);
+            }
+        }
+        """
+          .trimIndent(),
+      )
 
-    assertNoElementAtCaret(myFixture)
+      assertNoElementAtCaret(myFixture)
 
-    updatePrimaryManifest(myFacet) { addPermission().name.value = "com.example.SEND_MESSAGE" }
+      updatePrimaryManifest(myFacet) { addPermission().name.value = "com.example.SEND_MESSAGE" }
 
-    assertThat(resolveReferenceUnderCaret(myFixture)).isInstanceOf(AndroidLightField::class.java)
+      assertThat(resolveReferenceUnderCaret(myFixture)).isInstanceOf(AndroidLightField::class.java)
+    }
     myFixture.checkHighlighting()
   }
 
   @Test
+  @RunsInEdt(writeIntent = false)
   fun manifestClass_kotlin() {
-    myFixture.loadNewFile(
-      "/src/p1/p2/MainActivity.kt",
-      // language=kotlin
-      """
-      package p1.p2
+    runInEdtAndWait {
+      myFixture.loadNewFile(
+        "/src/p1/p2/MainActivity.kt",
+        // language=kotlin
+        """
+        package p1.p2
 
-      import android.app.Activity
-      import android.os.Bundle
-      import android.util.Log
+        import android.app.Activity
+        import android.os.Bundle
+        import android.util.Log
 
-      class MainActivity : Activity() {
-          override fun onCreate(savedInstanceState: Bundle?) {
-              super.onCreate(savedInstanceState)
-              Log.d("tag", Manifest.permission.${caret}SEND_MESSAGE)
-          }
-      }
-      """
-        .trimIndent(),
-    )
+        class MainActivity : Activity() {
+            override fun onCreate(savedInstanceState: Bundle?) {
+                super.onCreate(savedInstanceState)
+                Log.d("tag", Manifest.permission.${caret}SEND_MESSAGE)
+            }
+        }
+        """
+          .trimIndent(),
+      )
 
-    assertNoElementAtCaret(myFixture)
+      assertNoElementAtCaret(myFixture)
 
-    updatePrimaryManifest(myFacet) { addPermission().name.value = "com.example.SEND_MESSAGE" }
+      updatePrimaryManifest(myFacet) { addPermission().name.value = "com.example.SEND_MESSAGE" }
 
-    assertThat(resolveReferenceUnderCaret(myFixture)).isInstanceOf(AndroidLightField::class.java)
+      assertThat(resolveReferenceUnderCaret(myFixture)).isInstanceOf(AndroidLightField::class.java)
+    }
     myFixture.checkHighlighting()
   }
 
@@ -614,44 +633,52 @@ abstract class SingleModuleLightClassesTestBase {
   }
 
   @Test
+  @RunsInEdt(writeIntent = false)
   fun modificationTracking() {
-    myFixture.addFileToProject("res/drawable/foo.xml", vectorDrawable)
+    runInEdtAndWait {
+      myFixture.addFileToProject("res/drawable/foo.xml", vectorDrawable)
 
-    myFixture.loadNewFile(
-      "src/p1/p2/MainActivity.java",
-      // language=java
-      """
-      package p1.p2;
+      myFixture.loadNewFile(
+        "src/p1/p2/MainActivity.java",
+        // language=java
+        """
+        package p1.p2;
 
-      import android.app.Activity;
-      import android.os.Bundle;
+        import android.app.Activity;
+        import android.os.Bundle;
 
-      public class MainActivity extends Activity {
-          @Override
-          protected void onCreate(Bundle savedInstanceState) {
-              super.onCreate(savedInstanceState);
-              int id1 = R.drawable.foo;
-              int id2 = R.drawable.${"bar" highlightedAs ERROR};
-          }
-      }
-      """
-        .trimIndent(),
-    )
+        public class MainActivity extends Activity {
+            @Override
+            protected void onCreate(Bundle savedInstanceState) {
+                super.onCreate(savedInstanceState);
+                int id1 = R.drawable.foo;
+                int id2 = R.drawable.${"bar" highlightedAs ERROR};
+            }
+        }
+        """
+          .trimIndent(),
+      )
+    }
 
     // Sanity check:
     myFixture.checkHighlighting()
 
     // Make sure light classes pick up changes to repositories:
-    val barXml = myFixture.addFileToProject("res/drawable/bar.xml", vectorDrawable)
-    waitForResourceRepositoryUpdates(myFacet)
+    val barXml = runInEdtAndGet {
+      val barXml = myFixture.addFileToProject("res/drawable/bar.xml", vectorDrawable)
+      waitForResourceRepositoryUpdates(myFacet)
+      barXml
+    }
     assertThat(myFixture.doHighlighting(ERROR)).isEmpty()
 
     // Regression test for b/144585792. Caches in ResourceRepositoryManager can be dropped for
     // various reasons, we need to make sure we
     // keep track of changes even after new repository instances are created.
-    StudioResourceRepositoryManager.getInstance(myFacet).resetAllCaches()
-    runWriteAction { barXml.delete() }
-    waitForResourceRepositoryUpdates(myFacet)
+    runInEdtAndWait {
+      StudioResourceRepositoryManager.getInstance(myFacet).resetAllCaches()
+      runWriteAction { barXml.delete() }
+      waitForResourceRepositoryUpdates(myFacet)
+    }
     assertThat(myFixture.doHighlighting(ERROR)).hasSize(1)
   }
 
@@ -715,42 +742,49 @@ abstract class SingleModuleLightClassesTestBase {
   }
 
   @Test
+  @RunsInEdt(writeIntent = false)
   fun invalidManifest() {
-    updatePrimaryManifest(myFacet) { `package`.value = "." }
+    runInEdtAndWait {
+      updatePrimaryManifest(myFacet) { `package`.value = "." }
 
-    val activity =
-      myFixture.addFileToProject(
-        "/src/p1/p2/MainActivity.java",
-        // language=java
+      val activity =
+        myFixture.addFileToProject(
+          "/src/p1/p2/MainActivity.java",
+          // language=java
+          """
+        package p1.p2;
+
+        import android.app.Activity;
+        import android.os.Bundle;
+
+        public class MainActivity extends Activity {
+            @Override
+            protected void onCreate(Bundle savedInstanceState) {
+                super.onCreate(savedInstanceState);
+                getResources().getString(${"R" highlightedAs ERROR}${caret}.string.appString);
+            }
+        }
         """
-      package p1.p2;
-
-      import android.app.Activity;
-      import android.os.Bundle;
-
-      public class MainActivity extends Activity {
-          @Override
-          protected void onCreate(Bundle savedInstanceState) {
-              super.onCreate(savedInstanceState);
-              getResources().getString(${"R" highlightedAs ERROR}${caret}.string.appString);
-          }
-      }
-      """
-          .trimIndent(),
-      )
-    myFixture.configureFromExistingVirtualFile(activity.virtualFile)
+            .trimIndent(),
+        )
+      myFixture.configureFromExistingVirtualFile(activity.virtualFile)
+    }
     // The R class is not reachable from Java, but we should not crash trying to create an invalid
     // package name.
     myFixture.checkHighlighting()
 
-    updatePrimaryManifest(myFacet) { `package`.value = "p1.p2" }
+    runInEdtAndWait {
+      updatePrimaryManifest(myFacet) { `package`.value = "p1.p2" }
+    }
 
     // The first call to checkHighlighting removes error markers from the Document, so this makes
     // sure there are no errors.
     myFixture.checkHighlighting()
-    val rClass = resolveReferenceUnderCaret(myFixture)
-    assertThat(rClass).isInstanceOf(ModuleRClass::class.java)
-    assertThat((rClass as ModuleRClass).qualifiedName).isEqualTo("p1.p2.R")
+    runInEdtAndWait {
+      val rClass = resolveReferenceUnderCaret(myFixture)
+      assertThat(rClass).isInstanceOf(ModuleRClass::class.java)
+      assertThat((rClass as ModuleRClass).qualifiedName).isEqualTo("p1.p2.R")
+    }
   }
 }
 
@@ -785,7 +819,6 @@ abstract class AppAndLibModulesLightClassesTestBase {
         .withAgpProjectFlags { getAgpProjectFlags(this) },
     )
 
-  @get:Rule
   val androidProjectRule =
     AndroidProjectRule.withAndroidModels(
         { dir ->
@@ -799,11 +832,11 @@ abstract class AppAndLibModulesLightClassesTestBase {
         libModuleBuilder,
       )
       .initAndroid(true)
-      .onEdt()
+
+  @get:Rule val ruleChain: RuleChain = RuleChain.outerRule(androidProjectRule).around(EdtRule())
 
   protected val myFixture by lazy {
     androidProjectRule.fixture.apply { testDataPath = TestUtils.resolveWorkspacePath("tools/adt/idea/android/testData").toString() }
-      as JavaCodeInsightTestFixture
   }
   protected val project by lazy { myFixture.project }
 
@@ -811,7 +844,7 @@ abstract class AppAndLibModulesLightClassesTestBase {
   protected val libModule by lazy { project.gradleModule(":mylib", IdeModuleWellKnownSourceSet.MAIN)!! }
 
   @Before
-  fun setUp() {
+  fun setUp() = runInEdtAndWait {
     myFixture.copyFileToProject(SdkConstants.FN_ANDROID_MANIFEST_XML, SdkConstants.FN_ANDROID_MANIFEST_XML)
     myFixture.copyFileToProject(SdkConstants.FN_ANDROID_MANIFEST_XML, "app/${SdkConstants.FN_ANDROID_MANIFEST_XML}")
     myFixture.copyFileToProject(SdkConstants.FN_ANDROID_MANIFEST_XML, "mylib/${SdkConstants.FN_ANDROID_MANIFEST_XML}")
@@ -854,79 +887,87 @@ class AppAndLibModulesTransitiveLightClassesTest : AppAndLibModulesLightClassesT
 
   /** Regression test for b/191952219. */
   @Test
+  @RunsInEdt(writeIntent = false)
   fun kotlinFlattenedResources() {
-    val activity =
-      myFixture.addFileToProject(
-        "/app/src/p1/p2/MainActivity.kt",
-        // language=kotlin
-        """
-        package p1.p2
+    runInEdtAndWait {
+      val activity =
+        myFixture.addFileToProject(
+          "/app/src/p1/p2/MainActivity.kt",
+          // language=kotlin
+          """
+          package p1.p2
 
-        import android.app.Activity
-        import android.os.Bundle
+          import android.app.Activity
+          import android.os.Bundle
 
-        class MainActivity : Activity() {
-            override fun onCreate(savedInstanceState: Bundle?) {
-                super.onCreate(savedInstanceState)
-                R.string.appString
-                R.string.app_String
-                R.string.libString
-                com.example.mylib.R.string.libString
-                R.string.lib_String
-                com.example.mylib.R.string.lib_String
-                R.string.lib_String_Bar
-                com.example.mylib.R.string.<caret>lib_String_Bar
-            }
-        }
-        """
-          .trimIndent(),
-      )
+          class MainActivity : Activity() {
+              override fun onCreate(savedInstanceState: Bundle?) {
+                  super.onCreate(savedInstanceState)
+                  R.string.appString
+                  R.string.app_String
+                  R.string.libString
+                  com.example.mylib.R.string.libString
+                  R.string.lib_String
+                  com.example.mylib.R.string.lib_String
+                  R.string.lib_String_Bar
+                  com.example.mylib.R.string.<caret>lib_String_Bar
+              }
+          }
+          """
+            .trimIndent(),
+        )
 
-    myFixture.configureFromExistingVirtualFile(activity.virtualFile)
+      myFixture.configureFromExistingVirtualFile(activity.virtualFile)
+    }
     myFixture.checkHighlighting()
-
-    myFixture.completeBasic()
-    val lookupStrings = myFixture.lookupElementStrings
-    assertThat(lookupStrings).containsAllOf("libString", "lib_String", "lib_String_Bar")
+    runInEdtAndWait {
+      myFixture.completeBasic()
+      val lookupStrings = myFixture.lookupElementStrings
+      assertThat(lookupStrings).containsAllOf("libString", "lib_String", "lib_String_Bar")
+    }
   }
 
   /** Regression test for b/191952219. In Java, fully qualified resources did not resolve from library modules. */
   @Test
+  @RunsInEdt(writeIntent = false)
   fun javaFlattenedResources() {
-    val activity =
-      myFixture.addFileToProject(
-        "/app/src/p1/p2/MainActivity.java",
-        // language=java
-        """
-        package p1.p2;
+    runInEdtAndWait {
+      val activity =
+        myFixture.addFileToProject(
+          "/app/src/p1/p2/MainActivity.java",
+          // language=java
+          """
+          package p1.p2;
 
-        import android.app.Activity;
-        import android.os.Bundle;
+          import android.app.Activity;
+          import android.os.Bundle;
 
-        public class MainActivity extends Activity {
-            @Override
-            protected void onCreate(Bundle savedInstanceState) {
-                super.onCreate(savedInstanceState);
-                int a = R.string.appString;
-                a = R.string.app_String;
-                a = R.string.libString;
-                a = com.example.mylib.R.string.libString;
-                a = R.string.lib_String;
-                a = com.example.mylib.R.string.lib_String;
-                a = R.string.lib_String_Bar;
-                a = com.example.mylib.R.string.<caret>lib_String_Bar;
-            }
-        }
-        """
-          .trimIndent(),
-      )
+          public class MainActivity extends Activity {
+              @Override
+              protected void onCreate(Bundle savedInstanceState) {
+                  super.onCreate(savedInstanceState);
+                  int a = R.string.appString;
+                  a = R.string.app_String;
+                  a = R.string.libString;
+                  a = com.example.mylib.R.string.libString;
+                  a = R.string.lib_String;
+                  a = com.example.mylib.R.string.lib_String;
+                  a = R.string.lib_String_Bar;
+                  a = com.example.mylib.R.string.<caret>lib_String_Bar;
+              }
+          }
+          """
+            .trimIndent(),
+        )
 
-    myFixture.configureFromExistingVirtualFile(activity.virtualFile)
+      myFixture.configureFromExistingVirtualFile(activity.virtualFile)
+    }
     myFixture.checkHighlighting()
-
-    myFixture.completeBasic()
-    val lookupStrings = myFixture.lookupElementStrings
-    assertThat(lookupStrings).containsAllOf("libString", "lib_String", "lib_String_Bar")
+    runInEdtAndWait {
+      myFixture.completeBasic()
+      val lookupStrings = myFixture.lookupElementStrings
+      assertThat(lookupStrings).containsAllOf("libString", "lib_String", "lib_String_Bar")
+    }
   }
 
   @Test
@@ -1267,37 +1308,40 @@ class AppAndLibModulesNonTransitiveLightClassesTest : AppAndLibModulesLightClass
   }
 
   @Test
+  @RunsInEdt(writeIntent = false)
   fun nonTransitive() {
-    myFixture.loadNewFile(
-      "/app/src/p1/p2/MainActivity.java",
-      // language=java
-      """
-      package p1.p2;
+    runInEdtAndWait {
+      myFixture.loadNewFile(
+        "/app/src/p1/p2/MainActivity.java",
+        // language=java
+        """
+        package p1.p2;
 
-      import android.app.Activity;
-      import android.os.Bundle;
+        import android.app.Activity;
+        import android.os.Bundle;
 
-      public class MainActivity extends Activity {
-          @Override
-          protected void onCreate(Bundle savedInstanceState) {
-              super.onCreate(savedInstanceState);
-              getResources().getString(R.string.${"libString" highlightedAs ERROR});
-              getResources().getString(com.example.mylib.R.string.libString);
-          }
-      }
-      """
-        .trimIndent(),
-    )
-
+        public class MainActivity extends Activity {
+            @Override
+            protected void onCreate(Bundle savedInstanceState) {
+                super.onCreate(savedInstanceState);
+                getResources().getString(R.string.${"libString" highlightedAs ERROR});
+                getResources().getString(com.example.mylib.R.string.libString);
+            }
+        }
+        """
+          .trimIndent(),
+      )
+    }
     myFixture.checkHighlighting()
+    runInEdtAndWait {
+      myFixture.moveCaret("(R.string.|libString")
+      myFixture.completeBasic()
+      assertThat(myFixture.lookupElementStrings).containsAllOf("appString", "anotherAppString", "class")
 
-    myFixture.moveCaret("(R.string.|libString")
-    myFixture.completeBasic()
-    assertThat(myFixture.lookupElementStrings).containsAllOf("appString", "anotherAppString", "class")
-
-    myFixture.moveCaret("mylib.R.string.|libString")
-    myFixture.completeBasic()
-    assertThat(myFixture.lookupElementStrings).containsAllOf("libString", "anotherLibString", "class")
+      myFixture.moveCaret("mylib.R.string.|libString")
+      myFixture.completeBasic()
+      assertThat(myFixture.lookupElementStrings).containsAllOf("libString", "anotherLibString", "class")
+    }
   }
 }
 
@@ -1307,39 +1351,42 @@ class AppAndLibModulesNonFinalResourceIdsLightClassesTest : AppAndLibModulesLigh
     builder.buildAgpProjectFlagsStub().copy(applicationRClassConstantIds = false)
 
   @Test
+  @RunsInEdt(writeIntent = false)
   fun nonFinalResourceIds() {
-    myFixture.addFileToProject("app/res/drawable/foo.xml", vectorDrawable)
+    runInEdtAndWait {
+      myFixture.addFileToProject("app/res/drawable/foo.xml", vectorDrawable)
 
-    myFixture.loadNewFile(
-      "/app/src/p1/p2/MainActivity.java",
-      // language=java
+      myFixture.loadNewFile(
+        "/app/src/p1/p2/MainActivity.java",
+        // language=java
+        """
+      package p1.p2;
+
+      import android.app.Activity;
+      import android.os.Bundle;
+
+      public class MainActivity extends Activity {
+          @Override
+          protected void onCreate(Bundle savedInstanceState) {
+              super.onCreate(savedInstanceState);
+              int id = R.id.basi${caret}cID;
+              switch (id) {
+                  case <error descr="Constant expression required">R.id.basicID</error>: break;
+                  case <error descr="Constant expression required">R.string.appString</error>: break;
+                  case <error descr="Constant expression required">R.drawable.foo</error>: break;
+              }
+          }
+      }
       """
-    package p1.p2;
-
-    import android.app.Activity;
-    import android.os.Bundle;
-
-    public class MainActivity extends Activity {
-        @Override
-        protected void onCreate(Bundle savedInstanceState) {
-            super.onCreate(savedInstanceState);
-            int id = R.id.basi${caret}cID;
-            switch (id) {
-                case <error descr="Constant expression required">R.id.basicID</error>: break;
-                case <error descr="Constant expression required">R.string.appString</error>: break;
-                case <error descr="Constant expression required">R.drawable.foo</error>: break;
-            }
-        }
+          .trimIndent(),
+      )
     }
-    """
-        .trimIndent(),
-    )
-
     myFixture.checkHighlighting()
-
-    val elementAtCaret = myFixture.elementAtCaret
-    assertThat(elementAtCaret).isInstanceOf(ResourceLightField::class.java)
-    assertThat((elementAtCaret as PsiModifierListOwner).modifierList!!.hasExplicitModifier(PsiModifier.FINAL)).isFalse()
+    runInEdtAndWait {
+      val elementAtCaret = myFixture.elementAtCaret
+      assertThat(elementAtCaret).isInstanceOf(ResourceLightField::class.java)
+      assertThat((elementAtCaret as PsiModifierListOwner).modifierList!!.hasExplicitModifier(PsiModifier.FINAL)).isFalse()
+    }
   }
 }
 
@@ -1349,47 +1396,50 @@ class AppAndLibModulesFinalResourceIdsLightClassesTest : AppAndLibModulesLightCl
     builder.buildAgpProjectFlagsStub().copy(applicationRClassConstantIds = true)
 
   @Test
+  @RunsInEdt(writeIntent = false)
   fun finalResourceIds() {
-    myFixture.addFileToProject("app/res/drawable/foo.xml", vectorDrawable)
+    runInEdtAndWait {
+      myFixture.addFileToProject("app/res/drawable/foo.xml", vectorDrawable)
 
-    myFixture.loadNewFile(
-      "/app/src/p1/p2/MainActivity.java",
-      // language=java
+      myFixture.loadNewFile(
+        "/app/src/p1/p2/MainActivity.java",
+        // language=java
+        """
+      package p1.p2;
+
+      import android.app.Activity;
+      import android.os.Bundle;
+
+      public class MainActivity extends Activity {
+          @Override
+          protected void onCreate(Bundle savedInstanceState) {
+              super.onCreate(savedInstanceState);
+              int id = R.id.basi${caret}cID;
+              switch (id) {
+                  case R.id.basicID: break;
+                  case R.string.appString: break;
+                  case R.drawable.foo: break;
+              }
+          }
+      }
       """
-    package p1.p2;
-
-    import android.app.Activity;
-    import android.os.Bundle;
-
-    public class MainActivity extends Activity {
-        @Override
-        protected void onCreate(Bundle savedInstanceState) {
-            super.onCreate(savedInstanceState);
-            int id = R.id.basi${caret}cID;
-            switch (id) {
-                case R.id.basicID: break;
-                case R.string.appString: break;
-                case R.drawable.foo: break;
-            }
-        }
+          .trimIndent(),
+      )
     }
-    """
-        .trimIndent(),
-    )
-
     myFixture.checkHighlighting()
+    runInEdtAndWait {
+      with(myFixture.elementAtCaret) {
+        assertThat(this).isInstanceOf(ResourceLightField::class.java)
+        assertThat((this as ResourceLightField).resourceName).isEqualTo("basicID")
+        assertThat((this as PsiModifierListOwner).modifierList!!.hasExplicitModifier(PsiModifier.FINAL)).isTrue()
+      }
 
-    with(myFixture.elementAtCaret) {
-      assertThat(this).isInstanceOf(ResourceLightField::class.java)
-      assertThat((this as ResourceLightField).resourceName).isEqualTo("basicID")
-      assertThat((this as PsiModifierListOwner).modifierList!!.hasExplicitModifier(PsiModifier.FINAL)).isTrue()
-    }
-
-    myFixture.moveCaret("case R.string.app|String")
-    with(myFixture.elementAtCaret) {
-      assertThat(this).isInstanceOf(ResourceLightField::class.java)
-      assertThat((this as ResourceLightField).resourceName).isEqualTo("appString")
-      assertThat((this as PsiModifierListOwner).modifierList!!.hasExplicitModifier(PsiModifier.FINAL)).isTrue()
+      myFixture.moveCaret("case R.string.app|String")
+      with(myFixture.elementAtCaret) {
+        assertThat(this).isInstanceOf(ResourceLightField::class.java)
+        assertThat((this as ResourceLightField).resourceName).isEqualTo("appString")
+        assertThat((this as PsiModifierListOwner).modifierList!!.hasExplicitModifier(PsiModifier.FINAL)).isTrue()
+      }
     }
   }
 }
@@ -1497,7 +1547,9 @@ class UnrelatedModules : LightClassesTestBase() {
 @RunsInEdt
 class NamespacedModuleWithAarLightClassesTest {
 
-  @get:Rule val androidProjectRule = AndroidProjectRule.withSdk().onEdt()
+  val androidProjectRule = AndroidProjectRule.withSdk()
+
+  @get:Rule val ruleChain: RuleChain = RuleChain.outerRule(androidProjectRule).around(EdtRule())
 
   private val myFixture by lazy {
     androidProjectRule.fixture.apply { testDataPath = TestUtils.resolveWorkspacePath("tools/adt/idea/android/testData").toString() }
@@ -1507,7 +1559,7 @@ class NamespacedModuleWithAarLightClassesTest {
   private val myFacet by lazy { myModule.androidFacet!! }
 
   @Before
-  fun setUp() {
+  fun setUp() = runInEdtAndWait {
     myFixture.copyFileToProject(SdkConstants.FN_ANDROID_MANIFEST_XML, SdkConstants.FN_ANDROID_MANIFEST_XML)
 
     AndroidModel.setForTests(myFacet, namespaced(myFacet))
@@ -1517,33 +1569,38 @@ class NamespacedModuleWithAarLightClassesTest {
   }
 
   @Test
+  @RunsInEdt(writeIntent = false)
   fun topLevelClass() {
-    val activity =
-      myFixture.addFileToProject(
-        "/src/p1/p2/MainActivity.java",
-        // language=java
+    runInEdtAndWait {
+      val activity =
+        myFixture.addFileToProject(
+          "/src/p1/p2/MainActivity.java",
+          // language=java
+          """
+        package p1.p2;
+
+        import android.app.Activity;
+        import android.os.Bundle;
+
+        public class MainActivity extends Activity {
+            @Override
+            protected void onCreate(Bundle savedInstanceState) {
+                super.onCreate(savedInstanceState);
+                getResources().getString(com.example.mylibrary.${caret}R.string.my_aar_string);
+            }
+        }
         """
-      package p1.p2;
+            .trimIndent(),
+        )
 
-      import android.app.Activity;
-      import android.os.Bundle;
-
-      public class MainActivity extends Activity {
-          @Override
-          protected void onCreate(Bundle savedInstanceState) {
-              super.onCreate(savedInstanceState);
-              getResources().getString(com.example.mylibrary.${caret}R.string.my_aar_string);
-          }
-      }
-      """
-          .trimIndent(),
-      )
-
-    myFixture.configureFromExistingVirtualFile(activity.virtualFile)
+      myFixture.configureFromExistingVirtualFile(activity.virtualFile)
+    }
     myFixture.checkHighlighting()
-    assertThat(resolveReferenceUnderCaret(myFixture)).isInstanceOf(SmallAarRClass::class.java)
-    myFixture.completeBasic()
-    assertThat(myFixture.lookupElementStrings).containsExactly("R", "BuildConfig")
+    runInEdtAndWait {
+      assertThat(resolveReferenceUnderCaret(myFixture)).isInstanceOf(SmallAarRClass::class.java)
+      myFixture.completeBasic()
+      assertThat(myFixture.lookupElementStrings).containsExactly("R", "BuildConfig")
+    }
   }
 
   @Test
@@ -1637,7 +1694,9 @@ class NamespacedModuleWithAarLightClassesTest {
 
 class NonNamespacedModuleWithAar : LightClassesTestBase() {
 
-  override fun setUp() {
+  override fun runInDispatchThread(): Boolean = false
+
+  override fun setUp() = runInEdtAndWait {
     super.setUp()
     addAarDependency(myFixture, myModule, "aarLib", "com.example.mylibrary") { resDir ->
       resDir.parentFile
@@ -1668,73 +1727,17 @@ class NonNamespacedModuleWithAar : LightClassesTestBase() {
     }
   }
 
+  override fun tearDown() = runInEdtAndWait {
+    super.tearDown()
+  }
+
   fun testTopLevelClass() {
-    val activity =
-      myFixture.addFileToProject(
-        "/src/p1/p2/MainActivity.java",
-        // language=java
-        """
-      package p1.p2;
-
-      import android.app.Activity;
-      import android.os.Bundle;
-
-      public class MainActivity extends Activity {
-          @Override
-          protected void onCreate(Bundle savedInstanceState) {
-              super.onCreate(savedInstanceState);
-              getResources().getString(com.example.mylibrary.${caret}R.string.my_aar_string);
-          }
-      }
-      """
-          .trimIndent(),
-      )
-
-    myFixture.configureFromExistingVirtualFile(activity.virtualFile)
-    myFixture.checkHighlighting()
-    val aarRClass = resolveReferenceUnderCaret()
-    assertThat(aarRClass).isInstanceOf(TransitiveAarRClass::class.java)
-
-    // Regression test for b/141392340, make sure getResolveScope() doesn't throw when called on AAR
-    // classes that don't have a module.
-    assertThat(ElementPresentationUtil.getClassKind(aarRClass as PsiClass)).isEqualTo(ElementPresentationUtil.CLASS_KIND_CLASS)
-  }
-
-  fun testResourceNames_string() {
-    val activity =
-      myFixture.addFileToProject(
-        "/src/p1/p2/MainActivity.java",
-        // language=java
-        """
-      package p1.p2;
-
-      import android.app.Activity;
-      import android.os.Bundle;
-
-      public class MainActivity extends Activity {
-          @Override
-          protected void onCreate(Bundle savedInstanceState) {
-              super.onCreate(savedInstanceState);
-              getResources().getString(com.example.mylibrary.R.string.${caret}my_aar_string);
-          }
-      }
-      """
-          .trimIndent(),
-      )
-
-    myFixture.configureFromExistingVirtualFile(activity.virtualFile)
-    myFixture.checkHighlighting()
-    assertThat(resolveReferenceUnderCaret()).isInstanceOf(LightElement::class.java)
-    myFixture.completeBasic()
-    assertThat(myFixture.lookupElementStrings).containsExactly("my_aar_string", "another_aar_string", "class")
-  }
-
-  fun testUsageInfos() {
-    val activity =
-      myFixture.addFileToProject(
-        "/src/p1/p2/MainActivity.java",
-        // language=java
-        """
+    runInEdtAndWait {
+      val activity =
+        myFixture.addFileToProject(
+          "/src/p1/p2/MainActivity.java",
+          // language=java
+          """
         package p1.p2;
 
         import android.app.Activity;
@@ -1744,265 +1747,357 @@ class NonNamespacedModuleWithAar : LightClassesTestBase() {
             @Override
             protected void onCreate(Bundle savedInstanceState) {
                 super.onCreate(savedInstanceState);
-                getResources().getString(com.example.mylibrary.R.string.my_aar_string);
+                getResources().getString(com.example.mylibrary.${caret}R.string.my_aar_string);
             }
         }
         """
-          .trimIndent(),
-      )
+            .trimIndent(),
+        )
 
-    myFixture.configureFromExistingVirtualFile(activity.virtualFile)
-    myFixture.moveCaret("|R.string.my_aar_string")
-    UsageInfo(resolveReferenceUnderCaret())
-    myFixture.moveCaret("R.|string.my_aar_string")
-    UsageInfo(resolveReferenceUnderCaret())
-    myFixture.moveCaret("R.string.|my_aar_string")
-    UsageInfo(resolveReferenceUnderCaret())
+      myFixture.configureFromExistingVirtualFile(activity.virtualFile)
+    }
+    myFixture.checkHighlighting()
+    runInEdtAndWait {
+      val aarRClass = resolveReferenceUnderCaret()
+      assertThat(aarRClass).isInstanceOf(TransitiveAarRClass::class.java)
+
+      // Regression test for b/141392340, make sure getResolveScope() doesn't throw when called on AAR
+      // classes that don't have a module.
+      assertThat(ElementPresentationUtil.getClassKind(aarRClass as PsiClass)).isEqualTo(ElementPresentationUtil.CLASS_KIND_CLASS)
+    }
+  }
+
+  fun testResourceNames_string() {
+    runInEdtAndWait {
+      val activity =
+        myFixture.addFileToProject(
+          "/src/p1/p2/MainActivity.java",
+          // language=java
+          """
+        package p1.p2;
+
+        import android.app.Activity;
+        import android.os.Bundle;
+
+        public class MainActivity extends Activity {
+            @Override
+            protected void onCreate(Bundle savedInstanceState) {
+                super.onCreate(savedInstanceState);
+                getResources().getString(com.example.mylibrary.R.string.${caret}my_aar_string);
+            }
+        }
+        """
+            .trimIndent(),
+        )
+
+      myFixture.configureFromExistingVirtualFile(activity.virtualFile)
+    }
+    myFixture.checkHighlighting()
+    runInEdtAndWait {
+      assertThat(resolveReferenceUnderCaret()).isInstanceOf(LightElement::class.java)
+      myFixture.completeBasic()
+      assertThat(myFixture.lookupElementStrings).containsExactly("my_aar_string", "another_aar_string", "class")
+    }
+  }
+
+  fun testUsageInfos() {
+    runInEdtAndWait {
+      val activity =
+        myFixture.addFileToProject(
+          "/src/p1/p2/MainActivity.java",
+          // language=java
+          """
+          package p1.p2;
+
+          import android.app.Activity;
+          import android.os.Bundle;
+
+          public class MainActivity extends Activity {
+              @Override
+              protected void onCreate(Bundle savedInstanceState) {
+                  super.onCreate(savedInstanceState);
+                  getResources().getString(com.example.mylibrary.R.string.my_aar_string);
+              }
+          }
+          """
+            .trimIndent(),
+        )
+
+      myFixture.configureFromExistingVirtualFile(activity.virtualFile)
+      myFixture.moveCaret("|R.string.my_aar_string")
+      UsageInfo(resolveReferenceUnderCaret())
+      myFixture.moveCaret("R.|string.my_aar_string")
+      UsageInfo(resolveReferenceUnderCaret())
+      myFixture.moveCaret("R.string.|my_aar_string")
+      UsageInfo(resolveReferenceUnderCaret())
+    }
   }
 
   fun testResourceNames_styleable() {
-    val activity =
-      myFixture.addFileToProject(
-        "/src/p1/p2/MainActivity.java",
-        // language=java
+    runInEdtAndWait {
+      val activity =
+        myFixture.addFileToProject(
+          "/src/p1/p2/MainActivity.java",
+          // language=java
+          """
+        package p1.p2;
+
+        import android.app.Activity;
+        import android.os.Bundle;
+
+        public class MainActivity extends Activity {
+            @Override
+            protected void onCreate(Bundle savedInstanceState) {
+                super.onCreate(savedInstanceState);
+                getResources().getString(com.example.mylibrary.R.styleable.${caret}LibStyleable_attrOne);
+            }
+        }
         """
-      package p1.p2;
+            .trimIndent(),
+        )
 
-      import android.app.Activity;
-      import android.os.Bundle;
-
-      public class MainActivity extends Activity {
-          @Override
-          protected void onCreate(Bundle savedInstanceState) {
-              super.onCreate(savedInstanceState);
-              getResources().getString(com.example.mylibrary.R.styleable.${caret}LibStyleable_attrOne);
-          }
-      }
-      """
-          .trimIndent(),
-      )
-
-    myFixture.configureFromExistingVirtualFile(activity.virtualFile)
+      myFixture.configureFromExistingVirtualFile(activity.virtualFile)
+    }
     myFixture.checkHighlighting()
-    val elementUnderCaret = resolveReferenceUnderCaret()
-    assertThat(elementUnderCaret).isInstanceOf(StyleableAttrLightField::class.java)
-    val styleable = (elementUnderCaret as StyleableAttrLightField).styleableAttrFieldUrl.styleable
-    assertThat(styleable).isEqualTo(ResourceReference(RES_AUTO, ResourceType.STYLEABLE, "LibStyleable"))
-    val attr = elementUnderCaret.styleableAttrFieldUrl.attr
-    assertThat(attr).isEqualTo(ResourceReference(RES_AUTO, ResourceType.ATTR, "attrOne"))
+    runInEdtAndWait {
+      val elementUnderCaret = resolveReferenceUnderCaret()
+      assertThat(elementUnderCaret).isInstanceOf(StyleableAttrLightField::class.java)
+      val styleable = (elementUnderCaret as StyleableAttrLightField).styleableAttrFieldUrl.styleable
+      assertThat(styleable).isEqualTo(ResourceReference(RES_AUTO, ResourceType.STYLEABLE, "LibStyleable"))
+      val attr = elementUnderCaret.styleableAttrFieldUrl.attr
+      assertThat(attr).isEqualTo(ResourceReference(RES_AUTO, ResourceType.ATTR, "attrOne"))
 
-    myFixture.completeBasic()
-    assertThat(myFixture.lookupElementStrings)
-      .containsExactly("LibStyleable", "LibStyleable_attrOne", "LibStyleable_attrTwo", "LibStyleable_android_maxWidth", "class")
+      myFixture.completeBasic()
+      assertThat(myFixture.lookupElementStrings)
+        .containsExactly("LibStyleable", "LibStyleable_attrOne", "LibStyleable_attrTwo", "LibStyleable_android_maxWidth", "class")
+    }
   }
 
   fun testResourceNames_styleableWithPackage() {
-    val activityWithStyleablePackage =
-      myFixture.addFileToProject(
-        "/src/p1/p2/MainActivity.java",
-        // language=java
+    runInEdtAndWait {
+      val activityWithStyleablePackage =
+        myFixture.addFileToProject(
+          "/src/p1/p2/MainActivity.java",
+          // language=java
+          """
+        package p1.p2;
+
+        import android.app.Activity;
+        import android.os.Bundle;
+
+        public class MainActivity extends Activity {
+            @Override
+            protected void onCreate(Bundle savedInstanceState) {
+                super.onCreate(savedInstanceState);
+                getResources().getString(com.example.mylibrary.R.styleable.${caret}LibStyleable_android_maxWidth);
+            }
+        }
         """
-      package p1.p2;
-
-      import android.app.Activity;
-      import android.os.Bundle;
-
-      public class MainActivity extends Activity {
-          @Override
-          protected void onCreate(Bundle savedInstanceState) {
-              super.onCreate(savedInstanceState);
-              getResources().getString(com.example.mylibrary.R.styleable.${caret}LibStyleable_android_maxWidth);
-          }
-      }
-      """
-          .trimIndent(),
-      )
-    myFixture.configureFromExistingVirtualFile(activityWithStyleablePackage.virtualFile)
+            .trimIndent(),
+        )
+      myFixture.configureFromExistingVirtualFile(activityWithStyleablePackage.virtualFile)
+    }
     myFixture.checkHighlighting()
-    val elementUnderCaret = resolveReferenceUnderCaret()
-    assertThat(elementUnderCaret).isInstanceOf(StyleableAttrLightField::class.java)
-    val styleable = (elementUnderCaret as StyleableAttrLightField).styleableAttrFieldUrl.styleable
-    assertThat(styleable).isEqualTo(ResourceReference(RES_AUTO, ResourceType.STYLEABLE, "LibStyleable"))
-    val attr = elementUnderCaret.styleableAttrFieldUrl.attr
-    assertThat(attr).isEqualTo(ResourceReference(ResourceNamespace.ANDROID, ResourceType.ATTR, "maxWidth"))
+    runInEdtAndWait {
+      val elementUnderCaret = resolveReferenceUnderCaret()
+      assertThat(elementUnderCaret).isInstanceOf(StyleableAttrLightField::class.java)
+      val styleable = (elementUnderCaret as StyleableAttrLightField).styleableAttrFieldUrl.styleable
+      assertThat(styleable).isEqualTo(ResourceReference(RES_AUTO, ResourceType.STYLEABLE, "LibStyleable"))
+      val attr = elementUnderCaret.styleableAttrFieldUrl.attr
+      assertThat(attr).isEqualTo(ResourceReference(ResourceNamespace.ANDROID, ResourceType.ATTR, "maxWidth"))
+    }
   }
 
   fun testRClassCompletion_java() {
-    val activity =
-      myFixture.addFileToProject(
-        "/src/p1/p2/MainActivity.java",
-        // language=java
+    runInEdtAndWait {
+      val activity =
+        myFixture.addFileToProject(
+          "/src/p1/p2/MainActivity.java",
+          // language=java
+          """
+        package p1.p2;
+
+        import android.app.Activity;
+        import android.os.Bundle;
+        import com.example.anotherLib.Foo; // See assertion below.
+
+        public class MainActivity extends Activity {
+            @Override
+            protected void onCreate(Bundle savedInstanceState) {
+                super.onCreate(savedInstanceState);
+                getResources().getString(R${caret});
+            }
+        }
         """
-      package p1.p2;
+            .trimIndent(),
+        )
 
-      import android.app.Activity;
-      import android.os.Bundle;
-      import com.example.anotherLib.Foo; // See assertion below.
+      myFixture.configureFromExistingVirtualFile(activity.virtualFile)
+      myFixture.completeBasic()
 
-      public class MainActivity extends Activity {
-          @Override
-          protected void onCreate(Bundle savedInstanceState) {
-              super.onCreate(savedInstanceState);
-              getResources().getString(R${caret});
-          }
-      }
-      """
-          .trimIndent(),
-      )
+      // MainActivity has an import for a class from com.example.anotherLib, which would put
+      // com.example.anotherLib.R at the top if not for
+      // AndroidLightClassWeigher.
+      val firstSuggestion = myFixture.lookupElements?.first()?.psiElement
+      assertThat(firstSuggestion).isInstanceOf(ResourceRepositoryRClass::class.java)
+      assertThat((firstSuggestion as PsiClass).qualifiedName).isEqualTo("p1.p2.R")
 
-    myFixture.configureFromExistingVirtualFile(activity.virtualFile)
-    myFixture.completeBasic()
-
-    // MainActivity has an import for a class from com.example.anotherLib, which would put
-    // com.example.anotherLib.R at the top if not for
-    // AndroidLightClassWeigher.
-    val firstSuggestion = myFixture.lookupElements?.first()?.psiElement
-    assertThat(firstSuggestion).isInstanceOf(ResourceRepositoryRClass::class.java)
-    assertThat((firstSuggestion as PsiClass).qualifiedName).isEqualTo("p1.p2.R")
-
-    assertThat(this.myFixture.lookupElements!!.mapNotNull { it.psiElement as? PsiClass }.filter { it.name == "R" }.map { it.qualifiedName })
-      .containsExactly("p1.p2.R", "com.example.mylibrary.R", "com.example.anotherLib.R")
+      assertThat(this.myFixture.lookupElements!!.mapNotNull { it.psiElement as? PsiClass }.filter { it.name == "R" }.map { it.qualifiedName })
+        .containsExactly("p1.p2.R", "com.example.mylibrary.R", "com.example.anotherLib.R")
+    }
   }
 
   fun testContainingClass() {
-    val activity =
-      myFixture.addFileToProject(
-        "/src/p1/p2/MainActivity.java",
-        // language=java
+    runInEdtAndWait {
+      val activity =
+        myFixture.addFileToProject(
+          "/src/p1/p2/MainActivity.java",
+          // language=java
+          """
+        package p1.p2;
+
+        import android.app.Activity;
+        import android.os.Bundle;
+
+        public class MainActivity extends Activity {
+            @Override
+            protected void onCreate(Bundle savedInstanceState) {
+                super.onCreate(savedInstanceState);
+                getResources().getString(com.example.mylibrary.R.string.${caret}my_aar_string);
+            }
+        }
         """
-      package p1.p2;
+            .trimIndent(),
+        )
 
-      import android.app.Activity;
-      import android.os.Bundle;
-
-      public class MainActivity extends Activity {
-          @Override
-          protected void onCreate(Bundle savedInstanceState) {
-              super.onCreate(savedInstanceState);
-              getResources().getString(com.example.mylibrary.R.string.${caret}my_aar_string);
-          }
-      }
-      """
-          .trimIndent(),
-      )
-
-    myFixture.configureFromExistingVirtualFile(activity.virtualFile)
-    assertThat((resolveReferenceUnderCaret() as? PsiField)?.containingClass?.name).isEqualTo("string")
+      myFixture.configureFromExistingVirtualFile(activity.virtualFile)
+      assertThat((resolveReferenceUnderCaret() as? PsiField)?.containingClass?.name).isEqualTo("string")
+    }
   }
 
   /** Regression test for b/118485835. */
   fun testKotlinCompletion_b118485835() {
-    val activity =
-      myFixture.addFileToProject(
-        "/src/p1/p2/sub/test.kt",
-        // language=kotlin
+    runInEdtAndWait {
+      val activity =
+        myFixture.addFileToProject(
+          "/src/p1/p2/sub/test.kt",
+          // language=kotlin
+          """
+        package p1.p2.sub
+
+        fun test() {
+          R${caret}
+        }
         """
-      package p1.p2.sub
+            .trimIndent(),
+        )
 
-      fun test() {
-        R${caret}
-      }
-      """
-          .trimIndent(),
-      )
+      myFixture.configureFromExistingVirtualFile(activity.virtualFile)
+      myFixture.completeBasic()
 
-    myFixture.configureFromExistingVirtualFile(activity.virtualFile)
-    myFixture.completeBasic()
-
-    assertThat(this.myFixture.lookupElements!!.mapNotNull { it.psiElement as? PsiClass }.filter { it.name == "R" }.map { it.qualifiedName })
-      .containsExactly("p1.p2.R", "com.example.mylibrary.R", "com.example.anotherLib.R")
+      assertThat(this.myFixture.lookupElements!!.mapNotNull { it.psiElement as? PsiClass }.filter { it.name == "R" }.map { it.qualifiedName })
+        .containsExactly("p1.p2.R", "com.example.mylibrary.R", "com.example.anotherLib.R")
+    }
   }
 
   fun testMalformedRTxt_styleables() {
-    addAarDependency(myFixture, myModule, "brokenLib", "com.example.brokenLib") { resDir ->
-      resDir.parentFile
-        .resolve(SdkConstants.FN_RESOURCE_TEXT)
-        .writeText(
+    runInEdtAndWait {
+      addAarDependency(myFixture, myModule, "brokenLib", "com.example.brokenLib") { resDir ->
+        resDir.parentFile
+          .resolve(SdkConstants.FN_RESOURCE_TEXT)
+          .writeText(
+            """
+            int[] styleable FontFamilyFont { notANumber, 0x7f040008, 0x7f040009 }
+            int styleable FontFamilyFont_android_font 0
+            int styleable FontFamilyFont_android_fontStyle 1
+            int styleable FontFamilyFont_android_fontWeight 2
+            int styleable FontFamilyFont_font notANumber
+            int styleable FontFamilyFont_fontStyle 4
+            int styleable FontFamilyFont_fontWeight 5
+            """
+              .trimIndent()
+          )
+      }
+
+      val activity =
+        myFixture.addFileToProject(
+          "/src/p1/p2/MainActivity.java",
+          // language=java
           """
-          int[] styleable FontFamilyFont { notANumber, 0x7f040008, 0x7f040009 }
-          int styleable FontFamilyFont_android_font 0
-          int styleable FontFamilyFont_android_fontStyle 1
-          int styleable FontFamilyFont_android_fontWeight 2
-          int styleable FontFamilyFont_font notANumber
-          int styleable FontFamilyFont_fontStyle 4
-          int styleable FontFamilyFont_fontWeight 5
-          """
-            .trimIndent()
+        package p1.p2;
+
+        import android.app.Activity;
+        import android.os.Bundle;
+
+        public class MainActivity extends Activity {
+            @Override
+            protected void onCreate(Bundle savedInstanceState) {
+                super.onCreate(savedInstanceState);
+                int[] ids = com.example.brokenLib.R.styleable.${caret}FontFamilyFont;
+            }
+        }
+        """
+            .trimIndent(),
+        )
+
+      myFixture.configureFromExistingVirtualFile(activity.virtualFile)
+    }
+    myFixture.checkHighlighting()
+    runInEdtAndWait {
+      val elementUnderCaret = resolveReferenceUnderCaret()
+      assertThat(elementUnderCaret).isNotInstanceOf(StyleableAttrLightField::class.java)
+      assertThat(elementUnderCaret).isInstanceOf(AndroidLightField::class.java)
+      myFixture.completeBasic()
+      assertThat(myFixture.lookupElementStrings)
+        .containsExactly(
+          "FontFamilyFont",
+          "FontFamilyFont_android_font",
+          "FontFamilyFont_android_fontStyle",
+          "FontFamilyFont_android_fontWeight",
+          "FontFamilyFont_font",
+          "FontFamilyFont_fontStyle",
+          "FontFamilyFont_fontWeight",
+          "class",
         )
     }
-
-    val activity =
-      myFixture.addFileToProject(
-        "/src/p1/p2/MainActivity.java",
-        // language=java
-        """
-      package p1.p2;
-
-      import android.app.Activity;
-      import android.os.Bundle;
-
-      public class MainActivity extends Activity {
-          @Override
-          protected void onCreate(Bundle savedInstanceState) {
-              super.onCreate(savedInstanceState);
-              int[] ids = com.example.brokenLib.R.styleable.${caret}FontFamilyFont;
-          }
-      }
-      """
-          .trimIndent(),
-      )
-
-    myFixture.configureFromExistingVirtualFile(activity.virtualFile)
-    myFixture.checkHighlighting()
-    val elementUnderCaret = resolveReferenceUnderCaret()
-    assertThat(elementUnderCaret).isNotInstanceOf(StyleableAttrLightField::class.java)
-    assertThat(elementUnderCaret).isInstanceOf(AndroidLightField::class.java)
-    myFixture.completeBasic()
-    assertThat(myFixture.lookupElementStrings)
-      .containsExactly(
-        "FontFamilyFont",
-        "FontFamilyFont_android_font",
-        "FontFamilyFont_android_fontStyle",
-        "FontFamilyFont_android_fontWeight",
-        "FontFamilyFont_font",
-        "FontFamilyFont_fontStyle",
-        "FontFamilyFont_fontWeight",
-        "class",
-      )
   }
 
   fun testMalformedRTxt_completelyWrong() {
-    addAarDependency(myFixture, myModule, "brokenLib", "com.example.brokenLib") { resDir ->
-      resDir.parentFile.resolve(SdkConstants.FN_RESOURCE_TEXT).writeText("Hello from the internet")
-    }
-
-    val activity =
-      myFixture.addFileToProject(
-        "/src/p1/p2/MainActivity.java",
-        // language=java
-        """
-      package p1.p2;
-
-      import android.app.Activity;
-      import android.os.Bundle;
-
-      public class MainActivity extends Activity {
-          @Override
-          protected void onCreate(Bundle savedInstanceState) {
-              super.onCreate(savedInstanceState);
-              Object o = com.example.brokenLib.R.${caret}class;
-          }
+    runInEdtAndWait {
+      addAarDependency(myFixture, myModule, "brokenLib", "com.example.brokenLib") { resDir ->
+        resDir.parentFile.resolve(SdkConstants.FN_RESOURCE_TEXT).writeText("Hello from the internet")
       }
-      """
-          .trimIndent(),
-      )
 
-    myFixture.configureFromExistingVirtualFile(activity.virtualFile)
+      val activity =
+        myFixture.addFileToProject(
+          "/src/p1/p2/MainActivity.java",
+          // language=java
+          """
+        package p1.p2;
+
+        import android.app.Activity;
+        import android.os.Bundle;
+
+        public class MainActivity extends Activity {
+            @Override
+            protected void onCreate(Bundle savedInstanceState) {
+                super.onCreate(savedInstanceState);
+                Object o = com.example.brokenLib.R.${caret}class;
+            }
+        }
+        """
+            .trimIndent(),
+        )
+
+      myFixture.configureFromExistingVirtualFile(activity.virtualFile)
+    }
     myFixture.checkHighlighting()
-    myFixture.completeBasic()
-    // The R class itself exists, but has not inner classes because we don't know what to put in
-    // them.
-    assertThat(myFixture.lookupElementStrings).containsExactly("class")
+    runInEdtAndWait {
+      myFixture.completeBasic()
+      // The R class itself exists, but has not inner classes because we don't know what to put in
+      // them.
+      assertThat(myFixture.lookupElementStrings).containsExactly("class")
+    }
   }
 }
 

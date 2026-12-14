@@ -18,10 +18,12 @@ package com.android.tools.idea.lang.androidSql
 import com.android.tools.idea.testing.highlightedAs
 import com.android.tools.idea.testing.loadNewFile
 import com.intellij.lang.annotation.HighlightSeverity.ERROR
+import com.intellij.testFramework.runInEdtAndWait
 import org.jetbrains.android.LightJavaCodeInsightFixtureAdtTestCase
 
 class AndroidSqlUnresolvedReferenceInspectionTest : LightJavaCodeInsightFixtureAdtTestCase() {
-  override fun setUp() {
+  override fun runInDispatchThread(): Boolean = false
+  override fun setUp() = runInEdtAndWait {
     super.setUp()
     createStubRoomClasses(myFixture)
     myFixture.enableInspections(AndroidSqlUnresolvedReferenceInspection::class.java)
@@ -77,6 +79,7 @@ class AndroidSqlUnresolvedReferenceInspectionTest : LightJavaCodeInsightFixtureA
 
   fun testValidColumnInKotlinStringTemplate() {
     myFixture.addRoomEntity("com.example.User", "name" ofType "String")
+    myFixture.addFileToProject("TableName.kt", "package com.example\nconst val tableName = \"user\"")
 
     myFixture.configureByText(
       "UserDao.kt",
@@ -86,8 +89,6 @@ class AndroidSqlUnresolvedReferenceInspectionTest : LightJavaCodeInsightFixtureA
       import androidx.room.Dao;
       import androidx.room.Query;
       import kotlin.collections.List;
-
-      const val tableName = "user"
 
       @Dao
       public interface UserDao {

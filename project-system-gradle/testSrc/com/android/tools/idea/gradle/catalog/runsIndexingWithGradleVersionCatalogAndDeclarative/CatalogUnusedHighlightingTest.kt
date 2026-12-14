@@ -43,7 +43,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.RuleChain
 
-@RunsInEdt
+@RunsInEdt(writeIntent = false)
 class CatalogUnusedHighlightingTest {
   private val projectRule = AndroidGradleProjectRule()
 
@@ -60,7 +60,7 @@ class CatalogUnusedHighlightingTest {
 
   @Before
   fun setUp() {
-    ApplicationManager.getApplication().registerExtension(EP_NAME, service, projectRule.fixture.testRootDisposable)
+    runInEdtAndWait { ApplicationManager.getApplication().registerExtension(EP_NAME, service, projectRule.fixture.testRootDisposable) }
   }
 
   private val fixture
@@ -162,17 +162,20 @@ class CatalogUnusedHighlightingTest {
   }
 
   private fun runTest(buildGradleText: String, catalogContent: String) {
-    fixture.enableInspections(UnusedVersionCatalogEntryInspection::class.java)
-    val rootFolder = File(project.basePath!!)
-    File(rootFolder, "settings.gradle").writeText("rootProject.name = \"Test\"")
+    runInEdtAndWait {
+      fixture.enableInspections(UnusedVersionCatalogEntryInspection::class.java)
+      val rootFolder = File(project.basePath!!)
+      File(rootFolder, "settings.gradle").writeText("rootProject.name = \"Test\"")
 
-    fixture.testDataPath = rootFolder.toPath().parent.absolutePathString()
-    projectRule.load(rootFolder.name)
+      fixture.testDataPath = rootFolder.toPath().parent.absolutePathString()
+      projectRule.load(rootFolder.name)
 
-    writeTextAndCommit("build.gradle", buildGradleText)
+      writeTextAndCommit("build.gradle", buildGradleText)
 
-    val file = writeTextAndCommit("gradle/libs.versions.toml", catalogContent)
-    runInEdtAndWait { fixture.testHighlighting(true, false, true, file) }
+      val file = writeTextAndCommit("gradle/libs.versions.toml", catalogContent)
+      fixture.openFileInEditor(file)
+    }
+    fixture.checkHighlighting(true, false, true)
   }
 
   private fun writeTextAndCommit(relativePath: String, text: String): VirtualFile {

@@ -5,6 +5,11 @@ package org.jetbrains.android.dom;
 import com.android.SdkConstants;
 
 public class AndroidAnimationDomTest extends AndroidDomTestCase {
+  @Override
+  protected boolean runInDispatchThread() {
+    return false;
+  }
+
   public AndroidAnimationDomTest() {
     super("dom/anim");
   }

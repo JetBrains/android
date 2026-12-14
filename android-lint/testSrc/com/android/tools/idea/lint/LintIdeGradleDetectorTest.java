@@ -41,7 +41,9 @@ import com.intellij.openapi.project.Project;
 import com.intellij.openapi.util.SystemInfo;
 import com.intellij.openapi.vfs.VirtualFile;
 import com.intellij.psi.PsiFile;
+import com.intellij.testFramework.EdtTestUtil;
 import com.intellij.testFramework.ExtensionTestUtil;
+import com.intellij.testFramework.UITestUtil;
 import com.intellij.testFramework.fixtures.impl.CodeInsightTestFixtureImpl;
 import java.io.File;
 import java.util.Arrays;
@@ -69,7 +71,17 @@ public class LintIdeGradleDetectorTest extends AndroidTestCase {
   }
 
   @Override
+  protected boolean runInDispatchThread() {
+    return false;
+  }
+
+  @Override
   public void setUp() throws Exception {
+    UITestUtil.replaceIdeEventQueueSafely();
+    EdtTestUtil.runInEdtAndWait(() -> setUpOnEdt());
+  }
+
+  private void setUpOnEdt() throws Exception {
     super.setUp();
 
     myFixture.setTestDataPath(TestDataPaths.TEST_DATA_ROOT);
@@ -97,8 +109,14 @@ public class LintIdeGradleDetectorTest extends AndroidTestCase {
 
   @Override
   public void tearDown() throws Exception {
-    super.tearDown();
-    DeclarativeStudioSupport.clearOverride();
+    EdtTestUtil.runInEdtAndWait(() -> {
+      try {
+        super.tearDown();
+      }
+      finally {
+        DeclarativeStudioSupport.clearOverride();
+      }
+    });
   }
 
   @Test
@@ -328,7 +346,7 @@ public class LintIdeGradleDetectorTest extends AndroidTestCase {
   }
 
   private void doTest(@NotNull final AndroidLintInspectionBase inspection, @Nullable String quickFixName) throws Exception {
-    createManifest();
+    EdtTestUtil.runInEdtAndWait(() -> createManifest());
     myFixture.enableInspections(inspection);
     String sourceName = BASE_PATH + getTestName(false) + extension;
     if (extension.equals(".gradle.dcl")) {

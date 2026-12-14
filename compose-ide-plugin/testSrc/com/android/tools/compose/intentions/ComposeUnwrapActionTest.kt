@@ -17,31 +17,39 @@ package com.android.tools.compose.intentions
 
 import com.google.common.truth.Truth
 import com.intellij.openapi.command.WriteCommandAction
+import com.intellij.testFramework.UITestUtil
+import com.intellij.testFramework.runInEdtAndWait
 import org.jetbrains.android.JavaCodeInsightFixtureAdtTestCase
 import org.jetbrains.android.compose.stubComposableAnnotation
 
 /** Test for [ComposeUnwrapAction]. */
 internal class ComposeUnwrapActionTest : JavaCodeInsightFixtureAdtTestCase() {
+  override fun runInDispatchThread(): Boolean = false
 
   public override fun setUp() {
-    super.setUp()
-    myFixture.stubComposableAnnotation()
+    UITestUtil.replaceIdeEventQueueSafely()
+    runInEdtAndWait {
+      super.setUp()
+      myFixture.stubComposableAnnotation()
 
-    myFixture.addFileToProject(
-      "src/androidx/compose/foundation/layout/ColumnAndRow.kt",
-      // language=kotlin
-      """
-      package androidx.compose.foundation.layout
+      myFixture.addFileToProject(
+        "src/androidx/compose/foundation/layout/ColumnAndRow.kt",
+        // language=kotlin
+        """
+        package androidx.compose.foundation.layout
 
-      import androidx.compose.runtime.Composable
+        import androidx.compose.runtime.Composable
 
-      inline fun Row(content: @Composable () -> Unit) {}
-      inline fun Column(content: @Composable () -> Unit) {}
-      inline fun Box(content: @Composable () -> Unit) {}
-      """
-        .trimIndent(),
-    )
+        inline fun Row(content: @Composable () -> Unit) {}
+        inline fun Column(content: @Composable () -> Unit) {}
+        inline fun Box(content: @Composable () -> Unit) {}
+        """
+          .trimIndent(),
+      )
+    }
   }
+
+  override fun tearDown() = runInEdtAndWait { super.tearDown() }
 
   fun testRemoveColumn() {
     myFixture.configureByText(

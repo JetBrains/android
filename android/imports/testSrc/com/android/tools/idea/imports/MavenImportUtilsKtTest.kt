@@ -32,6 +32,7 @@ import com.intellij.openapi.command.WriteCommandAction
 import com.intellij.testFramework.EdtRule
 import com.intellij.testFramework.RunsInEdt
 import com.intellij.testFramework.replaceService
+import com.intellij.testFramework.runInEdtAndWait
 import kotlinx.coroutines.runBlocking
 import org.jetbrains.android.dom.inspections.AndroidUnresolvableTagInspection
 import org.junit.After
@@ -54,7 +55,7 @@ class MavenImportUtilsKtTest {
   @get:Rule val ruleChain: RuleChain = RuleChain.outerRule(projectRule).around(EdtRule())
 
   @Before
-  fun setUp() {
+  fun setUp() = runInEdtAndWait {
     ApplicationManager.getApplication()
       .replaceService(MavenClassRegistryManager::class.java, fakeMavenClassRegistryManager, projectRule.fixture.testRootDisposable)
     tracker = TestUsageTracker(VirtualTimeScheduler())
@@ -96,34 +97,39 @@ class MavenImportUtilsKtTest {
   }
 
   @Test
+  @RunsInEdt(writeIntent = false)
   fun verifyExpectedAnalytics_resolveXmlTag() {
-    projectRule.fixture.enableInspections(AndroidUnresolvableTagInspection::class.java)
-    val psiFile =
-      projectRule.fixture.addFileToProject(
-        "res/layout/my_layout.xml",
+    runInEdtAndWait {
+      projectRule.fixture.enableInspections(AndroidUnresolvableTagInspection::class.java)
+      val psiFile =
+        projectRule.fixture.addFileToProject(
+          "res/layout/my_layout.xml",
+          """
+          <?xml version="1.0" encoding="utf-8"?>
+          <FrameLayout android:id="@+id/container">
+          <${
+          "androidx.camera.view.PreviewView"
+            .highlightedAs(HighlightSeverity.ERROR, "Cannot resolve class androidx.camera.view.PreviewView")
+        } android:id="@+id/previewView" />
+          </FrameLayout>
         """
-        <?xml version="1.0" encoding="utf-8"?>
-        <FrameLayout android:id="@+id/container">
-        <${
-        "androidx.camera.view.PreviewView"
-          .highlightedAs(HighlightSeverity.ERROR, "Cannot resolve class androidx.camera.view.PreviewView")
-      } android:id="@+id/previewView" />
-        </FrameLayout>
-      """
-          .trimIndent(),
-      )
+            .trimIndent(),
+        )
 
-    projectRule.fixture.configureFromExistingVirtualFile(psiFile.virtualFile)
+      projectRule.fixture.configureFromExistingVirtualFile(psiFile.virtualFile)
+    }
     projectRule.fixture.checkHighlighting(true, false, false)
-    projectRule.fixture.moveCaret("Preview|View")
+    runInEdtAndWait { projectRule.fixture.moveCaret("Preview|View") }
     val action = projectRule.fixture.getIntentionAction("Add dependency on androidx.camera:camera-view (alpha)")!!
 
-    WriteCommandAction.runWriteCommandAction(
-      projectRule.project,
-      Runnable { action.invoke(projectRule.project, projectRule.fixture.editor, projectRule.fixture.file) },
-    )
+    runInEdtAndWait {
+      WriteCommandAction.runWriteCommandAction(
+        projectRule.project,
+        Runnable { action.invoke(projectRule.project, projectRule.fixture.editor, projectRule.fixture.file) },
+      )
 
-    verify("androidx.camera:camera-view")
+      verify("androidx.camera:camera-view")
+    }
   }
 
   @Test

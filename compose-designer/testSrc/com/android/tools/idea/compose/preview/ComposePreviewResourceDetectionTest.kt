@@ -198,7 +198,7 @@ class ComposePreviewResourceDetectionTest {
     // Trigger highlighting to update intentions and apply quickfix on EDT
     withContext(Dispatchers.EDT) {
       PsiManager.getInstance(project).dropResolveCaches()
-      fixture.doHighlighting()
+      withContext(Dispatchers.Default) { fixture.doHighlighting() }
 
       // Find the caret position for "new_string"
       val fileText = composeFile.text
@@ -207,13 +207,13 @@ class ComposePreviewResourceDetectionTest {
       fixture.editor.caretModel.moveToOffset(offset)
 
       // Find the quickfix
-      val intentions = fixture.availableIntentions
+      val intentions = withContext(Dispatchers.Default) { fixture.availableIntentions }
       val quickFix = intentions.find { it.text.startsWith("Create string value resource") }
       if (quickFix == null) {
         val packageName = projectRule.module.getModuleSystem().getPackageName()
         logger.info("Package name: $packageName")
 
-        val highlights = fixture.doHighlighting()
+        val highlights = withContext(Dispatchers.Default) { fixture.doHighlighting() }
         logger.info("Highlight errors: ${highlights.map { "${it.description} (${it.severity})" }}")
         logger.info("Available intentions: ${intentions.map { it.text }}")
       }
@@ -256,7 +256,7 @@ class ComposePreviewResourceDetectionTest {
     // 7. Trigger highlighting again to verify R.string.new_string resolves now
     withContext(Dispatchers.EDT) {
       PsiManager.getInstance(project).dropResolveCaches()
-      val highlights = fixture.doHighlighting()
+      val highlights = withContext(Dispatchers.Default) { fixture.doHighlighting() }
       val hasUnresolvedNewString = highlights.any {
         it.description?.contains("Unresolved reference 'new_string'") == true ||
           it.description?.contains("Unresolved reference 'string'") == true

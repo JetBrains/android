@@ -27,6 +27,7 @@ import com.intellij.codeInspection.InspectionManager
 import com.intellij.codeInspection.ProblemDescriptionsProcessor
 import com.intellij.codeInspection.ex.GlobalInspectionToolWrapper
 import com.intellij.codeInspection.ex.InspectionToolWrapper
+import com.intellij.openapi.application.ApplicationManager
 import com.intellij.openapi.application.ex.PathManagerEx
 import com.intellij.openapi.command.WriteCommandAction
 import com.intellij.openapi.fileEditor.FileDocumentManager
@@ -35,18 +36,20 @@ import com.intellij.openapi.vfs.VfsUtilCore
 import com.intellij.psi.PsiFile
 import com.intellij.testFramework.InspectionTestUtil
 import com.intellij.testFramework.createGlobalContextForTool
+import com.intellij.testFramework.replaceService
+import com.intellij.testFramework.runInEdtAndWait
 import com.intellij.util.ThrowableRunnable
 import java.nio.file.Files
 import org.jetbrains.android.JavaCodeInsightFixtureAdtTestCase
 import org.jetbrains.annotations.NonNls
 
 class LintIdeTest : JavaCodeInsightFixtureAdtTestCase() {
-  init {
-    LintClient.clientName = LintClient.CLIENT_UNIT_TESTS
-  }
+  override fun runInDispatchThread(): Boolean = false
 
-  override fun setUp() {
+  override fun setUp() = runInEdtAndWait {
     super.setUp()
+    ApplicationManager.getApplication().replaceService(LintIdeSupport::class.java, object : LintIdeSupport() {}, testRootDisposable)
+    LintClient.clientName = LintClient.CLIENT_UNIT_TESTS
 
     // TODO: not necessary when using myFixture.configureByFiles to configure the project?
     // This may need renaming the test files to match the Java class names.
@@ -229,10 +232,12 @@ class LintIdeTest : JavaCodeInsightFixtureAdtTestCase() {
       myFixture.doHighlighting()
       myFixture.checkHighlighting(true, false, false)
 
-      val action = myFixture.getAvailableIntention("Update build.gradle") ?: error("Failed to find intention")
+      val action = myFixture.findSingleIntention("Update files")
       assertThat(action.asModCommandAction()).isNotNull()
-      assertTrue(action.isAvailable(myFixture.project, myFixture.editor, myFixture.file))
-      myFixture.launchAction(action)
+      runInEdtAndWait {
+        assertTrue(action.isAvailable(myFixture.project, myFixture.editor, myFixture.file))
+        myFixture.launchAction(action)
+      }
       myFixture.checkResultByFile("build.gradle", "$globalTestDir/build.gradle_after", true)
     } finally {
       AndroidLintInspectionBase.setRegisterDynamicToolsFromTests(false)
@@ -240,7 +245,7 @@ class LintIdeTest : JavaCodeInsightFixtureAdtTestCase() {
   }
 
   @Suppress("UnstableApiUsage")
-  private fun doGlobalInspectionTest(inspection: AndroidLintInspectionBase) {
+  private fun doGlobalInspectionTest(inspection: AndroidLintInspectionBase) = runInEdtAndWait {
     myFixture.enableInspections(inspection)
     val wrapper = GlobalInspectionToolWrapper(inspection)
 
@@ -268,9 +273,11 @@ class LintIdeTest : JavaCodeInsightFixtureAdtTestCase() {
     myFixture.checkHighlighting(true, false, false)
 
     val action = myFixture.getAvailableIntention(message) ?: error("Failed to find intention \"$message\"")
-    assertTrue(action.isAvailable(myFixture.project, myFixture.editor, myFixture.file))
-    assertThat(action.asModCommandAction()).isNotNull()
-    myFixture.checkPreviewAndLaunchAction(action)
+    runInEdtAndWait {
+      assertTrue(action.isAvailable(myFixture.project, myFixture.editor, myFixture.file))
+      assertThat(action.asModCommandAction()).isNotNull()
+      myFixture.checkPreviewAndLaunchAction(action)
+    }
     myFixture.checkResultByFile(BASE_PATH + getTestName(true) + "_after." + extension)
   }
 
@@ -315,7 +322,7 @@ class LintIdeTest : JavaCodeInsightFixtureAdtTestCase() {
     )
   }
 
-  fun testIsEdited() {
+  fun testIsEdited() = runInEdtAndWait {
     val fileContent =
       """
       package p1.p2;

@@ -4,6 +4,7 @@ import com.android.SdkConstants;
 import com.intellij.codeInsight.intention.IntentionAction;
 import com.intellij.codeInspection.deadCode.UnusedDeclarationInspection;
 import com.intellij.openapi.vfs.VirtualFile;
+import com.intellij.testFramework.EdtTestUtil;
 import java.io.IOException;
 import java.util.List;
 import org.jetbrains.android.inspections.AndroidMissingOnClickHandlerInspection;
@@ -15,6 +16,11 @@ public class AndroidMenuTest extends AndroidDomTestCase {
   }
 
   @Override
+  protected boolean runInDispatchThread() {
+    return false;
+  }
+
+  @Override
   protected boolean providesCustomManifest() {
     return true;
   }
@@ -22,7 +28,7 @@ public class AndroidMenuTest extends AndroidDomTestCase {
   @Override
   public void setUp() throws Exception {
     super.setUp();
-    myFixture.copyFileToProject(SdkConstants.FN_ANDROID_MANIFEST_XML, SdkConstants.FN_ANDROID_MANIFEST_XML);
+    EdtTestUtil.runInEdtAndWait(() -> myFixture.copyFileToProject(SdkConstants.FN_ANDROID_MANIFEST_XML, SdkConstants.FN_ANDROID_MANIFEST_XML));
   }
 
   @Override
@@ -96,28 +102,32 @@ public class AndroidMenuTest extends AndroidDomTestCase {
   }
 
   public void testOnClickIntention() throws Throwable {
-    myFixture.copyFileToProject(myTestFolder + "/OnClickActivity.java", "src/p1/p2/Activity1.java");
-    final VirtualFile file = copyFileToProject("onClickIntention.xml");
-    myFixture.configureFromExistingVirtualFile(file);
-    final AndroidCreateOnClickHandlerAction action = new AndroidCreateOnClickHandlerAction();
-    assertTrue(action.isAvailable(myFixture.getProject(), myFixture.getEditor(), myFixture.getFile()));
-    myFixture.launchAction(action);
+    EdtTestUtil.runInEdtAndWait(() -> {
+      myFixture.copyFileToProject(myTestFolder + "/OnClickActivity.java", "src/p1/p2/Activity1.java");
+      final VirtualFile file = copyFileToProject("onClickIntention.xml");
+      myFixture.configureFromExistingVirtualFile(file);
+      final AndroidCreateOnClickHandlerAction action = new AndroidCreateOnClickHandlerAction();
+      assertTrue(action.isAvailable(myFixture.getProject(), myFixture.getEditor(), myFixture.getFile()));
+      myFixture.launchAction(action);
 
-    myFixture.checkResultByFile(myTestFolder + "/onClickIntention.xml");
-    myFixture.checkResultByFile("src/p1/p2/Activity1.java", myTestFolder + "/OnClickActivity_after.java", false);
+      myFixture.checkResultByFile(myTestFolder + "/onClickIntention.xml");
+      myFixture.checkResultByFile("src/p1/p2/Activity1.java", myTestFolder + "/OnClickActivity_after.java", false);
+    });
   }
 
   public void testOnClickIntentionAbs() throws Throwable {
-    copyAbsFiles();
-    myFixture.copyFileToProject(myTestFolder + "/OnClickActivityAbs.java", "src/p1/p2/Activity1.java");
-    final VirtualFile file = copyFileToProject("onClickIntention.xml");
-    myFixture.configureFromExistingVirtualFile(file);
-    final AndroidCreateOnClickHandlerAction action = new AndroidCreateOnClickHandlerAction();
-    assertTrue(action.isAvailable(myFixture.getProject(), myFixture.getEditor(), myFixture.getFile()));
-    myFixture.launchAction(action);
+    EdtTestUtil.runInEdtAndWait(() -> {
+      copyAbsFiles();
+      myFixture.copyFileToProject(myTestFolder + "/OnClickActivityAbs.java", "src/p1/p2/Activity1.java");
+      final VirtualFile file = copyFileToProject("onClickIntention.xml");
+      myFixture.configureFromExistingVirtualFile(file);
+      final AndroidCreateOnClickHandlerAction action = new AndroidCreateOnClickHandlerAction();
+      assertTrue(action.isAvailable(myFixture.getProject(), myFixture.getEditor(), myFixture.getFile()));
+      myFixture.launchAction(action);
 
-    myFixture.checkResultByFile(myTestFolder + "/onClickIntention.xml");
-    myFixture.checkResultByFile("src/p1/p2/Activity1.java", myTestFolder + "/OnClickActivityAbs_after.java", false);
+      myFixture.checkResultByFile(myTestFolder + "/onClickIntention.xml");
+      myFixture.checkResultByFile("src/p1/p2/Activity1.java", myTestFolder + "/OnClickActivityAbs_after.java", false);
+    });
   }
 
   public void testOnClickQuickFix1() throws Throwable {
@@ -182,8 +192,10 @@ public class AndroidMenuTest extends AndroidDomTestCase {
   }
 
   public void testActionProviderAndroidxClass() throws Throwable {
-    myFixture.addClass("package androidx.core.view; public class ActionProvider {}");
-    myFixture.addClass("package p1.p2; public class MyAndroidxActionProvider extends androidx.core.view.ActionProvider {}");
+    EdtTestUtil.runInEdtAndWait(() -> {
+      myFixture.addClass("package androidx.core.view; public class ActionProvider {}");
+      myFixture.addClass("package p1.p2; public class MyAndroidxActionProvider extends androidx.core.view.ActionProvider {}");
+    });
     copyFileToProject("MyProvider.java", "src/p1/p2/MyProvider.java");
 
     doTestCompletionVariants("actionProvider.xml", "p1.p2.MyProvider", "p1.p2.MyAndroidxActionProvider");

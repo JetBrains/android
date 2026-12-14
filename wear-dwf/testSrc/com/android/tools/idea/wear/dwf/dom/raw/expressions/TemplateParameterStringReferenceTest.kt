@@ -33,6 +33,7 @@ import com.intellij.psi.util.parentOfType
 import com.intellij.testFramework.EdtRule
 import com.intellij.testFramework.RunsInEdt
 import com.intellij.testFramework.fixtures.InjectionTestFixture
+import com.intellij.testFramework.runInEdtAndWait
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -50,7 +51,7 @@ class TemplateParameterStringReferenceTest {
     get() = projectRule.fixture
 
   @Before
-  fun setup() {
+  fun setup() = runInEdtAndWait {
     projectRule.fixture.testDataPath = TestUtils.resolveWorkspacePath("tools/adt/idea/wear-dwf/testData/").toString()
 
     fixture.addFileToProject(
@@ -266,22 +267,24 @@ class TemplateParameterStringReferenceTest {
   }
 
   @Test
+  @RunsInEdt(writeIntent = false)
   fun `invalid string resources are not highlighted as unknown`() {
-    val watchFaceFile =
-      fixture.addFileToProject(
-        "res/raw/watch_face.xml",
-        // language=XML
-        """
-        <WatchFace>
-          <Template>%s
-            <Parameter expression="not_a_string_resource" />
-          </Template>
-        </WatchFace>
-        """
-          .trimIndent(),
-      )
-    fixture.configureFromExistingVirtualFile(watchFaceFile.virtualFile)
-
+    runInEdtAndWait {
+      val watchFaceFile =
+        fixture.addFileToProject(
+          "res/raw/watch_face.xml",
+          // language=XML
+          """
+          <WatchFace>
+            <Template>%s
+              <Parameter expression="not_a_string_resource" />
+            </Template>
+          </WatchFace>
+          """
+            .trimIndent(),
+        )
+      fixture.configureFromExistingVirtualFile(watchFaceFile.virtualFile)
+    }
     fixture.checkHighlighting(true, false, false)
   }
 

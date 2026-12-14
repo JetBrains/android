@@ -17,8 +17,14 @@ package org.jetbrains.android.dom;
 
 import com.intellij.grazie.spellcheck.GrazieSpellCheckingInspection;
 import com.intellij.openapi.vfs.VirtualFile;
+import com.intellij.testFramework.EdtTestUtil;
 
 public class AndroidColorsTest extends AndroidDomTestCase {
+  @Override
+  protected boolean runInDispatchThread() {
+    return false;
+  }
+
   public AndroidColorsTest() {
     super("dom/color");
   }
@@ -29,10 +35,12 @@ public class AndroidColorsTest extends AndroidDomTestCase {
   }
 
   public void testColorNoTypos() throws Throwable {
-    copyFileToProject("color_layout.xml", "res/layout/color_layout.xml");
-    VirtualFile virtualFile = copyFileToProject("colors_value.xml");
-    myFixture.configureFromExistingVirtualFile(virtualFile);
-    myFixture.enableInspections(new GrazieSpellCheckingInspection());
+    EdtTestUtil.runInEdtAndWait(() -> {
+      copyFileToProject("color_layout.xml", "res/layout/color_layout.xml");
+      VirtualFile virtualFile = copyFileToProject("colors_value.xml");
+      myFixture.configureFromExistingVirtualFile(virtualFile);
+      myFixture.enableInspections(new GrazieSpellCheckingInspection());
+    });
     myFixture.checkHighlighting(true, true, true);
   }
 }

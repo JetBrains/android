@@ -27,14 +27,24 @@ import com.intellij.psi.PsiMethod
 import com.intellij.psi.PsiPolyVariantReference
 import com.intellij.psi.PsiTypes
 import com.intellij.psi.util.parentOfType
+import com.intellij.testFramework.EdtRule
+import com.intellij.testFramework.RunsInEdt
+import com.intellij.testFramework.runInEdtAndWait
 import com.intellij.util.IncorrectOperationException
 import org.junit.Assert
+import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.junit.runners.Parameterized
 
 @RunWith(Parameterized::class)
+@RunsInEdt
 class ProguardR8MethodTest(private val fileType: LanguageFileType) : ProguardR8TestCase() {
+  @get:Rule val edtRule = EdtRule()
+
+  override fun runInDispatchThread(): Boolean = false
+
+  override fun setUp() = runInEdtAndWait { super.setUp() }
 
   private fun getMethodsAtCaret(): List<PsiMethod> {
     val proguardMethod = myFixture.file.findElementAt(myFixture.caretOffset)!!.parentOfType<ProguardR8ClassMemberName>()
@@ -589,6 +599,7 @@ class ProguardR8MethodTest(private val fileType: LanguageFileType) : ProguardR8T
   }
 
   @Test
+  @RunsInEdt(writeIntent = false)
   fun testInspectUnresolvedMethod() {
     myFixture.addClass(
       // language=JAVA

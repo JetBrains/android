@@ -22,6 +22,8 @@ import com.android.tools.idea.testing.highlightedAs
 import com.intellij.lang.annotation.HighlightSeverity.ERROR
 import com.intellij.lang.annotation.HighlightSeverity.WARNING
 import com.intellij.openapi.fileTypes.LanguageFileType
+import com.intellij.testFramework.UITestUtil
+import com.intellij.testFramework.runInEdtAndWait
 import org.jetbrains.android.AndroidTestCase
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -29,6 +31,9 @@ import org.junit.runners.Parameterized
 
 @RunWith(Parameterized::class)
 class ProguardR8InspectionsTest(private val fileType: LanguageFileType) : ProguardR8TestCase() {
+  override fun runInDispatchThread(): Boolean = false
+
+  override fun setUp() = runInEdtAndWait { super.setUp() }
 
   @Test
   fun testUnresolvedClassName() {
@@ -224,6 +229,8 @@ class ProguardR8InspectionsTest(private val fileType: LanguageFileType) : Progua
 
 @RunWith(Parameterized::class)
 class ProguardR8IgnoredFlagInspectionTest(private val fileType: LanguageFileType) : AndroidTestCase() {
+  override fun runInDispatchThread(): Boolean = false
+
   companion object {
     @Suppress("unused")
     @JvmStatic
@@ -232,13 +239,18 @@ class ProguardR8IgnoredFlagInspectionTest(private val fileType: LanguageFileType
   }
 
   override fun setUp() {
-    super.setUp()
-    myFixture.enableInspections(ProguardR8IgnoredFlagInspection::class.java)
+    UITestUtil.replaceIdeEventQueueSafely()
+    runInEdtAndWait {
+      super.setUp()
+      myFixture.enableInspections(ProguardR8IgnoredFlagInspection::class.java)
+    }
   }
+
+  override fun tearDown() = runInEdtAndWait { super.tearDown() }
 
   @Test
   fun testIgnoredFlag() {
-    (myModule.getModuleSystem() as DefaultModuleSystem).codeShrinker = CodeShrinker.R8
+    runInEdtAndWait { (myModule.getModuleSystem() as DefaultModuleSystem).codeShrinker = CodeShrinker.R8 }
 
     val flag = PROGUARD_FLAGS.minus(R8_FLAGS).first()
     myFixture.configureByText(
@@ -251,7 +263,7 @@ class ProguardR8IgnoredFlagInspectionTest(private val fileType: LanguageFileType
 
     myFixture.checkHighlighting()
 
-    (myModule.getModuleSystem() as DefaultModuleSystem).codeShrinker = CodeShrinker.PROGUARD
+    runInEdtAndWait { (myModule.getModuleSystem() as DefaultModuleSystem).codeShrinker = CodeShrinker.PROGUARD }
 
     myFixture.configureByText(
       fileType,
@@ -263,7 +275,7 @@ class ProguardR8IgnoredFlagInspectionTest(private val fileType: LanguageFileType
 
     myFixture.checkHighlighting()
 
-    (myModule.getModuleSystem() as DefaultModuleSystem).codeShrinker = null
+    runInEdtAndWait { (myModule.getModuleSystem() as DefaultModuleSystem).codeShrinker = null }
 
     myFixture.configureByText(
       fileType,

@@ -27,6 +27,7 @@ import com.intellij.psi.search.PsiShortNamesCache
 import com.intellij.testFramework.EdtRule
 import com.intellij.testFramework.RunsInEdt
 import com.intellij.testFramework.fixtures.JavaCodeInsightTestFixture
+import com.intellij.testFramework.runInEdtAndWait
 import org.jetbrains.android.facet.AndroidFacet
 import org.jetbrains.kotlin.idea.base.util.projectScope
 import org.junit.Before
@@ -71,7 +72,7 @@ class BrTests(private val mode: DataBindingMode) {
     get() = FacetManager.getInstance(projectRule.module).getFacetByType(AndroidFacet.ID)!!
 
   @Before
-  fun setUp() {
+  fun setUp() = runInEdtAndWait {
     val fixture = fixture
 
     fixture.testDataPath = TestDataPaths.TEST_DATA_ROOT
@@ -90,80 +91,86 @@ class BrTests(private val mode: DataBindingMode) {
   }
 
   @Test
+  @RunsInEdt(writeIntent = false)
   fun brClassReferenceAndImportIsFoundWithoutWarnings_Java() {
-    fixture.addFileToProject(
-      "res/layout/variables_layout.xml",
-      """
-      <?xml version="1.0" encoding="utf-8"?>
-      <layout xmlns:android="http://schemas.android.com/apk/res/android">
-        <data>
-          <variable name="aStr" type="String" />
-        </data>
-      </layout>
-      """
-        .trimIndent(),
-    )
-
-    val activityWithBr =
-      fixture.addClass(
-        // language=java
-        """
-        package test.db;
-
-        import android.app.Activity;
-        import android.os.Bundle;
-        import test.db.BR;
-
-        public class MainActivity extends Activity {
-          @Override
-          protected void onCreate(Bundle savedInstanceState) {
-            int brValue = BR.aStr;
-          }
-        }
-        """
-          .trimIndent()
-      )
-
-    fixture.configureFromExistingVirtualFile(activityWithBr.containingFile.virtualFile)
-    fixture.checkHighlighting() // If BR is found, there will be no "Cannot resolve symbol" warning
-  }
-
-  @Test
-  fun brClassReferenceAndImportIsFoundWithoutWarnings_Kotlin() {
-    fixture.addFileToProject(
-      "res/layout/variables_layout.xml",
-      """
-      <?xml version="1.0" encoding="utf-8"?>
-      <layout xmlns:android="http://schemas.android.com/apk/res/android">
-        <data>
-          <variable name="aStr" type="String" />
-        </data>
-      </layout>
-      """
-        .trimIndent(),
-    )
-
-    val activityWithBr =
+    runInEdtAndWait {
       fixture.addFileToProject(
-        "src/test/db/MainActivity.kt",
-        // language=kotlin
+        "res/layout/variables_layout.xml",
         """
-        package test.db
-
-        import android.app.Activity
-        import android.os.Bundle
-        import test.db.BR
-
-        class MainActivity : Activity() {
-          override fun onCreate(savedInstanceState: Bundle?) {
-            BR.aStr
-          }
-        }
+        <?xml version="1.0" encoding="utf-8"?>
+        <layout xmlns:android="http://schemas.android.com/apk/res/android">
+          <data>
+            <variable name="aStr" type="String" />
+          </data>
+        </layout>
         """
           .trimIndent(),
       )
 
-    fixture.configureFromExistingVirtualFile(activityWithBr.containingFile.virtualFile)
+      val activityWithBr =
+        fixture.addClass(
+          // language=java
+          """
+          package test.db;
+
+          import android.app.Activity;
+          import android.os.Bundle;
+          import test.db.BR;
+
+          public class MainActivity extends Activity {
+            @Override
+            protected void onCreate(Bundle savedInstanceState) {
+              int brValue = BR.aStr;
+            }
+          }
+          """
+            .trimIndent()
+        )
+
+      fixture.configureFromExistingVirtualFile(activityWithBr.containingFile.virtualFile)
+    }
+    fixture.checkHighlighting() // If BR is found, there will be no "Cannot resolve symbol" warning
+  }
+
+  @Test
+  @RunsInEdt(writeIntent = false)
+  fun brClassReferenceAndImportIsFoundWithoutWarnings_Kotlin() {
+    runInEdtAndWait {
+      fixture.addFileToProject(
+        "res/layout/variables_layout.xml",
+        """
+        <?xml version="1.0" encoding="utf-8"?>
+        <layout xmlns:android="http://schemas.android.com/apk/res/android">
+          <data>
+            <variable name="aStr" type="String" />
+          </data>
+        </layout>
+        """
+          .trimIndent(),
+      )
+
+      val activityWithBr =
+        fixture.addFileToProject(
+          "src/test/db/MainActivity.kt",
+          // language=kotlin
+          """
+          package test.db
+
+          import android.app.Activity
+          import android.os.Bundle
+          import test.db.BR
+
+          class MainActivity : Activity() {
+            override fun onCreate(savedInstanceState: Bundle?) {
+              BR.aStr
+            }
+          }
+          """
+            .trimIndent(),
+        )
+
+      fixture.configureFromExistingVirtualFile(activityWithBr.containingFile.virtualFile)
+    }
     fixture.checkHighlighting() // If BR is found, there will be no "Cannot resolve symbol" warning
   }
 

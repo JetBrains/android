@@ -39,6 +39,7 @@ import com.intellij.psi.PsiPolyVariantReference
 import com.intellij.psi.util.parentOfType
 import com.intellij.psi.xml.XmlAttribute
 import com.intellij.testFramework.PsiTestUtil
+import com.intellij.testFramework.runInEdtAndWait
 import com.intellij.util.xml.DomManager
 import java.io.IOException
 import java.util.Arrays
@@ -54,6 +55,8 @@ import org.junit.Test
 
 /** Tests semantic highlighting and completion in layout XML files. */
 class AndroidLayoutDomTest : AndroidDomTestCase("dom/layout") {
+  override fun runInDispatchThread(): Boolean = false
+
   @Language("JAVA")
   private val recyclerViewOld =
     """
@@ -567,7 +570,7 @@ class AndroidLayoutDomTest : AndroidDomTestCase("dom/layout") {
       )
   }
 
-  fun testFragmentContainerViewNameAttribute() {
+  fun testFragmentContainerViewNameAttribute() = runInEdtAndWait {
     myFixture.addClass(fragmentContainerView)
     myFixture.addClass("package androidx.fragment.app; public class Fragment {}")
 
@@ -687,7 +690,7 @@ class AndroidLayoutDomTest : AndroidDomTestCase("dom/layout") {
    * format="color|string|boolean"\>, which has Boolean in the formats, but also has other [ResourceType] options, accepts literals which
    * are not "true" or "false". See [testResourceLiteralWithBooleanFormat] where this validation is enforced.
    */
-  fun testResourceLiteralWithMultipleFormats() {
+  fun testResourceLiteralWithMultipleFormats() = runInEdtAndWait {
     //
     val file =
       myFixture.addFileToProject(
@@ -714,7 +717,7 @@ class AndroidLayoutDomTest : AndroidDomTestCase("dom/layout") {
    * This test checks that an attribute eg. <attr name="shouldDisableView" format="boolean"\>, which only has Boolean in the formats,
    * accepts literals which are only "true" or "false".
    */
-  fun testResourceLiteralWithBooleanFormat() {
+  fun testResourceLiteralWithBooleanFormat() = runInEdtAndWait {
     val file =
       myFixture.addFileToProject(
         "res/xml/preferences.xml",
@@ -754,7 +757,7 @@ class AndroidLayoutDomTest : AndroidDomTestCase("dom/layout") {
     assertThat(value.type).isNull()
   }
 
-  fun testStylesItemReferenceAndroid() {
+  fun testStylesItemReferenceAndroid() = runInEdtAndWait {
     val psiFile =
       myFixture.addFileToProject(
         "res/values/styles.xml",
@@ -776,7 +779,7 @@ class AndroidLayoutDomTest : AndroidDomTestCase("dom/layout") {
       .isEqualTo(ResourceReference(ResourceNamespace.ANDROID, ResourceType.ATTR, "textStyle"))
   }
 
-  fun testStylesItemReferenceResAuto() {
+  fun testStylesItemReferenceResAuto() = runInEdtAndWait {
     myFixture.addFileToProject("res/values/coordinatorlayout_attrs.xml", coordinatorLayoutResources)
     val psiFile =
       myFixture.addFileToProject(
@@ -799,7 +802,7 @@ class AndroidLayoutDomTest : AndroidDomTestCase("dom/layout") {
       .isEqualTo(ResourceReference(ResourceNamespace.RES_AUTO, ResourceType.ATTR, "layout_behavior"))
   }
 
-  fun testStylesItemCompletionAndroid() {
+  fun testStylesItemCompletionAndroid() = runInEdtAndWait {
     val psiFile =
       myFixture.addFileToProject(
         "res/values/styles.xml",
@@ -819,7 +822,7 @@ class AndroidLayoutDomTest : AndroidDomTestCase("dom/layout") {
     assertThat(myFixture.lookupElementStrings).contains("android:layout_width")
   }
 
-  fun testStylesItemCompletionResAuto() {
+  fun testStylesItemCompletionResAuto() = runInEdtAndWait {
     myFixture.addFileToProject("res/values/coordinatorlayout_attrs.xml", coordinatorLayoutResources)
     val psiFile =
       myFixture.addFileToProject(
@@ -1094,7 +1097,7 @@ class AndroidLayoutDomTest : AndroidDomTestCase("dom/layout") {
     toTestCompletion("ctn.xml", "ctn_after.xml")
   }
 
-  fun testCustomTagCompletion0() {
+  fun testCustomTagCompletion0() = runInEdtAndWait {
     val labelViewJava = copyFileToProject("LabelView.java", "src/p1/p2/LabelView.java")
 
     val lf1 = myFixture.copyFileToProject(myTestFolder + '/'.toString() + "ctn0.xml", "res/layout/layout1.xml")
@@ -1561,7 +1564,7 @@ class AndroidLayoutDomTest : AndroidDomTestCase("dom/layout") {
     doTestTagNameIcons("tn12.xml")
   }
 
-  private fun doTestTagNameIcons(fileName: String) {
+  private fun doTestTagNameIcons(fileName: String) = runInEdtAndWait {
     val file = copyFileToProject(fileName)
     myFixture.configureFromExistingVirtualFile(file)
     val elements = myFixture.complete(CompletionType.BASIC)
@@ -1779,7 +1782,7 @@ class AndroidLayoutDomTest : AndroidDomTestCase("dom/layout") {
     toTestCompletion(getTestName(true) + ".xml", getTestName(true) + "_after.xml")
   }
 
-  fun testViewClassReference() {
+  fun testViewClassReference() = runInEdtAndWait {
     val file = myFixture.copyFileToProject("$myTestFolder/vcr.xml", getPathToCopy("vcr.xml"))
     myFixture.configureFromExistingVirtualFile(file)
     val psiFile = myFixture.file
@@ -1794,10 +1797,11 @@ class AndroidLayoutDomTest : AndroidDomTestCase("dom/layout") {
 
   fun testViewClassReference1() {
     val file = myFixture.copyFileToProject("$myTestFolder/vcr1.xml", getPathToCopy("vcr1.xml"))
-    myFixture.testHighlighting(true, false, true, file)
+    runInEdtAndWait { myFixture.openFileInEditor(file) }
+    myFixture.checkHighlighting()
   }
 
-  fun testViewClassReference2() {
+  fun testViewClassReference2() = runInEdtAndWait {
     val file = myFixture.copyFileToProject("$myTestFolder/vcr2.xml", getPathToCopy("vcr2.xml"))
     myFixture.configureFromExistingVirtualFile(file)
     val psiFile = myFixture.file
@@ -1880,7 +1884,7 @@ class AndroidLayoutDomTest : AndroidDomTestCase("dom/layout") {
     doTestCompletionVariants(getTestName(true) + ".xml", "@android:", "@dimen/myDimen")
   }
 
-  fun testOnClickNavigation() {
+  fun testOnClickNavigation() = runInEdtAndWait {
     copyOnClickClasses()
     val file = copyFileToProject(getTestName(true) + ".xml")
     myFixture.configureFromExistingVirtualFile(file)
@@ -2042,11 +2046,11 @@ class AndroidLayoutDomTest : AndroidDomTestCase("dom/layout") {
     doTestAttrReferenceCompletion("myA\n")
   }
 
-  fun testNamespaceCompletion() {
+  fun testNamespaceCompletion() = runInEdtAndWait {
     doTestNamespaceCompletion()
   }
 
-  fun testDimenUnitsCompletion1() {
+  fun testDimenUnitsCompletion1() = runInEdtAndWait {
     val file = copyFileToProject(getTestName(true) + ".xml")
     myFixture.configureFromExistingVirtualFile(file)
     myFixture.complete(CompletionType.BASIC)
@@ -2143,7 +2147,7 @@ class AndroidLayoutDomTest : AndroidDomTestCase("dom/layout") {
     assertThat(myFixture.lookupElementStrings).doesNotContain("@mipmap/launcher")
   }
 
-  fun testAttributeValueAttrCompletionDocumentation() {
+  fun testAttributeValueAttrCompletionDocumentation() = runInEdtAndWait {
     val file =
       myFixture.addFileToProject(
         "res/layout/activity_main.xml",
@@ -2201,7 +2205,7 @@ class AndroidLayoutDomTest : AndroidDomTestCase("dom/layout") {
       )
   }
 
-  fun testAttributeValueColorCompletionDocumentation() {
+  fun testAttributeValueColorCompletionDocumentation() = runInEdtAndWait {
     myFixture.addFileToProject(
       "res/values/colors.xml",
       """
@@ -2259,7 +2263,7 @@ class AndroidLayoutDomTest : AndroidDomTestCase("dom/layout") {
     doTestCompletionVariants(getTestName(true) + ".xml", "3pt", "3px")
   }
 
-  fun testOnClickIntention() {
+  fun testOnClickIntention() = runInEdtAndWait {
     myFixture.copyFileToProject("$myTestFolder/OnClickActivity.java", "src/p1/p2/Activity1.java")
     val file = copyFileToProject("onClickIntention.xml")
     myFixture.configureFromExistingVirtualFile(file)
@@ -2270,7 +2274,7 @@ class AndroidLayoutDomTest : AndroidDomTestCase("dom/layout") {
     myFixture.checkResultByFile("src/p1/p2/Activity1.java", "$myTestFolder/OnClickActivity_after.java", false)
   }
 
-  fun testOnClickIntentionIncorrectName() {
+  fun testOnClickIntentionIncorrectName() = runInEdtAndWait {
     myFixture.copyFileToProject("$myTestFolder/OnClickActivityIncorrectName.java", "src/p1/p2/Activity1.java")
     val file = copyFileToProject("onClickIntentionIncorrectName.xml")
     myFixture.configureFromExistingVirtualFile(file)
@@ -2420,7 +2424,7 @@ class AndroidLayoutDomTest : AndroidDomTestCase("dom/layout") {
   }
 
   // Regression test for http://b/66240917
-  fun testToolsCompletion2() {
+  fun testToolsCompletion2() = runInEdtAndWait {
     doTestPresentableCompletionVariants("toolsCompletion2.xml", "listfooter", "listheader", "listitem", "listSelector", "stateListAnimator")
   }
 
@@ -2526,7 +2530,7 @@ class AndroidLayoutDomTest : AndroidDomTestCase("dom/layout") {
     toTestCompletion("innerClass3.xml", "innerClass3_after.xml")
   }
 
-  fun testConstraintReferencedIdsGoToAction() {
+  fun testConstraintReferencedIdsGoToAction() = runInEdtAndWait {
     setAndroidx()
     myFixture.addClass(constraintLayout)
     myFixture.addClass(barrier)
@@ -2593,7 +2597,7 @@ class AndroidLayoutDomTest : AndroidDomTestCase("dom/layout") {
     assertThat(secondId!!.canonicalText).isEqualTo("editText")
   }
 
-  fun testConstraintReferencedCompletion() {
+  fun testConstraintReferencedCompletion() = runInEdtAndWait {
     setAndroidx()
     myFixture.addClass(constraintLayout)
     myFixture.addClass(barrier)

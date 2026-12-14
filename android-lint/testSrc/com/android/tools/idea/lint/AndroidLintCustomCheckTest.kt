@@ -79,9 +79,9 @@ class AndroidLintCustomCheckTest {
     ApplicationManager.getApplication().invokeAndWait {
       val file = myProjectRule.project.baseDir.findFileByRelativePath(filePath)!!
       myProjectRule.fixture.openFileInEditor(file)
-      val warnings = myProjectRule.fixture.doHighlighting(HighlightSeverity.WARNING).map { it.description }
-      assertThat(warnings, hasItem(expectedWarning))
     }
+    val warnings = myProjectRule.fixture.doHighlighting(HighlightSeverity.WARNING).map { it.description }
+    assertThat(warnings, hasItem(expectedWarning))
   }
 
   @Test

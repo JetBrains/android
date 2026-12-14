@@ -27,11 +27,12 @@ import com.intellij.lang.annotation.HighlightSeverity
 import com.intellij.openapi.editor.colors.CodeInsightColors
 import com.intellij.testFramework.EdtRule
 import com.intellij.testFramework.RunsInEdt
+import com.intellij.testFramework.runInEdtAndWait
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 
-@RunsInEdt
+@RunsInEdt(writeIntent = false)
 class WFFExpressionAnnotatorTest {
 
   @get:Rule val edtRule = EdtRule()
@@ -49,8 +50,9 @@ class WFFExpressionAnnotatorTest {
 
   @Test
   fun `function ids are annotated`() {
-    fixture.configureByText(WFFExpressionFileType, "log10(10, 2, 3) * unknownFunction() * keyword")
-
+    runInEdtAndWait {
+      fixture.configureByText(WFFExpressionFileType, "log10(10, 2, 3) * unknownFunction() * keyword")
+    }
     val highlightInfos = fixture.doHighlighting()
     assertThat(highlightInfos).hasSize(3)
 
@@ -68,8 +70,9 @@ class WFFExpressionAnnotatorTest {
 
   @Test
   fun `data sources are annotated`() {
-    fixture.configureByText(WFFExpressionFileType, "[WEEK_IN_MONTH] * [UNKNOWN_DATA_SOURCE]")
-
+    runInEdtAndWait {
+      fixture.configureByText(WFFExpressionFileType, "[WEEK_IN_MONTH] * [UNKNOWN_DATA_SOURCE]")
+    }
     val highlightInfos = fixture.doHighlighting()
     assertThat(highlightInfos).hasSize(3)
 
@@ -87,24 +90,25 @@ class WFFExpressionAnnotatorTest {
 
   @Test
   fun `configurations are annotated`() {
-    // wrap in a watch face file for the configuration references to resolve
-    val watchFaceFile =
-      fixture.addFileToProject(
-        "res/raw/watch_face.xml",
-        // language=XML
-        """
-        <WatchFace>
-          <UserConfigurations>
-            <BooleanConfiguration id="someConfig" />
-          </UserConfigurations>
-          <Parameter expression="[CONFIGURATION.someConfig] * [CONFIGURATION.unknownConfig]" />
-        </WatchFace>
-        """
-          .trimIndent(),
-      )
+    runInEdtAndWait {
+      // wrap in a watch face file for the configuration references to resolve
+      val watchFaceFile =
+        fixture.addFileToProject(
+          "res/raw/watch_face.xml",
+          // language=XML
+          """
+          <WatchFace>
+            <UserConfigurations>
+              <BooleanConfiguration id="someConfig" />
+            </UserConfigurations>
+            <Parameter expression="[CONFIGURATION.someConfig] * [CONFIGURATION.unknownConfig]" />
+          </WatchFace>
+          """
+            .trimIndent(),
+        )
 
-    fixture.configureFromExistingVirtualFile(watchFaceFile.virtualFile)
-
+      fixture.configureFromExistingVirtualFile(watchFaceFile.virtualFile)
+    }
     val highlightInfos = fixture.doHighlighting()
 
     val infos = highlightInfos.filter { it.severity == HighlightSeverity.INFORMATION }
@@ -122,11 +126,12 @@ class WFFExpressionAnnotatorTest {
 
   @Test
   fun `weather data sources are annotated`() {
-    fixture.configureByText(
-      WFFExpressionFileType,
-      "[WEATHER.CONDITION] + [WEATHER.UNKNOWN] + [WEATHER.HOURS.0.CONDITION] + [WEATHER.DAYS.0.UNKNOWN]",
-    )
-
+    runInEdtAndWait {
+      fixture.configureByText(
+        WFFExpressionFileType,
+        "[WEATHER.CONDITION] + [WEATHER.UNKNOWN] + [WEATHER.HOURS.0.CONDITION] + [WEATHER.DAYS.0.UNKNOWN]",
+      )
+    }
     val highlightInfos = fixture.doHighlighting()
     assertThat(highlightInfos).hasSize(6)
 
@@ -154,60 +159,62 @@ class WFFExpressionAnnotatorTest {
   // Regression test for b/436562054
   @Test
   fun `known complication data source in wrong location is not reported as unknown`() {
-    overrideCurrentWFFVersion(WFFVersion1, projectRule.testRootDisposable)
+    runInEdtAndWait {
+      overrideCurrentWFFVersion(WFFVersion1, projectRule.testRootDisposable)
 
-    // wrap in a watch face file to get the complication type
-    val watchFaceFile =
-      fixture.addFileToProject(
-        "res/raw/watch_face.xml",
-        // language=XML
-        """
-        <WatchFace>
-          <Scene>
-            <ComplicationSlot>
-              <Complication type="SHORT_TEXT">
-                <PartText>
-                    <Text>
-                        <BitmapFont>
-                            <Template>%s
-                                <Parameter expression="[COMPLICATION.SMALL_IMAGE]" />
-                            </Template>
-                        </BitmapFont>
-                    </Text>
-                </PartText>
-              </Complication>
-            </ComplicationSlot>
-          </Scene>
-        </WatchFace>
-        """
-          .trimIndent(),
-      )
+      // wrap in a watch face file to get the complication type
+      val watchFaceFile =
+        fixture.addFileToProject(
+          "res/raw/watch_face.xml",
+          // language=XML
+          """
+          <WatchFace>
+            <Scene>
+              <ComplicationSlot>
+                <Complication type="SHORT_TEXT">
+                  <PartText>
+                      <Text>
+                          <BitmapFont>
+                              <Template>%s
+                                  <Parameter expression="[COMPLICATION.SMALL_IMAGE]" />
+                              </Template>
+                          </BitmapFont>
+                      </Text>
+                  </PartText>
+                </Complication>
+              </ComplicationSlot>
+            </Scene>
+          </WatchFace>
+          """
+            .trimIndent(),
+        )
 
-    fixture.configureFromExistingVirtualFile(watchFaceFile.virtualFile)
-
+      fixture.configureFromExistingVirtualFile(watchFaceFile.virtualFile)
+    }
     val errors = fixture.doHighlighting().filter { it.severity == HighlightSeverity.ERROR }
     assertThat(errors).isEmpty()
   }
 
   @Test
   fun `references are annotated`() {
-    overrideCurrentWFFVersion(WFFVersion4, projectRule.testRootDisposable)
-    // wrap in a watch face file for the references to resolve
-    val watchFaceFile =
-      fixture.addFileToProject(
-        "res/raw/watch_face.xml",
-        // language=XML
-        """
-        <WatchFace>
-          <PartText><Reference name="someReference" /></PartText>
-          <Parameter expression="[REFERENCE.someReference] * [REFERENCE.unknownReference]" />
-        </WatchFace>
-        """
-          .trimIndent(),
-      )
+    runInEdtAndWait {
+      overrideCurrentWFFVersion(WFFVersion4, projectRule.testRootDisposable)
+      // wrap in a watch face file for the references to resolve
+      val watchFaceFile =
+        fixture.addFileToProject(
+          "res/raw/watch_face.xml",
+          // language=XML
+          """
+          <WatchFace>
+            <PartText><Reference name="someReference" /></PartText>
+            <Parameter expression="[REFERENCE.someReference] * [REFERENCE.unknownReference]" />
+          </WatchFace>
+          """
+            .trimIndent(),
+        )
 
-    fixture.configureFromExistingVirtualFile(watchFaceFile.virtualFile)
-
+      fixture.configureFromExistingVirtualFile(watchFaceFile.virtualFile)
+    }
     val infos = fixture.doHighlighting().filter { it.severity == HighlightSeverity.INFORMATION }
     assertThat(infos).hasSize(2)
     assertThat(infos[0].text).isEqualTo("REFERENCE.someReference")
@@ -218,32 +225,33 @@ class WFFExpressionAnnotatorTest {
 
   @Test
   fun `unknown references are annotated as unknown when the WFF version is 4`() {
-    overrideCurrentWFFVersion(WFFVersion4, projectRule.testRootDisposable)
-    // wrap in a watch face file for the references to resolve
-    val watchFaceFile =
-      fixture.addFileToProject(
-        "res/raw/watch_face.xml",
-        // language=XML
-        """
-        <WatchFace>
-          <Scene>
-            <PartText>
-              <Reference name="headerPosition" />
-            </PartText>
-            <PartDraw>
-              <Transform target="x" value="[REFERENCE.headerPosition]" />
-            </PartDraw>
-            <PartDraw>
-              <Transform target="x" value="[REFERENCE.unknownReference]" />
-            </PartDraw>
-          </Scene>
-        </WatchFace>
-        """
-          .trimIndent(),
-      )
+    runInEdtAndWait {
+      overrideCurrentWFFVersion(WFFVersion4, projectRule.testRootDisposable)
+      // wrap in a watch face file for the references to resolve
+      val watchFaceFile =
+        fixture.addFileToProject(
+          "res/raw/watch_face.xml",
+          // language=XML
+          """
+          <WatchFace>
+            <Scene>
+              <PartText>
+                <Reference name="headerPosition" />
+              </PartText>
+              <PartDraw>
+                <Transform target="x" value="[REFERENCE.headerPosition]" />
+              </PartDraw>
+              <PartDraw>
+                <Transform target="x" value="[REFERENCE.unknownReference]" />
+              </PartDraw>
+            </Scene>
+          </WatchFace>
+          """
+            .trimIndent(),
+        )
 
-    fixture.configureFromExistingVirtualFile(watchFaceFile.virtualFile)
-
+      fixture.configureFromExistingVirtualFile(watchFaceFile.virtualFile)
+    }
     val error = fixture.doHighlighting(HighlightSeverity.ERROR).single()
     assertThat(error.text).isEqualTo("REFERENCE.unknownReference")
     assertThat(error.forcedTextAttributesKey).isEqualTo(CodeInsightColors.WRONG_REFERENCES_ATTRIBUTES)
@@ -252,26 +260,27 @@ class WFFExpressionAnnotatorTest {
 
   @Test
   fun `unknown references are not annotated as unknown when the WFF version is lower than 4`() {
-    overrideCurrentWFFVersion(WFFVersion3, projectRule.testRootDisposable)
-    // wrap in a watch face file for the references to resolve
-    val watchFaceFile =
-      fixture.addFileToProject(
-        "res/raw/watch_face.xml",
-        // language=XML
-        """
-        <WatchFace>
-          <Scene>
-            <PartDraw>
-              <Transform target="x" value="[REFERENCE.unknownReference]" />
-            </PartDraw>
-          </Scene>
-        </WatchFace>
-        """
-          .trimIndent(),
-      )
+    runInEdtAndWait {
+      overrideCurrentWFFVersion(WFFVersion3, projectRule.testRootDisposable)
+      // wrap in a watch face file for the references to resolve
+      val watchFaceFile =
+        fixture.addFileToProject(
+          "res/raw/watch_face.xml",
+          // language=XML
+          """
+          <WatchFace>
+            <Scene>
+              <PartDraw>
+                <Transform target="x" value="[REFERENCE.unknownReference]" />
+              </PartDraw>
+            </Scene>
+          </WatchFace>
+          """
+            .trimIndent(),
+        )
 
-    fixture.configureFromExistingVirtualFile(watchFaceFile.virtualFile)
-
+      fixture.configureFromExistingVirtualFile(watchFaceFile.virtualFile)
+    }
     val errors = fixture.doHighlighting(HighlightSeverity.ERROR)
     assertThat(errors).isEmpty()
   }

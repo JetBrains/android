@@ -46,6 +46,7 @@ import com.intellij.testFramework.VfsTestUtil.createFile
 import com.intellij.testFramework.fixtures.CodeInsightTestFixture
 import com.intellij.testFramework.fixtures.CodeInsightTestUtil
 import com.intellij.testFramework.fixtures.JavaCodeInsightTestFixture
+import com.intellij.testFramework.runInEdtAndWait
 import java.io.File
 import org.junit.Before
 import org.junit.Rule
@@ -68,7 +69,7 @@ sealed class TestRClassesTest {
   lateinit var projectRootDirectory: VirtualFile
 
   @Before
-  fun setup() {
+  fun setup() = runInEdtAndWait {
     projectRule.loadProject(TestProjectPaths.PROJECT_WITH_APPAND_LIB) { projectRoot ->
       projectRootDirectory = projectRoot.toVirtualFile()!!
 
@@ -302,58 +303,62 @@ sealed class TestRClassesTest {
   }
 
   fun doTestLibAndroidResourcesEnabled() {
-    setAndroidResourcesEnablementInLibAndSync(androidResourcesEnabled = true)
+    runInEdtAndWait {
+      setAndroidResourcesEnablementInLibAndSync(androidResourcesEnabled = true)
 
-    val file =
-      createFile(
-        projectRootDirectory,
-        "lib/src/main/java/com/example/projectwithappandlib/lib/RClassInLib.java",
-        // language=java
-        """
-        package com.example.projectwithappandlib.lib;
+      val file =
+        createFile(
+          projectRootDirectory,
+          "lib/src/main/java/com/example/projectwithappandlib/lib/RClassInLib.java",
+          // language=java
+          """
+          package com.example.projectwithappandlib.lib;
 
-        public class RClassInLib {
-            void useResources() {
-               int[] id = new int[] {
-                com.example.projectwithappandlib.lib.R.string.libResource,
-                // The string that isn't in strings.xml should be highlighted as an error.
-                com.example.projectwithappandlib.lib.R.string.${"resource_that_does_not_exist".highlightedAs(ERROR, "Cannot resolve symbol 'resource_that_does_not_exist'")},
-               };
-            }
-        }
-        """
-          .trimIndent(),
-      )
+          public class RClassInLib {
+              void useResources() {
+                 int[] id = new int[] {
+                  com.example.projectwithappandlib.lib.R.string.libResource,
+                  // The string that isn't in strings.xml should be highlighted as an error.
+                  com.example.projectwithappandlib.lib.R.string.${"resource_that_does_not_exist".highlightedAs(ERROR, "Cannot resolve symbol 'resource_that_does_not_exist'")},
+                 };
+              }
+          }
+          """
+            .trimIndent(),
+        )
 
-    fixture.configureFromExistingVirtualFile(file)
+      fixture.configureFromExistingVirtualFile(file)
+    }
     fixture.checkHighlighting()
   }
 
   fun doTestLibAndroidResourcesDisabled() {
-    setAndroidResourcesEnablementInLibAndSync(androidResourcesEnabled = false)
+    runInEdtAndWait {
+      setAndroidResourcesEnablementInLibAndSync(androidResourcesEnabled = false)
 
-    val file =
-      createFile(
-        projectRootDirectory,
-        "lib/src/main/java/com/example/projectwithappandlib/lib/RClassInLib.java",
-        // language=java
-        """
-        package com.example.projectwithappandlib.lib;
+      val file =
+        createFile(
+          projectRootDirectory,
+          "lib/src/main/java/com/example/projectwithappandlib/lib/RClassInLib.java",
+          // language=java
+          """
+          package com.example.projectwithappandlib.lib;
 
-        public class RClassInLib {
-            void useResources() {
-               int[] id = new int[] {
-                // Since resources are disabled for the library, the `R` class should be highlighted as an error.
-                com.example.projectwithappandlib.lib.${"R" highlightedAs ERROR}.string.libResource,
-                com.example.projectwithappandlib.lib.${"R" highlightedAs ERROR}.string.resource_that_does_not_exist,
-               };
-            }
-        }
-        """
-          .trimIndent(),
-      )
+          public class RClassInLib {
+              void useResources() {
+                 int[] id = new int[] {
+                  // Since resources are disabled for the library, the `R` class should be highlighted as an error.
+                  com.example.projectwithappandlib.lib.${"R" highlightedAs ERROR}.string.libResource,
+                  com.example.projectwithappandlib.lib.${"R" highlightedAs ERROR}.string.resource_that_does_not_exist,
+                 };
+              }
+          }
+          """
+            .trimIndent(),
+        )
 
-    fixture.configureFromExistingVirtualFile(file)
+      fixture.configureFromExistingVirtualFile(file)
+    }
     fixture.checkHighlighting()
   }
 
@@ -475,150 +480,165 @@ class TransitiveTestRClassesTest : TestRClassesTest() {
   override val disableNonTransitiveRClass = true
 
   @Test
+  @RunsInEdt(writeIntent = false)
   fun testAppTestResources() {
-    val androidTest =
-      createFile(
-        projectRootDirectory,
-        "app/src/androidTest/java/com/example/projectwithappandlib/app/RClassAndroidTest.java",
-        // language=java
+    runInEdtAndWait {
+      val androidTest =
+        createFile(
+          projectRootDirectory,
+          "app/src/androidTest/java/com/example/projectwithappandlib/app/RClassAndroidTest.java",
+          // language=java
+          """
+        package com.example.projectwithappandlib.app;
+
+        public class RClassAndroidTest {
+            void useResources() {
+               int[] id = new int[] {
+                com.example.projectwithappandlib.app.test.R.string.${caret}appTestResource,
+                com.example.projectwithappandlib.app.test.R.string.libResource,
+                com.example.projectwithappandlib.app.test.R.color.primary_material_dark,
+
+                // Main resources are not in the test R class:
+                com.example.projectwithappandlib.app.test.R.string.${"app_name" highlightedAs ERROR},
+
+                // Main resources from dependencies are not in R class:
+                com.example.projectwithappandlib.app.test.R.string.${"libTestResource" highlightedAs ERROR},
+
+                R.string.app_name // Main R class is still accessible.
+               };
+            }
+        }
         """
-      package com.example.projectwithappandlib.app;
+            .trimIndent(),
+        )
 
-      public class RClassAndroidTest {
-          void useResources() {
-             int[] id = new int[] {
-              com.example.projectwithappandlib.app.test.R.string.${caret}appTestResource,
-              com.example.projectwithappandlib.app.test.R.string.libResource,
-              com.example.projectwithappandlib.app.test.R.color.primary_material_dark,
-
-              // Main resources are not in the test R class:
-              com.example.projectwithappandlib.app.test.R.string.${"app_name" highlightedAs ERROR},
-
-              // Main resources from dependencies are not in R class:
-              com.example.projectwithappandlib.app.test.R.string.${"libTestResource" highlightedAs ERROR},
-
-              R.string.app_name // Main R class is still accessible.
-             };
-          }
-      }
-      """
-          .trimIndent(),
-      )
-
-    fixture.configureFromExistingVirtualFile(androidTest)
+      fixture.configureFromExistingVirtualFile(androidTest)
+    }
     fixture.checkHighlighting()
+    runInEdtAndWait {
+      fixture.completeBasic()
+      assertThat(fixture.lookupElementStrings)
+        .containsAllOf(
+          "appTestResource", // app test resources
+          "libResource", // lib main resources
+          "password_toggle_content_description", // androidTestImplementation AAR
+        )
 
-    fixture.completeBasic()
-    assertThat(fixture.lookupElementStrings)
-      .containsAllOf(
-        "appTestResource", // app test resources
-        "libResource", // lib main resources
-        "password_toggle_content_description", // androidTestImplementation AAR
-      )
-
-    // Private resources are filtered out.
-    assertThat(fixture.lookupElementStrings).doesNotContain("abc_action_bar_home_description")
+      // Private resources are filtered out.
+      assertThat(fixture.lookupElementStrings).doesNotContain("abc_action_bar_home_description")
+    }
   }
 
   @Test
+  @RunsInEdt(writeIntent = false)
   fun testLibTestResources() {
-    val androidTest =
-      createFile(
-        projectRootDirectory,
-        "lib/src/androidTest/java/com/example/projectwithappandlib/lib/RClassAndroidTest.java",
-        // language=java
+    runInEdtAndWait {
+      val androidTest =
+        createFile(
+          projectRootDirectory,
+          "lib/src/androidTest/java/com/example/projectwithappandlib/lib/RClassAndroidTest.java",
+          // language=java
+          """
+        package com.example.projectwithappandlib.lib;
+
+        public class RClassAndroidTest {
+            void useResources() {
+               int[] id = new int[] {
+                com.example.projectwithappandlib.lib.test.R.string.${caret}libTestResource,
+                com.example.projectwithappandlib.lib.test.R.color.primary_material_dark,
+
+                // Main resources are in the test R class:
+                com.example.projectwithappandlib.lib.test.R.string.libResource,
+
+                R.string.libResource // Main R class is still accessible.
+               };
+            }
+        }
         """
-      package com.example.projectwithappandlib.lib;
+            .trimIndent(),
+        )
 
-      public class RClassAndroidTest {
-          void useResources() {
-             int[] id = new int[] {
-              com.example.projectwithappandlib.lib.test.R.string.${caret}libTestResource,
-              com.example.projectwithappandlib.lib.test.R.color.primary_material_dark,
-
-              // Main resources are in the test R class:
-              com.example.projectwithappandlib.lib.test.R.string.libResource,
-
-              R.string.libResource // Main R class is still accessible.
-             };
-          }
-      }
-      """
-          .trimIndent(),
-      )
-
-    fixture.configureFromExistingVirtualFile(androidTest)
-    AndroidGradleTests.waitForSourceFolderManagerToProcessUpdates(project)
+      fixture.configureFromExistingVirtualFile(androidTest)
+      AndroidGradleTests.waitForSourceFolderManagerToProcessUpdates(project)
+    }
     fixture.checkHighlighting()
+    runInEdtAndWait {
+      fixture.completeBasic()
+      assertThat(fixture.lookupElementStrings)
+        .containsAllOf(
+          "libTestResource", // lib test resources
+          "libResource", // lib main resources
+          "password_toggle_content_description", // androidTestImplementation AAR
+        )
 
-    fixture.completeBasic()
-    assertThat(fixture.lookupElementStrings)
-      .containsAllOf(
-        "libTestResource", // lib test resources
-        "libResource", // lib main resources
-        "password_toggle_content_description", // androidTestImplementation AAR
-      )
-
-    // Private resources are filtered out.
-    assertThat(fixture.lookupElementStrings).doesNotContain("abc_action_bar_home_description")
+      // Private resources are filtered out.
+      assertThat(fixture.lookupElementStrings).doesNotContain("abc_action_bar_home_description")
+    }
   }
 
   @Test
+  @RunsInEdt(writeIntent = false)
   fun testLibAndroidResourcesEnabled() {
     doTestLibAndroidResourcesEnabled()
   }
 
   @Test
+  @RunsInEdt(writeIntent = false)
   fun testLibAndroidResourcesDisabled() {
     doTestLibAndroidResourcesDisabled()
   }
 
   @Test
+  @RunsInEdt(writeIntent = false)
   fun testResolveScope() {
-    val unitTest =
-      createFile(
-        projectRootDirectory,
-        "app/src/test/java/com/example/projectwithappandlib/app/RClassUnitTest.java",
-        // language=java
-        """
-        package com.example.projectwithappandlib.app;
+    runInEdtAndWait {
+      val unitTest =
+        createFile(
+          projectRootDirectory,
+          "app/src/test/java/com/example/projectwithappandlib/app/RClassUnitTest.java",
+          // language=java
+          """
+          package com.example.projectwithappandlib.app;
 
-        public class RClassUnitTest {
-            void useResources() {
-               // Test R class is not in scope.
-               int id = com.example.projectwithappandlib.app.test.${"R" highlightedAs ERROR}.string.appTestResource;
-               // The test resource does not leak to the main R class.
-               int id2 = com.example.projectwithappandlib.app.test.${"appTestResource" highlightedAs ERROR};
-            }
-        }
-        """
-          .trimIndent(),
-      )
+          public class RClassUnitTest {
+              void useResources() {
+                 // Test R class is not in scope.
+                 int id = com.example.projectwithappandlib.app.test.${"R" highlightedAs ERROR}.string.appTestResource;
+                 // The test resource does not leak to the main R class.
+                 int id2 = com.example.projectwithappandlib.app.test.${"appTestResource" highlightedAs ERROR};
+              }
+          }
+          """
+            .trimIndent(),
+        )
 
-    fixture.configureFromExistingVirtualFile(unitTest)
+      fixture.configureFromExistingVirtualFile(unitTest)
+    }
     fixture.checkHighlighting()
 
-    val normalClass =
-      createFile(
-        projectRootDirectory,
-        "app/src/main/java/com/example/projectwithappandlib/app/NormalClass.java",
-        // language=java
-        """
-        package com.example.projectwithappandlib.app;
+    runInEdtAndWait {
+      val normalClass =
+        createFile(
+          projectRootDirectory,
+          "app/src/main/java/com/example/projectwithappandlib/app/NormalClass.java",
+          // language=java
+          """
+          package com.example.projectwithappandlib.app;
 
-        public class NormalClass {
-            void useResources() {
-               // Test R class is not in scope.
-               int id = com.example.projectwithappandlib.app.test.${"R" highlightedAs ERROR}.string.appTestResource;
-               // The test resource does not leak to the main R class.
-               int id2 = com.example.projectwithappandlib.app.test.${"appTestResource" highlightedAs ERROR};
-            }
-        }
-        """
-          .trimIndent(),
-      )
+          public class NormalClass {
+              void useResources() {
+                 // Test R class is not in scope.
+                 int id = com.example.projectwithappandlib.app.test.${"R" highlightedAs ERROR}.string.appTestResource;
+                 // The test resource does not leak to the main R class.
+                 int id2 = com.example.projectwithappandlib.app.test.${"appTestResource" highlightedAs ERROR};
+              }
+          }
+          """
+            .trimIndent(),
+        )
 
-    fixture.configureFromExistingVirtualFile(normalClass)
+      fixture.configureFromExistingVirtualFile(normalClass)
+    }
     fixture.checkHighlighting()
   }
 
@@ -748,81 +768,89 @@ class NonTransitiveTestRClassesTest : TestRClassesTest() {
   }
 
   @Test
+  @RunsInEdt(writeIntent = false)
   fun testAppTestResources() {
-    // Sanity check.
-    assertThat(project.findAppModule().getModuleSystem().isRClassTransitive).named("transitive flag").isFalse()
+    runInEdtAndWait {
+      // Sanity check.
+      assertThat(project.findAppModule().getModuleSystem().isRClassTransitive).named("transitive flag").isFalse()
 
-    val androidTest =
-      createFile(
-        projectRootDirectory,
-        "app/src/androidTest/java/com/example/projectwithappandlib/app/RClassAndroidTest.java",
-        // language=java
+      val androidTest =
+        createFile(
+          projectRootDirectory,
+          "app/src/androidTest/java/com/example/projectwithappandlib/app/RClassAndroidTest.java",
+          // language=java
+          """
+        package com.example.projectwithappandlib.app;
+
+        public class RClassAndroidTest {
+            void useResources() {
+               int[] id = new int[] {
+                com.example.projectwithappandlib.app.test.R.string.${caret}appTestResource,
+
+                // Resources from test deps are not in the non-transitive test R class:
+                com.example.projectwithappandlib.app.test.R.string.${"libResource".highlightedAs(ERROR, "Cannot resolve symbol 'libResource'")},
+                com.example.projectwithappandlib.app.test.R.color.${"primary_material_dark".highlightedAs(ERROR, "Cannot resolve symbol 'primary_material_dark'")},
+
+                // Main resources are not in the test R class:
+                com.example.projectwithappandlib.app.test.R.string.${"app_name".highlightedAs(ERROR, "Cannot resolve symbol 'app_name'")},
+
+                // Main resources from dependencies are not in R class:
+                com.example.projectwithappandlib.app.test.R.string.${"libTestResource".highlightedAs(ERROR, "Cannot resolve symbol 'libTestResource'")},
+
+                R.string.app_name // Main R class is still accessible.
+               };
+            }
+        }
         """
-      package com.example.projectwithappandlib.app;
+            .trimIndent(),
+        )
 
-      public class RClassAndroidTest {
-          void useResources() {
-             int[] id = new int[] {
-              com.example.projectwithappandlib.app.test.R.string.${caret}appTestResource,
-
-              // Resources from test deps are not in the non-transitive test R class:
-              com.example.projectwithappandlib.app.test.R.string.${"libResource".highlightedAs(ERROR, "Cannot resolve symbol 'libResource'")},
-              com.example.projectwithappandlib.app.test.R.color.${"primary_material_dark".highlightedAs(ERROR, "Cannot resolve symbol 'primary_material_dark'")},
-
-              // Main resources are not in the test R class:
-              com.example.projectwithappandlib.app.test.R.string.${"app_name".highlightedAs(ERROR, "Cannot resolve symbol 'app_name'")},
-
-              // Main resources from dependencies are not in R class:
-              com.example.projectwithappandlib.app.test.R.string.${"libTestResource".highlightedAs(ERROR, "Cannot resolve symbol 'libTestResource'")},
-
-              R.string.app_name // Main R class is still accessible.
-             };
-          }
-      }
-      """
-          .trimIndent(),
-      )
-
-    fixture.configureFromExistingVirtualFile(androidTest)
+      fixture.configureFromExistingVirtualFile(androidTest)
+    }
     fixture.checkHighlighting()
-
-    fixture.completeBasic()
-    assertThat(fixture.lookupElementStrings).containsExactly("appTestResource", "anotherAppTestResource", "class")
+    runInEdtAndWait {
+      fixture.completeBasic()
+      assertThat(fixture.lookupElementStrings).containsExactly("appTestResource", "anotherAppTestResource", "class")
+    }
   }
 
   @Test
+  @RunsInEdt(writeIntent = false)
   fun testLibTestResources() {
-    val androidTest =
-      createFile(
-        projectRootDirectory,
-        "lib/src/androidTest/java/com/example/projectwithappandlib/lib/RClassAndroidTest.java",
-        // language=java
+    runInEdtAndWait {
+      val androidTest =
+        createFile(
+          projectRootDirectory,
+          "lib/src/androidTest/java/com/example/projectwithappandlib/lib/RClassAndroidTest.java",
+          // language=java
+          """
+        package com.example.projectwithappandlib.lib;
+
+        public class RClassAndroidTest {
+            void useResources() {
+               int[] id = new int[] {
+                com.example.projectwithappandlib.lib.test.R.string.${caret}libTestResource,
+
+                // Resources from test deps are not in the non-transitive test R class:
+                com.example.projectwithappandlib.lib.test.R.color.${"primary_material_dark" highlightedAs ERROR},
+
+                // Main resources are not in the test R class:
+                com.example.projectwithappandlib.lib.test.R.string.${"libResource" highlightedAs ERROR},
+
+                R.string.libResource // Main R class is still accessible.
+               };
+            }
+        }
         """
-      package com.example.projectwithappandlib.lib;
-
-      public class RClassAndroidTest {
-          void useResources() {
-             int[] id = new int[] {
-              com.example.projectwithappandlib.lib.test.R.string.${caret}libTestResource,
-
-              // Resources from test deps are not in the non-transitive test R class:
-              com.example.projectwithappandlib.lib.test.R.color.${"primary_material_dark" highlightedAs ERROR},
-
-              // Main resources are not in the test R class:
-              com.example.projectwithappandlib.lib.test.R.string.${"libResource" highlightedAs ERROR},
-
-              R.string.libResource // Main R class is still accessible.
-             };
-          }
-      }
-      """
-          .trimIndent(),
-      )
-    fixture.configureFromExistingVirtualFile(androidTest)
+            .trimIndent(),
+        )
+      fixture.configureFromExistingVirtualFile(androidTest)
+    }
     fixture.checkHighlighting()
-
-    fixture.completeBasic()
-    assertThat(fixture.lookupElementStrings).containsExactly("libTestResource", "anotherLibTestResource", "class")
+    runInEdtAndWait {
+      fixture.completeBasic()
+      assertThat(fixture.lookupElementStrings).containsExactly("libTestResource", "anotherLibTestResource", "class")
+    }
   }
 
   @Test
@@ -833,11 +861,13 @@ class NonTransitiveTestRClassesTest : TestRClassesTest() {
   }
 
   @Test
+  @RunsInEdt(writeIntent = false)
   fun testLibAndroidResourcesEnabled() {
     doTestLibAndroidResourcesEnabled()
   }
 
   @Test
+  @RunsInEdt(writeIntent = false)
   fun testLibAndroidResourcesDisabled() {
     doTestLibAndroidResourcesDisabled()
   }

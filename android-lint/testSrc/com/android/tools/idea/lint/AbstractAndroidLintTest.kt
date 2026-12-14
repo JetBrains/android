@@ -28,7 +28,9 @@ import com.intellij.openapi.command.WriteCommandAction
 import com.intellij.openapi.util.SystemInfo
 import com.intellij.openapi.vfs.StandardFileSystems
 import com.intellij.pom.java.LanguageLevel
+import com.intellij.testFramework.UITestUtil
 import com.intellij.testFramework.VfsTestUtil
+import com.intellij.testFramework.runInEdtAndWait
 import org.jetbrains.android.AndroidTestCase
 import org.jetbrains.annotations.NonNls
 
@@ -38,23 +40,30 @@ abstract class AbstractAndroidLintTest : AndroidTestCase() {
   }
 
   public override fun setUp() {
-    myProjectDescriptor = AdtTestProjectDescriptors.kotlin()
-    super.setUp()
-
-    // Create the iml file for a module on disk. This is necessary for correct Kotlin resolution of
-    // light classes,
-    // see AndroidResolveScopeEnlarger.
-    if (!SystemInfo.isWindows) {
-      VfsTestUtil.createFile(StandardFileSystems.local().findFileByPath("/")!!, myModule.moduleFilePath)
+    if (!runInDispatchThread()) {
+      UITestUtil.replaceIdeEventQueueSafely()
     }
+    runInEdtAndWait {
+      myProjectDescriptor = AdtTestProjectDescriptors.kotlin()
+      super.setUp()
 
-    val analyticsSettings = AnalyticsSettingsData()
-    analyticsSettings.optedIn = false
-    AnalyticsSettings.setInstanceForTest(analyticsSettings)
-    AndroidLintInspectionBase.setRegisterDynamicToolsFromTests(false)
-    myFixture.allowTreeAccessForAllFiles()
-    myFixture.testDataPath = TestDataPaths.TEST_DATA_ROOT
+      // Create the iml file for a module on disk. This is necessary for correct Kotlin resolution of
+      // light classes,
+      // see AndroidResolveScopeEnlarger.
+      if (!SystemInfo.isWindows) {
+        VfsTestUtil.createFile(StandardFileSystems.local().findFileByPath("/")!!, myModule.moduleFilePath)
+      }
+
+      val analyticsSettings = AnalyticsSettingsData()
+      analyticsSettings.optedIn = false
+      AnalyticsSettings.setInstanceForTest(analyticsSettings)
+      AndroidLintInspectionBase.setRegisterDynamicToolsFromTests(false)
+      myFixture.allowTreeAccessForAllFiles()
+      myFixture.testDataPath = TestDataPaths.TEST_DATA_ROOT
+    }
   }
+
+  override fun tearDown() = runInEdtAndWait { super.tearDown() }
 
   override fun getLanguageLevel(): LanguageLevel? {
     // Higher language levels trigger JavaPlatformModuleSystem checks which fail for our light PSI
@@ -88,7 +97,7 @@ abstract class AbstractAndroidLintTest : AndroidTestCase() {
   }
 
   private fun doTestWithAction(extension: String, action: IntentionAction, local: Boolean) {
-    assertTrue(action.isAvailable(myFixture.project, myFixture.editor, myFixture.file))
+    runInEdtAndWait { assertTrue(action.isAvailable(myFixture.project, myFixture.editor, myFixture.file)) }
     // TODO(b/319287252): Remove write command after migration to ModCommand API is complete.
     if (action.asModCommandAction() != null) {
       if (local) {

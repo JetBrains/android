@@ -29,6 +29,7 @@ import com.intellij.openapi.application.runUndoTransparentWriteAction
 import com.intellij.testFramework.EdtRule
 import com.intellij.testFramework.RunsInEdt
 import com.intellij.testFramework.fixtures.CodeInsightTestFixture
+import com.intellij.testFramework.runInEdtAndWait
 import org.jetbrains.kotlin.idea.KotlinFileType
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -46,36 +47,40 @@ internal class PreviewPickerAnnotationInspectionTest {
   @get:Rule val edtRule = EdtRule()
 
   @Before
-  fun setup() {
+  fun setup() = runInEdtAndWait {
     (rule.fixture.module.getModuleSystem() as DefaultModuleSystem).usesCompose = true
     fixture.enableInspections(PreviewPickerAnnotationInspection() as InspectionProfileEntry)
   }
 
-  @RunsInEdt
+  @RunsInEdt(writeIntent = false)
   @Test
   fun triggerErrorAndApplyFixForDeviceSpecLanguage() {
-    fixture.configureByText(
-      KotlinFileType.INSTANCE,
-      // language=kotlin
-      """
-        import $COMPOSABLE_ANNOTATION_FQN
-        import $PREVIEW_TOOLING_PACKAGE.Preview
+    runInEdtAndWait {
+      fixture.configureByText(
+        KotlinFileType.INSTANCE,
+        // language=kotlin
+        """
+          import $COMPOSABLE_ANNOTATION_FQN
+          import $PREVIEW_TOOLING_PACKAGE.Preview
 
-        @Preview(
-          device = "spec:width=1080px,height=1920px"
-        )
-        @Composable
-        fun preview1() {}
-      """
-        .trimIndent(),
-    )
+          @Preview(
+            device = "spec:width=1080px,height=1920px"
+          )
+          @Composable
+          fun preview1() {}
+        """
+          .trimIndent(),
+      )
+    }
 
     // No existing errors
     assertNull(annotateAndGetLintInfo())
 
-    fixture.moveCaret("1920px|\"")
-    fixture.backspace("px,height=1920px".count())
-    fixture.type(",isRound=no,chinSize=30,orientation=vertical")
+    runInEdtAndWait {
+      fixture.moveCaret("1920px|\"")
+      fixture.backspace("px,height=1920px".count())
+      fixture.type(",isRound=no,chinSize=30,orientation=vertical")
+    }
 
     checkInspectionErrorAndApplyFix(
       affectedText = "spec:width=1080,isRound=no,chinSize=30,orientation=vertical",
@@ -91,26 +96,28 @@ Missing parameter: height.""",
     )
   }
 
-  @RunsInEdt
+  @RunsInEdt(writeIntent = false)
   @Test
   fun withErrorAndApplyFixForConcatenatedDeviceSpec() {
-    fixture.configureByText(
-      KotlinFileType.INSTANCE,
-      // language=kotlin
-      """
-        import $COMPOSABLE_ANNOTATION_FQN
-        import $PREVIEW_TOOLING_PACKAGE.Preview
+    runInEdtAndWait {
+      fixture.configureByText(
+        KotlinFileType.INSTANCE,
+        // language=kotlin
+        """
+          import $COMPOSABLE_ANNOTATION_FQN
+          import $PREVIEW_TOOLING_PACKAGE.Preview
 
-        const val heightPx = "1900ABCpx"
+          const val heightPx = "1900ABCpx"
 
-        @Preview(
-          device = "spec:width=1080px," + "${caret}height=" + heightPx
-        )
-        @Composable
-        fun preview1() {}
-      """
-        .trimIndent(),
-    )
+          @Preview(
+            device = "spec:width=1080px," + "${caret}height=" + heightPx
+          )
+          @Composable
+          fun preview1() {}
+        """
+          .trimIndent(),
+      )
+    }
 
     checkInspectionErrorAndApplyFix(
       affectedText = "\"spec:width=1080px,\" + \"height=\" + heightPx",
@@ -130,7 +137,9 @@ Parameter: height should have Float(dp/px) value.""",
     val fixAction = info.findRegisteredQuickFix { desc, _ -> desc.action }
     assertEquals(replaceWithMessage, fixAction.text)
 
-    runUndoTransparentWriteAction { fixAction.invoke(fixture.project, fixture.editor, fixture.file) }
+    runInEdtAndWait {
+      runUndoTransparentWriteAction { fixAction.invoke(fixture.project, fixture.editor, fixture.file) }
+    }
 
     // There should be no more errors
     assertNull(annotateAndGetLintInfo())

@@ -23,12 +23,15 @@ import com.intellij.codeInsight.completion.CompletionType
 import com.intellij.openapi.command.WriteCommandAction.runWriteCommandAction
 import com.intellij.psi.PsiClass
 import com.intellij.psi.PsiPackage
+import com.intellij.testFramework.runInEdtAndWait
 import com.intellij.util.ArrayUtil
 import java.util.Arrays
 import org.jetbrains.android.refactoring.setAndroidxProperties
 
 /** Tests for code editor features when working with resources under res/xml. */
 class AndroidXmlResourcesDomTest : AndroidDomTestCase("dom/xml") {
+
+  override fun runInDispatchThread(): Boolean = false
 
   override fun providesCustomManifest(): Boolean {
     return true
@@ -125,7 +128,7 @@ class AndroidXmlResourcesDomTest : AndroidDomTestCase("dom/xml") {
     doTestHighlighting()
   }
 
-  fun testCustomXmlFileCompletion2() {
+  fun testCustomXmlFileCompletion2() = runInEdtAndWait {
     val file = copyFileToProject(getTestName(true) + ".xml")
     myFixture.configureFromExistingVirtualFile(file)
     myFixture.complete(CompletionType.BASIC)
@@ -134,13 +137,13 @@ class AndroidXmlResourcesDomTest : AndroidDomTestCase("dom/xml") {
 
     for (element in lookupElements!!) {
       if ("http://www.w3.org/1999/xhtml" == element.lookupString) {
-        return
+        return@runInEdtAndWait
       }
     }
     fail(Arrays.asList(*lookupElements).toString())
   }
 
-  fun testJavaCompletion1() {
+  fun testJavaCompletion1() = runInEdtAndWait {
     copyFileToProject("javaCompletion.xml")
     doTestJavaCompletion("p1.p2")
   }
@@ -159,6 +162,8 @@ class AndroidXmlResourcesDomTest : AndroidDomTestCase("dom/xml") {
 }
 
 abstract class AndroidPreferenceXmlDomBase : AndroidDomTestCase("dom/xml") {
+
+  override fun runInDispatchThread(): Boolean = false
 
   override fun getPathToCopy(testFileName: String?): String {
     return "res/xml/$testFileName"
@@ -250,7 +255,7 @@ class FrameworkPreferenceXmlDomTest : AndroidPreferenceXmlDomBase() {
     toTestCompletion("customPref2.xml", "customPref2_after.xml")
   }
 
-  fun testReferenceUnqualifiedRoot() {
+  fun testReferenceUnqualifiedRoot() = runInEdtAndWait {
     val file =
       myFixture
         .addFileToProject(
@@ -262,7 +267,7 @@ class FrameworkPreferenceXmlDomTest : AndroidPreferenceXmlDomBase() {
     assertThat((myFixture.elementAtCaret as PsiClass).qualifiedName).isEqualTo("android.preference.PreferenceScreen")
   }
 
-  fun testReferenceQualifiedFrameworkRoot() {
+  fun testReferenceQualifiedFrameworkRoot() = runInEdtAndWait {
     val file =
       myFixture
         .addFileToProject(
@@ -278,7 +283,7 @@ class FrameworkPreferenceXmlDomTest : AndroidPreferenceXmlDomBase() {
     assertThat((myFixture.elementAtCaret as PsiClass).qualifiedName).isEqualTo("android.preference.PreferenceScreen")
   }
 
-  fun testNestedUnqualifiedTagFramework() {
+  fun testNestedUnqualifiedTagFramework() = runInEdtAndWait {
     val file =
       myFixture
         .addFileToProject(
@@ -350,16 +355,18 @@ abstract class AndroidXPreferenceXmlDomTest : AndroidPreferenceXmlDomBase() {
 
     myFixture.checkHighlighting()
 
-    myFixture.moveCaret("androidx.preference.Pref|erence")
-    with(myFixture.elementAtCaret) {
-      assertThat(this).isInstanceOf(PsiClass::class.java)
-      assertThat((this as PsiClass).name).isEqualTo("Preference")
-    }
+    runInEdtAndWait {
+      myFixture.moveCaret("androidx.preference.Pref|erence")
+      with(myFixture.elementAtCaret) {
+        assertThat(this).isInstanceOf(PsiClass::class.java)
+        assertThat((this as PsiClass).name).isEqualTo("Preference")
+      }
 
-    myFixture.moveCaret("\"androidx.prefe|rence\"")
-    with(myFixture.elementAtCaret) {
-      assertThat(this).isInstanceOf(PsiPackage::class.java)
-      assertThat((this as PsiPackage).name).isEqualTo("preference")
+      myFixture.moveCaret("\"androidx.prefe|rence\"")
+      with(myFixture.elementAtCaret) {
+        assertThat(this).isInstanceOf(PsiPackage::class.java)
+        assertThat((this as PsiPackage).name).isEqualTo("preference")
+      }
     }
   }
 
@@ -415,7 +422,7 @@ abstract class AndroidXPreferenceXmlDomTest : AndroidPreferenceXmlDomBase() {
     toTestCompletion("customPref2.xml", "customPref2_after.xml")
   }
 
-  fun testReferenceUnqualifiedRoot() {
+  fun testReferenceUnqualifiedRoot() = runInEdtAndWait {
     val file =
       myFixture
         .addFileToProject(
@@ -427,7 +434,7 @@ abstract class AndroidXPreferenceXmlDomTest : AndroidPreferenceXmlDomBase() {
     assertThat((myFixture.elementAtCaret as PsiClass).qualifiedName).isEqualTo("androidx.preference.PreferenceScreen")
   }
 
-  fun testReferenceQualifiedAndroidXRoot() {
+  fun testReferenceQualifiedAndroidXRoot() = runInEdtAndWait {
     val file =
       myFixture
         .addFileToProject(
@@ -443,7 +450,7 @@ abstract class AndroidXPreferenceXmlDomTest : AndroidPreferenceXmlDomBase() {
     assertThat((myFixture.elementAtCaret as PsiClass).qualifiedName).isEqualTo("androidx.preference.PreferenceScreen")
   }
 
-  fun testReferenceQualifiedFrameworkRoot() {
+  fun testReferenceQualifiedFrameworkRoot() = runInEdtAndWait {
     val file =
       myFixture
         .addFileToProject(
@@ -459,7 +466,7 @@ abstract class AndroidXPreferenceXmlDomTest : AndroidPreferenceXmlDomBase() {
     assertThat((myFixture.elementAtCaret as PsiClass).qualifiedName).isEqualTo("android.preference.PreferenceScreen")
   }
 
-  fun testNestedUnqualifiedTagAndroidX() {
+  fun testNestedUnqualifiedTagAndroidX() = runInEdtAndWait {
     val file =
       myFixture
         .addFileToProject(
@@ -476,7 +483,7 @@ abstract class AndroidXPreferenceXmlDomTest : AndroidPreferenceXmlDomBase() {
     assertThat((myFixture.elementAtCaret as PsiClass).qualifiedName).isEqualTo("androidx.preference.CheckBoxPreference")
   }
 
-  fun testNestedUnqualifiedTagFramework() {
+  fun testNestedUnqualifiedTagFramework() = runInEdtAndWait {
     val file =
       myFixture
         .addFileToProject(
@@ -509,7 +516,7 @@ class SupportLibraryPreferenceDomTest : AndroidPreferenceXmlDomBase() {
     )
   }
 
-  fun testReferenceUnqualifiedRootv7() {
+  fun testReferenceUnqualifiedRootv7() = runInEdtAndWait {
     val file =
       myFixture
         .addFileToProject(
@@ -521,7 +528,7 @@ class SupportLibraryPreferenceDomTest : AndroidPreferenceXmlDomBase() {
     assertThat((myFixture.elementAtCaret as PsiClass).qualifiedName).isEqualTo("android.support.v7.preference.PreferenceScreen")
   }
 
-  fun testReferenceQualifiedSupportLibraryRootv7() {
+  fun testReferenceQualifiedSupportLibraryRootv7() = runInEdtAndWait {
     val file =
       myFixture
         .addFileToProject(
@@ -537,7 +544,7 @@ class SupportLibraryPreferenceDomTest : AndroidPreferenceXmlDomBase() {
     assertThat((myFixture.elementAtCaret as PsiClass).qualifiedName).isEqualTo("android.support.v7.preference.PreferenceScreen")
   }
 
-  fun testReferenceUnqualifiedRootv14() {
+  fun testReferenceUnqualifiedRootv14() = runInEdtAndWait {
     val file =
       myFixture
         .addFileToProject(
@@ -549,7 +556,7 @@ class SupportLibraryPreferenceDomTest : AndroidPreferenceXmlDomBase() {
     assertThat((myFixture.elementAtCaret as PsiClass).qualifiedName).isEqualTo("android.support.v14.preference.SwitchPreference")
   }
 
-  fun testReferenceQualifiedSupportLibraryRootv14() {
+  fun testReferenceQualifiedSupportLibraryRootv14() = runInEdtAndWait {
     val file =
       myFixture
         .addFileToProject(
@@ -565,7 +572,7 @@ class SupportLibraryPreferenceDomTest : AndroidPreferenceXmlDomBase() {
     assertThat((myFixture.elementAtCaret as PsiClass).qualifiedName).isEqualTo("android.support.v14.preference.SwitchPreference")
   }
 
-  fun testReferenceQualifiedFrameworkRoot() {
+  fun testReferenceQualifiedFrameworkRoot() = runInEdtAndWait {
     val file =
       myFixture
         .addFileToProject(
@@ -581,7 +588,7 @@ class SupportLibraryPreferenceDomTest : AndroidPreferenceXmlDomBase() {
     assertThat((myFixture.elementAtCaret as PsiClass).qualifiedName).isEqualTo("android.preference.PreferenceScreen")
   }
 
-  fun testNestedUnqualifiedTagSupportLibrary() {
+  fun testNestedUnqualifiedTagSupportLibrary() = runInEdtAndWait {
     val file =
       myFixture
         .addFileToProject(
@@ -598,7 +605,7 @@ class SupportLibraryPreferenceDomTest : AndroidPreferenceXmlDomBase() {
     assertThat((myFixture.elementAtCaret as PsiClass).qualifiedName).isEqualTo("android.support.v7.preference.CheckBoxPreference")
   }
 
-  fun testNestedUnqualifiedTagFramework() {
+  fun testNestedUnqualifiedTagFramework() = runInEdtAndWait {
     val file =
       myFixture
         .addFileToProject(

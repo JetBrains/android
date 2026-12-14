@@ -22,9 +22,11 @@ import com.android.tools.idea.lint.inspections.AndroidLintWatchFaceFormatMissing
 import com.android.tools.idea.testing.addFileToProjectAndInvalidate
 import com.android.tools.idea.testing.moveCaret
 import com.google.common.truth.Truth.assertThat
+import com.intellij.testFramework.runInEdtAndGet
 import org.intellij.lang.annotations.Language
 
 class AddWatchFaceFormatVersionPropertyQuickFixTest : AbstractAndroidLintTest() {
+  override fun runInDispatchThread(): Boolean = false
 
   fun `test property is added to the application element`() {
     check(
@@ -85,16 +87,18 @@ class AddWatchFaceFormatVersionPropertyQuickFixTest : AbstractAndroidLintTest() 
 
   private fun check(@Language("XML") manifestContent: String, expectedDiff: String) {
     myFixture.addFileToProject("res/raw/watch_face.xml", "<WatchFace />")
-    val manifestFile = myFixture.addFileToProjectAndInvalidate(ANDROID_MANIFEST_XML, manifestContent)
-    myFixture.enableInspections(AndroidLintWatchFaceFormatMissingVersionInspection())
-    myFixture.configureFromExistingVirtualFile(manifestFile.virtualFile)
-
-    myFixture.moveCaret("<application|")
+    val manifestFile = runInEdtAndGet {
+      val file = myFixture.addFileToProjectAndInvalidate(ANDROID_MANIFEST_XML, manifestContent)
+      myFixture.enableInspections(AndroidLintWatchFaceFormatMissingVersionInspection())
+      myFixture.configureFromExistingVirtualFile(file.virtualFile)
+      myFixture.moveCaret("<application|")
+      file
+    }
     val quickFix = myFixture.findSingleIntention("Add 'com.google.wear.watchface.format.version' property element")
 
     myFixture.launchAction(quickFix)
 
-    val fixed = manifestFile.text
+    val fixed = runInEdtAndGet { manifestFile.text }
     val diff = Diffs.diff(manifestContent, fixed, 1)
     assertThat(diff.trim()).isEqualTo(expectedDiff)
   }

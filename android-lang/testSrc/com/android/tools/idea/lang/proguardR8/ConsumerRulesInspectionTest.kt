@@ -23,7 +23,6 @@ import com.android.tools.idea.testing.createAndroidProjectBuilderForDefaultTestP
 import com.android.tools.idea.testing.highlightedAs
 import com.google.common.truth.Truth.assertThat
 import com.intellij.lang.annotation.HighlightSeverity.WARNING
-import com.intellij.testFramework.RunsInEdt
 import com.intellij.testFramework.fixtures.JavaCodeInsightTestFixture
 import java.io.File
 import org.junit.Before
@@ -34,7 +33,6 @@ import org.junit.runners.Parameterized
 import org.junit.runners.Parameterized.Parameters
 
 @RunWith(/* value= */ Parameterized::class)
-@RunsInEdt
 class ConsumerRulesInspectionTest(val projectType: IdeAndroidProjectType, val extension: String) {
 
   @get:Rule

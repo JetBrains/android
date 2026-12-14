@@ -25,6 +25,7 @@ import com.intellij.testFramework.EdtRule
 import com.intellij.testFramework.RunsInEdt
 import com.intellij.testFramework.VfsTestUtil
 import com.intellij.testFramework.fixtures.JavaCodeInsightTestFixture
+import com.intellij.testFramework.runInEdtAndWait
 import com.intellij.util.ui.UIUtil
 import org.junit.Before
 import org.junit.Rule
@@ -37,7 +38,7 @@ import org.junit.rules.RuleChain
  *
  * See the project's build.gradle file, which targets JDK11.
  */
-@RunsInEdt
+@RunsInEdt(writeIntent = false)
 class DataBindingJdk11Test {
   private val projectRule = AndroidGradleProjectRule()
 
@@ -60,20 +61,22 @@ class DataBindingJdk11Test {
   // See also: LayoutbindingPackageFactory#getOrCreatePsiPackage
   @Test
   fun noResolutionErrorsWhenTargetingJdk11() {
-    projectRule.load(TestDataPaths.PROJECT_USING_JDK11)
-    val syncState = GradleSyncState.getInstance(projectRule.project)
-    assertThat(syncState.isSyncNeeded().toBoolean()).isFalse()
+    runInEdtAndWait {
+      projectRule.load(TestDataPaths.PROJECT_USING_JDK11)
+      val syncState = GradleSyncState.getInstance(projectRule.project)
+      assertThat(syncState.isSyncNeeded().toBoolean()).isFalse()
 
-    // Make sure that all file system events up to this point have been processed.
-    VfsTestUtil.syncRefresh()
-    UIUtil.dispatchAllInvocationEvents()
+      // Make sure that all file system events up to this point have been processed.
+      VfsTestUtil.syncRefresh()
+      UIUtil.dispatchAllInvocationEvents()
 
-    val facet = projectRule.androidFacet(":app")
-    assertThat(facet.isViewBindingEnabled()).isTrue()
+      val facet = projectRule.androidFacet(":app")
+      assertThat(facet.isViewBindingEnabled()).isTrue()
 
-    val mainActivityFile = fixture.findClass("com.android.example.viewbinding.MainActivity").containingFile.virtualFile
+      val mainActivityFile = fixture.findClass("com.android.example.viewbinding.MainActivity").containingFile.virtualFile
 
-    fixture.configureFromExistingVirtualFile(mainActivityFile)
+      fixture.configureFromExistingVirtualFile(mainActivityFile)
+    }
     fixture.checkHighlighting(false, false, false)
   }
 }

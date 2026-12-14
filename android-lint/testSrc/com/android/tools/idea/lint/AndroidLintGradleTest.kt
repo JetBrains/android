@@ -54,6 +54,8 @@ import com.intellij.testFramework.PlatformTestUtil
 import com.intellij.testFramework.RunsInEdt
 import com.intellij.testFramework.createGlobalContextForTool
 import com.intellij.testFramework.fixtures.CodeInsightTestFixture
+import com.intellij.testFramework.runInEdtAndGet
+import com.intellij.testFramework.runInEdtAndWait
 import java.io.File
 import java.util.Locale
 import org.jetbrains.android.AndroidTestBase
@@ -75,7 +77,7 @@ class AndroidLintGradleTest {
   @get:Rule val nameRule = TestName()
 
   @Before
-  fun setUp() {
+  fun setUp() = runInEdtAndWait {
     val analyticsSettings = AnalyticsSettingsData()
     analyticsSettings.optedIn = false
     setInstanceForTest(analyticsSettings)
@@ -83,11 +85,12 @@ class AndroidLintGradleTest {
   }
 
   @Test
+  @RunsInEdt(writeIntent = false)
   fun `test lint warning in tests`() {
     // Test that, in a test project which enables lintOptions.checkTestSources, warnings
     // are flagged in unit test sources. This ensures that we're properly syncing lint options
     // into the driver; b/139490306.
-    projectRule.loadProject(TestProjectPaths.TEST_ARTIFACTS_LINT)
+    runInEdtAndWait { projectRule.loadProject(TestProjectPaths.TEST_ARTIFACTS_LINT) }
     val file = fixture.loadFile("app/src/androidTest/java/google/testartifacts/ExampleTest.java")
     fixture.checkLint(
       file,
@@ -103,10 +106,11 @@ class AndroidLintGradleTest {
   }
 
   @Test
+  @RunsInEdt(writeIntent = false)
   fun `test mock locations`() {
     // MOCK locations are okay in debug manifests; they're not okay in main manifests.
     // This tests that the Gradle builder model is properly passed through to lint.
-    projectRule.loadProject(TestProjectPaths.TEST_ARTIFACTS_LINT)
+    runInEdtAndWait { projectRule.loadProject(TestProjectPaths.TEST_ARTIFACTS_LINT) }
 
     val debug = fixture.loadFile("app/src/debug/AndroidManifest.xml")
     fixture.checkLint(debug, AndroidLintMockLocationInspection(), "android.permission.ACCESS_|MOCK_LOCATION", "No warnings.")
@@ -127,9 +131,10 @@ class AndroidLintGradleTest {
   }
 
   @Test
+  @RunsInEdt(writeIntent = false)
   fun `test desugaring in library project`() {
     // Regression test for https://issuetracker.google.com/158189490
-    projectRule.loadProject(TestProjectPaths.TEST_ARTIFACTS_LINT)
+    runInEdtAndWait { projectRule.loadProject(TestProjectPaths.TEST_ARTIFACTS_LINT) }
 
     val debug = fixture.loadFile("lib/src/main/java/com/example/lib/MyClass.kt")
     fixture.checkLint(debug, AndroidLintNewApiInspection(), "LocalDate.n|ow", "No warnings.")
@@ -137,8 +142,9 @@ class AndroidLintGradleTest {
 
   // app project with global desugaring disabled and android test desugaring enabled
   @Test
+  @RunsInEdt(writeIntent = false)
   fun `test desugaring for instrumentation tests`() {
-    projectRule.loadProject(TestProjectPaths.TEST_ARTIFACTS_LINT_DESUGARING_ANDROID_TEST)
+    runInEdtAndWait { projectRule.loadProject(TestProjectPaths.TEST_ARTIFACTS_LINT_DESUGARING_ANDROID_TEST) }
 
     val mainFile = fixture.loadFile("app/src/main/java/google/testartifacts/ExampleMain.java")
     fixture.checkLint(
@@ -176,9 +182,10 @@ class AndroidLintGradleTest {
   }
 
   @Test
+  @RunsInEdt(writeIntent = false)
   fun testWarningsInNonAndroidLibrary() {
     // Make sure we get lint violations in java library modules as well
-    projectRule.loadProject(TestProjectPaths.TEST_ARTIFACTS_LINT)
+    runInEdtAndWait { projectRule.loadProject(TestProjectPaths.TEST_ARTIFACTS_LINT) }
 
     val debug = fixture.loadFile("lib/src/main/java/com/example/lib/UseValueOf.java")
     fixture.checkLint(
@@ -205,8 +212,9 @@ class AndroidLintGradleTest {
   }
 
   @Test
+  @RunsInEdt(writeIntent = false)
   fun testVersionCatalogNestedProjects() {
-    projectRule.loadProject(TestProjectPaths.TEST_ARTIFACTS_VERSION_CATALOG_NESTED_PROJECTS)
+    runInEdtAndWait { projectRule.loadProject(TestProjectPaths.TEST_ARTIFACTS_VERSION_CATALOG_NESTED_PROJECTS) }
     val appBuildFile = fixture.loadFile("app/build.gradle.kts")
     fixture.checkLint(
       appBuildFile,
@@ -238,8 +246,9 @@ class AndroidLintGradleTest {
   }
 
   @Test
+  @RunsInEdt(writeIntent = false)
   fun testVersionCatalogForSimilarDependencies() {
-    projectRule.loadProject(TestProjectPaths.TEST_SIMILAR_DEPENDENCIES_IN_VERSION_CATALOG)
+    runInEdtAndWait { projectRule.loadProject(TestProjectPaths.TEST_SIMILAR_DEPENDENCIES_IN_VERSION_CATALOG) }
     val appBuildFile = fixture.loadFile("gradle/libs.versions.toml")
     fixture.checkLint(
       appBuildFile,
@@ -253,8 +262,9 @@ class AndroidLintGradleTest {
   }
 
   @Test
+  @RunsInEdt(writeIntent = false)
   fun testTomlWarningFor16KbAlignment() {
-    projectRule.loadProject(TestProjectPaths.TEST_SIMILAR_DEPENDENCIES_IN_VERSION_CATALOG)
+    runInEdtAndWait { projectRule.loadProject(TestProjectPaths.TEST_SIMILAR_DEPENDENCIES_IN_VERSION_CATALOG) }
     val appBuildFile = fixture.loadFile("gradle/libs.versions.toml")
     fixture.checkLint(
       appBuildFile,
@@ -271,8 +281,9 @@ class AndroidLintGradleTest {
   }
 
   @Test
+  @RunsInEdt(writeIntent = false)
   fun testDuplicateActivityInspection() {
-    projectRule.loadProject(TestProjectPaths.TEST_LINT_DUPLICATE_ACTIVITY)
+    runInEdtAndWait { projectRule.loadProject(TestProjectPaths.TEST_LINT_DUPLICATE_ACTIVITY) }
     val appBuildFile = fixture.loadFile("app/src/main/AndroidManifest.xml")
     fixture.checkLint(
       appBuildFile,
@@ -289,8 +300,9 @@ class AndroidLintGradleTest {
   }
 
   @Test
+  @RunsInEdt(writeIntent = false)
   fun testWrongGradleMethod() {
-    projectRule.loadProject(TestProjectPaths.TEST_LINT_DSL_ERRORS)
+    runInEdtAndWait { projectRule.loadProject(TestProjectPaths.TEST_LINT_DSL_ERRORS) }
     val appBuildFile = fixture.loadFile("app/build.gradle.kts")
     fixture.checkLint(
       appBuildFile,
@@ -342,8 +354,9 @@ class AndroidLintGradleTest {
   }
 
   @Test
+  @RunsInEdt(writeIntent = false)
   fun testCompileSdkLocation() {
-    projectRule.loadProject(TestProjectPaths.TEST_LINT_DSL_ERRORS)
+    runInEdtAndWait { projectRule.loadProject(TestProjectPaths.TEST_LINT_DSL_ERRORS) }
     val appBuildFile = fixture.loadFile("app/build.gradle.kts")
     fixture.checkLint(
       appBuildFile,
@@ -360,8 +373,9 @@ class AndroidLintGradleTest {
   }
 
   @Test
+  @RunsInEdt(writeIntent = false)
   fun testComAndroidTestProject() {
-    projectRule.loadProject(TestProjectPaths.TEST_ONLY_VISIBILITY)
+    runInEdtAndWait { projectRule.loadProject(TestProjectPaths.TEST_ONLY_VISIBILITY) }
 
     val appFile = fixture.loadFile("app/src/main/java/com/example/myapplication/Utils.kt")
     fixture.checkLint(
@@ -402,13 +416,13 @@ class AndroidLintGradleTest {
   }
 }
 
-fun CodeInsightTestFixture.loadFile(filePath: String): PsiFile {
+fun CodeInsightTestFixture.loadFile(filePath: String): PsiFile = runInEdtAndGet {
   val file = project.guessProjectDir()!!.findFileByRelativePath(filePath)
   assertNotNull("$filePath not found in project", file)
   openFileInEditor(file!!)
   val psiFile = PsiManager.getInstance(project).findFile(file)
   assertNotNull(psiFile)
-  return psiFile!!
+  psiFile!!
 }
 
 fun PsiFile.findCaretOffset(caret: String): Int {
@@ -429,14 +443,19 @@ fun CodeInsightTestFixture.checkLint(
   inspection: AndroidLintInspectionBase,
   vararg caretToExpectations: Pair<String, String>,
 ) {
-  AndroidLintInspectionBase.setRegisterDynamicToolsFromTests(false)
-  enableInspections(inspection)
-  val fileText = psiFile.text
+  val fileText = runInEdtAndGet {
+    AndroidLintInspectionBase.setRegisterDynamicToolsFromTests(false)
+    enableInspections(inspection)
+    psiFile.text
+  }
 
   for ((caret, expected) in caretToExpectations) {
     val sb = StringBuilder()
-    val target = psiFile.findCaretOffset(caret)
-    editor.caretModel.moveToOffset(target)
+    val target = runInEdtAndGet {
+      val offset = psiFile.findCaretOffset(caret)
+      editor.caretModel.moveToOffset(offset)
+      offset
+    }
     val highlights = doHighlighting(HighlightSeverity.WARNING).asSequence().sortedBy { it.startOffset }
     for (highlight in highlights) {
       val startIndex = highlight.startOffset
@@ -457,18 +476,20 @@ fun CodeInsightTestFixture.checkLint(
       for (i in startIndex until rangeEnd) sb.append("~")
       sb.append("\n")
 
-      highlight.findRegisteredQuickFix { desc, range ->
-        val action = desc.action
-        sb.append("    ")
-        if (action.isAvailable(project, editor, psiFile)) {
-          sb.append("Fix: ")
-          sb.append(action.text)
-        } else {
-          sb.append("Disabled Fix: ")
-          sb.append(action.text)
+      runInEdtAndWait {
+        highlight.findRegisteredQuickFix { desc, range ->
+          val action = desc.action
+          sb.append("    ")
+          if (action.isAvailable(project, editor, psiFile)) {
+            sb.append("Fix: ")
+            sb.append(action.text)
+          } else {
+            sb.append("Disabled Fix: ")
+            sb.append(action.text)
+          }
+          sb.append("\n")
+          null
         }
-        sb.append("\n")
-        null
       }
     }
 

@@ -461,7 +461,7 @@ class ComposeColorReferenceAnnotatorTest {
   private val myFixture: JavaCodeInsightTestFixture by lazy { projectRule.fixture as JavaCodeInsightTestFixture }
 
   @Before
-  fun setUp() {
+  fun setUp() = runInEdtAndWait {
     (myFixture.module.getModuleSystem() as DefaultModuleSystem).usesCompose = true
     myFixture.addComposeRuntimeDep()
     myFixture.testDataPath = getComposePluginTestDataPath()
@@ -470,26 +470,27 @@ class ComposeColorReferenceAnnotatorTest {
   }
 
   // Regression test for https://issuetracker.google.com/144560843
-  @RunsInEdt
+  @RunsInEdt(writeIntent = false)
   @Test
   fun testColorReferenceNoLayout() {
-    myFixture.loadNewFile(
-      "src/com/example/MyViews.kt",
-      // language=kotlin
-      """
-      package p1.p2
+    runInEdtAndWait {
+      myFixture.loadNewFile(
+        "src/com/example/MyViews.kt",
+        // language=kotlin
+        """
+        package p1.p2
 
-      import androidx.compose.runtime.Composable
+        import androidx.compose.runtime.Composable
 
-      @Composable
-      fun Foobar(required: Int) {
-        val drawable = R.drawable.ic_tick
-        val color = R.color.color1
-      }
-      """
-        .trimIndent(),
-    )
-
+        @Composable
+        fun Foobar(required: Int) {
+          val drawable = R.drawable.ic_tick
+          val color = R.color.color1
+        }
+        """
+          .trimIndent(),
+      )
+    }
     val icons = myFixture.findAllGutters()
     val colorGutterIconRenderer = icons.first { it is AndroidAnnotatorUtil.ColorRenderer }
     assertThat((colorGutterIconRenderer.icon as MultipleColorIcon).colors).containsExactlyElementsIn(arrayOf(Color(63, 81, 181)))

@@ -21,6 +21,8 @@ import com.intellij.codeInsight.CodeInsightSettings
 import com.intellij.codeInsight.daemon.impl.HighlightInfo
 import com.intellij.codeInsight.daemon.quickFix.ActionHint
 import com.intellij.codeInsight.intention.IntentionAction
+import com.intellij.diagnostic.rethrowControlFlowException
+import com.intellij.openapi.application.runReadActionBlocking
 import com.intellij.openapi.application.runWriteAction
 import com.intellij.openapi.command.CommandProcessor
 import com.intellij.openapi.editor.Editor
@@ -31,6 +33,8 @@ import com.intellij.openapi.vfs.VirtualFile
 import com.intellij.psi.PsiFile
 import com.intellij.testFramework.LightProjectDescriptor
 import com.intellij.testFramework.fixtures.impl.CodeInsightTestFixtureImpl
+import com.intellij.testFramework.runInEdtAndGet
+import com.intellij.testFramework.runInEdtAndWait
 import com.intellij.util.ArrayUtil
 import com.intellij.util.PathUtil
 import java.io.File
@@ -43,6 +47,8 @@ import org.jetbrains.kotlin.psi.KtFile
 
 // Largely copied from the Kotlin test framework (after taking over android-kotlin sources).
 abstract class AbstractQuickFixMultiFileTest : LightJavaCodeInsightFixtureAdtTestCase() {
+
+    override fun runInDispatchThread(): Boolean = false
 
     override fun getProjectDescriptor(): LightProjectDescriptor = AdtTestProjectDescriptors.kotlin()
 
@@ -86,60 +92,53 @@ abstract class AbstractQuickFixMultiFileTest : LightJavaCodeInsightFixtureAdtTes
 
         myFixture.configureByFiles(*testFiles.toTypedArray())
 
-        CommandProcessor.getInstance()
-            .executeCommand(
-                project,
-                {
-                    try {
-                        val psiFile = file
-
-                        val actionHint = ActionHint.parse(psiFile, originalFileText)
-                        val text = actionHint.expectedText
-
-                        val actionShouldBeAvailable = actionHint.shouldPresent()
-
-                        if (psiFile is KtFile) {
-                            DirectiveBasedActionUtils.checkForUnexpectedErrorsK2(psiFile)
-                        }
-
-                        doAction(
-                            text,
-                            file,
-                            editor,
-                            actionShouldBeAvailable,
-                            beforeFileName,
-                            this::availableActions,
-                            myFixture::doHighlighting,
-                        )
-
-                        if (actionShouldBeAvailable) {
-                            val afterFilePath = beforeFileName.replace(".before.Main.", ".after.")
-                            myFixture.checkResultByFile(afterFilePath)
-
-                            for (file in myFixture.file.containingDirectory.files) {
-                                val fileName = file.name
-                                if (fileName == myFixture.file.name || !fileName.startsWith(extraFileNamePrefix(myFixture.file.name)))
-                                    continue
-
-                                val extraFileFullPath = beforeFileName.replace(myFixture.file.name, fileName)
-                                val afterFile = File(extraFileFullPath.replace(".before.", ".after."))
-                                if (afterFile.exists()) {
-                                    KotlinTestUtils.assertEqualsToFile(afterFile, file.text)
-                                } else {
-                                    KotlinTestUtils.assertEqualsToFile(File(testDataPath, extraFileFullPath), file.text)
-                                }
-                            }
-                        }
-                    } catch (e: AssertionError) {
-                        throw e
-                    } catch (e: Throwable) {
-                        e.printStackTrace()
-                        TestCase.fail(getTestName(true))
-                    }
-                },
-                "",
-                "",
+        try {
+            val (psiFile, actionHint) = runInEdtAndGet {
+                val psiFile = file
+                val actionHint = ActionHint.parse(psiFile, originalFileText)
+                if (psiFile is KtFile) {
+                    DirectiveBasedActionUtils.checkForUnexpectedErrorsK2(psiFile)
+                }
+                psiFile to actionHint
+            }
+            val actionShouldBeAvailable = actionHint.shouldPresent()
+            doAction(
+                actionHint.expectedText,
+                psiFile,
+                editor,
+                actionShouldBeAvailable,
+                beforeFileName,
+                this::availableActions,
+                myFixture::doHighlighting,
             )
+
+            if (actionShouldBeAvailable) {
+                runInEdtAndWait {
+                    val afterFilePath = beforeFileName.replace(".before.Main.", ".after.")
+                    myFixture.checkResultByFile(afterFilePath)
+
+                    for (file in myFixture.file.containingDirectory.files) {
+                        val fileName = file.name
+                        if (fileName == myFixture.file.name || !fileName.startsWith(extraFileNamePrefix(myFixture.file.name)))
+                            continue
+
+                        val extraFileFullPath = beforeFileName.replace(myFixture.file.name, fileName)
+                        val afterFile = File(extraFileFullPath.replace(".before.", ".after."))
+                        if (afterFile.exists()) {
+                            KotlinTestUtils.assertEqualsToFile(afterFile, file.text)
+                        } else {
+                            KotlinTestUtils.assertEqualsToFile(File(testDataPath, extraFileFullPath), file.text)
+                        }
+                    }
+                }
+            }
+        } catch (e: AssertionError) {
+            throw e
+        } catch (e: Throwable) {
+            rethrowControlFlowException(e)
+            e.printStackTrace()
+            TestCase.fail(getTestName(true))
+        }
     }
 
     private val availableActions: List<IntentionAction>
@@ -148,13 +147,14 @@ abstract class AbstractQuickFixMultiFileTest : LightJavaCodeInsightFixtureAdtTes
     class TestFile internal constructor(val path: String, val content: String)
 
     companion object {
-        private fun getActionsTexts(availableActions: List<IntentionAction>): List<String> = availableActions.map(IntentionAction::getText)
+        private fun getActionsTexts(availableActions: List<IntentionAction>): List<String> =
+            runReadActionBlocking { availableActions.map(IntentionAction::getText) }
 
         private fun extraFileNamePrefix(mainFileName: String): String = mainFileName.replace(".Main.kt", ".").replace(".Main.java", ".")
 
         private fun findActionByPattern(pattern: Pattern, availableActions: List<IntentionAction>): IntentionAction? =
-            availableActions.firstOrNull {
-                pattern.matcher(it.text).matches()
+            runReadActionBlocking {
+                availableActions.firstOrNull { pattern.matcher(it.text).matches() }
             }
 
         fun doAction(
@@ -194,14 +194,21 @@ abstract class AbstractQuickFixMultiFileTest : LightJavaCodeInsightFixtureAdtTes
                             StringUtil.join(infos, "\n")
                     )
                 } else {
-                    DirectiveBasedActionUtils.checkAvailableActionsAreExpected(file, availableActions)
+                    runReadActionBlocking { DirectiveBasedActionUtils.checkAvailableActionsAreExpected(file, availableActions) }
                 }
             } else {
                 if (!actionShouldBeAvailable) {
                     TestCase.fail("Action '$text' is available (but must not) in test $testFilePath")
                 }
 
-                CodeInsightTestFixtureImpl.invokeIntention(action, file, editor)
+                runInEdtAndWait {
+                    CommandProcessor.getInstance().executeCommand(
+                        file.project,
+                        { CodeInsightTestFixtureImpl.invokeIntention(action, file, editor) },
+                        "",
+                        "",
+                    )
+                }
 
                 if (!shouldBeAvailableAfterExecution) {
                     val afterAction = findActionByPattern(pattern, getAvailableActions())

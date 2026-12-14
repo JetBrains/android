@@ -25,6 +25,7 @@ import com.google.common.truth.Truth.assertThat
 import com.intellij.testFramework.EdtRule
 import com.intellij.testFramework.RunsInEdt
 import com.intellij.testFramework.fixtures.JavaCodeInsightTestFixture
+import com.intellij.testFramework.runInEdtAndWait
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.RuleChain
@@ -52,24 +53,27 @@ class DataBindingCustomResDirTest(private val projectPath: String) {
   @get:Rule val chainedRule = RuleChain.outerRule(projectRule).around(EdtRule())!!
 
   @Test
+  @RunsInEdt(writeIntent = false)
   fun canFindBindingsGeneratedFromLayoutsInCustomResourceDirectories() {
-    projectRule.fixture.testDataPath = TestDataPaths.TEST_DATA_ROOT
-    projectRule.load(projectPath)
+    runInEdtAndWait {
+      projectRule.fixture.testDataPath = TestDataPaths.TEST_DATA_ROOT
+      projectRule.load(projectPath)
 
-    val project = projectRule.project
-    val fixture = projectRule.fixture as JavaCodeInsightTestFixture
+      val project = projectRule.project
+      val fixture = projectRule.fixture as JavaCodeInsightTestFixture
 
-    val syncState = GradleSyncState.getInstance(project)
-    assertThat(syncState.isSyncNeeded().toBoolean()).isFalse()
+      val syncState = GradleSyncState.getInstance(project)
+      assertThat(syncState.isSyncNeeded().toBoolean()).isFalse()
 
-    // The following activity references a Binding class generated from
-    // `res-alt/layout/activity_res_alt.xml`, which only works if we respected the module's
-    // `build.gradle` settings, which defines `res-alt` as a custom resource directory.
-    val file =
-      projectRule
-        .findGradleModule(":app")!!
-        .fileUnderGradleRoot("src/main/java/com/android/example/appwithdatabinding/ResAltActivity.java")!!
-    fixture.configureFromExistingVirtualFile(file)
-    fixture.checkHighlighting(false, false, false)
+      // The following activity references a Binding class generated from
+      // `res-alt/layout/activity_res_alt.xml`, which only works if we respected the module's
+      // `build.gradle` settings, which defines `res-alt` as a custom resource directory.
+      val file =
+        projectRule
+          .findGradleModule(":app")!!
+          .fileUnderGradleRoot("src/main/java/com/android/example/appwithdatabinding/ResAltActivity.java")!!
+      fixture.configureFromExistingVirtualFile(file)
+    }
+    projectRule.fixture.checkHighlighting(false, false, false)
   }
 }
