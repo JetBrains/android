@@ -46,6 +46,7 @@ import com.intellij.openapi.roots.ui.configuration.IdeaProjectSettingsService;
 import com.intellij.openapi.roots.ui.configuration.ProjectSettingsService;
 import com.intellij.packaging.artifacts.Artifact;
 import com.intellij.platform.workspace.jps.entities.LibraryEntity;
+import com.intellij.platform.workspace.jps.entities.SdkEntity;
 import com.intellij.ui.navigation.Place;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
@@ -282,6 +283,22 @@ public class AndroidProjectSettingsServiceImpl extends AndroidProjectSettingsSer
     if (!canShowPsdOrWarnUser(myProject)) return;
     if (!isGradleProjectInAndroidStudio()) {
       myDelegate.openLibraryOrSdkSettings(orderEntry);
+    }
+  }
+
+  @Override
+  public void openLibrarySettings(@NotNull Project project, @NotNull LibraryEntity library) {
+    if (!canShowPsdOrWarnUser(myProject)) return;
+    if (!isGradleProjectInAndroidStudio()) {
+      myDelegate.openLibrarySettings(project, library);
+    }
+  }
+
+  @Override
+  public void openSdkSettings(@NotNull Project project, @NotNull SdkEntity sdk) {
+    if (!canShowPsdOrWarnUser(myProject)) return;
+    if (!isGradleProjectInAndroidStudio()) {
+      myDelegate.openSdkSettings(project, sdk);
     }
   }
 
