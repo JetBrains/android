@@ -35,6 +35,7 @@ import com.intellij.testFramework.RunsInEdt
 import com.intellij.testFramework.runInEdtAndWait
 import com.intellij.util.WaitFor
 import com.intellij.util.ui.UIUtil
+import java.io.File
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNull
@@ -194,8 +195,17 @@ class ResourcePickerDialogTest {
   fun manualRefreshRequiredOnExternalResourceChange() {
     runInEdtAndWait {
       createModalDialogAndInteractWithIt({
+        val explorerView = UIUtil.findComponentOfType(pickerDialog.resourceExplorerPanel, ResourceExplorerView::class.java)!!
+        waitAndAssert<AssetListView>(explorerView) {
+          UIUtil.dispatchAllInvocationEvents()
+          it?.model?.size == 2 // The panel starts with 2 drawables
+        }
         // Add a new resource, outside the dialog modal
-        projectRule.fixture.copyFileToProject("designAssets/add_dark.png", "res/drawable/add.png")
+        // A plain write action dispatches no pending events before the dialog shows
+        val content = File(projectRule.fixture.testDataPath, "designAssets/add_dark.png").readBytes()
+        runWriteAction {
+          projectRule.fixture.findFileInTempDir("res/drawable")!!.createChildData(this, "add.png").setBinaryContent(content)
+        }
         pickerDialog.show()
       }) { dialogWrapper ->
         val explorerView = UIUtil.findComponentOfType(dialogWrapper.rootPane, ResourceExplorerView::class.java)!!
