@@ -374,7 +374,6 @@ dist_complex_plugin(
     },
     descriptor = "//android/android-plugin/descriptor:intellij.android.plugin.descriptor_windows_x64_dev_descriptor",
     directory_name = "android",
-    execution_version = 2,
     independent_artifacts = [
         "//libraries/sqlite:sqlite_content_module_jar",
         "//android/android/webp:webp_content_module_jar",
@@ -731,7 +730,6 @@ dist_complex_plugin(
     },
     descriptor = "//android/android-plugin/descriptor:intellij.android.plugin.descriptor_darwin_x64_dev_descriptor",
     directory_name = "android",
-    execution_version = 2,
     independent_artifacts = [
         "//libraries/sqlite:sqlite_content_module_jar",
         "//android/android/webp:webp_content_module_jar",
@@ -1088,7 +1086,6 @@ dist_complex_plugin(
     },
     descriptor = "//android/android-plugin/descriptor:intellij.android.plugin.descriptor_darwin_aarch64_dev_descriptor",
     directory_name = "android",
-    execution_version = 2,
     independent_artifacts = [
         "//libraries/sqlite:sqlite_content_module_jar",
         "//android/android/webp:webp_content_module_jar",
@@ -1445,7 +1442,6 @@ dist_complex_plugin(
     },
     descriptor = "//android/android-plugin/descriptor:intellij.android.plugin.descriptor_linux_x64_dev_descriptor",
     directory_name = "android",
-    execution_version = 2,
     independent_artifacts = [
         "//libraries/sqlite:sqlite_content_module_jar",
         "//android/android/webp:webp_content_module_jar",
@@ -1802,7 +1798,6 @@ dist_complex_plugin(
     },
     descriptor = "//android/android-plugin/descriptor:intellij.android.plugin.descriptor_{platform}_dev_descriptor",
     directory_name = "android",
-    execution_version = 2,
     independent_artifacts = [
         "//libraries/sqlite:sqlite_content_module_jar",
         "//android/android/webp:webp_content_module_jar",

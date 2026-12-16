@@ -1,5 +1,4 @@
 {
-    "version": 2,
     "plugin": "intellij.android.plugin.descriptor",
     "variant": "linux_x64",
     "assets": [
