@@ -26,6 +26,8 @@ class AndroidPluginModuleConsistencyTest : AndroidPluginProjectConsistencyTestCa
   private val intelliJOnlyAndroidModules = listOf(
     // The IntelliJ project consistency test module that exists only in IJ monorepo
     "intellij.android.projectStructureTests",
+    // The Android plugin UI tests run against the IJ Ultimate installer and exist only in IJ monorepo
+    "intellij.android.plugin.uiTests",
   )
 
   /**
