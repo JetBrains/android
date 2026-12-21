@@ -44,7 +44,7 @@ class VerifyGradleTokensAction : AnAction("Verify Gradle Tokens") {
       val classLoaderUrls = classLoaders.filterIsInstance<UrlClassLoader>().flatMap { it.urls }
 
       ClassGraph()
-        .overrideClasspath(classLoaderUrls)
+        .enableClasspathEntries(classLoaderUrls)
         .enableClassInfo()
         .scan()
         .allClasses
