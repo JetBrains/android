@@ -243,9 +243,9 @@ dist_plugin(
 dev_plugin(
     name = "intellij.android.plugin.descriptor_windows_x64_component",
     content_module_jars = [
-        "//android/android/plugin.idea:plugin.idea_content_module_jar",
-        "//android/android/smali:smali_content_module_jar",
-        "//android/android/webp:webp_content_module_jar",
+        "//android/android/plugin.idea",
+        "//android/android/smali",
+        "//android/android/webp",
         "//libraries/sqlite:sqlite_content_module_jar",
     ],
     descriptor = "//android/android-plugin/descriptor:intellij.android.plugin.descriptor_windows_x64_dev_descriptor",
@@ -593,9 +593,9 @@ dev_plugin(
 dev_plugin(
     name = "intellij.android.plugin.descriptor_windows_aarch64_component",
     content_module_jars = [
-        "//android/android/plugin.idea:plugin.idea_content_module_jar",
-        "//android/android/smali:smali_content_module_jar",
-        "//android/android/webp:webp_content_module_jar",
+        "//android/android/plugin.idea",
+        "//android/android/smali",
+        "//android/android/webp",
         "//libraries/sqlite:sqlite_content_module_jar",
     ],
     descriptor = "//android/android-plugin/descriptor:intellij.android.plugin.descriptor_windows_aarch64_dev_descriptor",
@@ -939,9 +939,9 @@ dev_plugin(
 dev_plugin(
     name = "intellij.android.plugin.descriptor_darwin_x64_component",
     content_module_jars = [
-        "//android/android/plugin.idea:plugin.idea_content_module_jar",
-        "//android/android/smali:smali_content_module_jar",
-        "//android/android/webp:webp_content_module_jar",
+        "//android/android/plugin.idea",
+        "//android/android/smali",
+        "//android/android/webp",
         "//libraries/sqlite:sqlite_content_module_jar",
     ],
     descriptor = "//android/android-plugin/descriptor:intellij.android.plugin.descriptor_darwin_x64_dev_descriptor",
@@ -1289,9 +1289,9 @@ dev_plugin(
 dev_plugin(
     name = "intellij.android.plugin.descriptor_darwin_aarch64_component",
     content_module_jars = [
-        "//android/android/plugin.idea:plugin.idea_content_module_jar",
-        "//android/android/smali:smali_content_module_jar",
-        "//android/android/webp:webp_content_module_jar",
+        "//android/android/plugin.idea",
+        "//android/android/smali",
+        "//android/android/webp",
         "//libraries/sqlite:sqlite_content_module_jar",
     ],
     descriptor = "//android/android-plugin/descriptor:intellij.android.plugin.descriptor_darwin_aarch64_dev_descriptor",
@@ -1639,9 +1639,9 @@ dev_plugin(
 dev_plugin(
     name = "intellij.android.plugin.descriptor_linux_x64_component",
     content_module_jars = [
-        "//android/android/plugin.idea:plugin.idea_content_module_jar",
-        "//android/android/smali:smali_content_module_jar",
-        "//android/android/webp:webp_content_module_jar",
+        "//android/android/plugin.idea",
+        "//android/android/smali",
+        "//android/android/webp",
         "//libraries/sqlite:sqlite_content_module_jar",
     ],
     descriptor = "//android/android-plugin/descriptor:intellij.android.plugin.descriptor_linux_x64_dev_descriptor",
@@ -1989,9 +1989,9 @@ dev_plugin(
 dev_plugin(
     name = "intellij.android.plugin.descriptor_linux_aarch64_component",
     content_module_jars = [
-        "//android/android/plugin.idea:plugin.idea_content_module_jar",
-        "//android/android/smali:smali_content_module_jar",
-        "//android/android/webp:webp_content_module_jar",
+        "//android/android/plugin.idea",
+        "//android/android/smali",
+        "//android/android/webp",
         "//libraries/sqlite:sqlite_content_module_jar",
     ],
     descriptor = "//android/android-plugin/descriptor:intellij.android.plugin.descriptor_linux_aarch64_dev_descriptor",
