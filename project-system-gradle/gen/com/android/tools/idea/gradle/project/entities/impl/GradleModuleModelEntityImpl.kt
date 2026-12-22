@@ -96,14 +96,14 @@ internal class GradleModuleModelEntityImpl(private val dataSource: GradleModuleM
       get() = getParent(MODULE_CONNECTION_ID) as? ModuleEntityBuilder ?: error("module is null for GradleModuleModelEntity")
       set(value) {
         changeParent(value, MODULE_CONNECTION_ID)
-        addChangedProperty("module")
+        propertyChanged()
       }
     override var gradleModuleModel: GradleModuleModel
       get() = getEntityData().gradleModuleModel
       set(value) {
         checkModificationAllowed()
         getEntityData(true).gradleModuleModel = value
-        addChangedProperty("gradleModuleModel")
+        propertyChanged()
       }
 
     override fun getEntityClass(): Class<GradleModuleModelEntity> = GradleModuleModelEntity::class.java

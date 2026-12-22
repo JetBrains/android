@@ -96,14 +96,14 @@ internal class GradleProjectPathEntityImpl(private val dataSource: GradleProject
       get() = getParent(MODULE_CONNECTION_ID) as? ModuleEntityBuilder ?: error("module is null for GradleProjectPathEntity")
       set(value) {
         changeParent(value, MODULE_CONNECTION_ID)
-        addChangedProperty("module")
+        propertyChanged()
       }
     override var gradleProjectPath: GradleProjectPath
       get() = getEntityData().gradleProjectPath
       set(value) {
         checkModificationAllowed()
         getEntityData(true).gradleProjectPath = value
-        addChangedProperty("gradleProjectPath")
+        propertyChanged()
       }
 
     override fun getEntityClass(): Class<GradleProjectPathEntity> = GradleProjectPathEntity::class.java

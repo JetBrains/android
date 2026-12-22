@@ -103,21 +103,21 @@ internal class GradleAndroidModelEntityImpl(private val dataSource: GradleAndroi
       get() = getParent(MODULE_CONNECTION_ID) as? ModuleEntityBuilder ?: error("module is null for GradleAndroidModelEntity")
       set(value) {
         changeParent(value, MODULE_CONNECTION_ID)
-        addChangedProperty("module")
+        propertyChanged()
       }
     override var gradleAndroidModel: GradleAndroidModelImpl
       get() = getEntityData().gradleAndroidModel
       set(value) {
         checkModificationAllowed()
         getEntityData(true).gradleAndroidModel = value
-        addChangedProperty("gradleAndroidModel")
+        propertyChanged()
       }
     override var resolvedVariant: IdeVariantImpl?
       get() = getEntityData().resolvedVariant
       set(value) {
         checkModificationAllowed()
         getEntityData(true).resolvedVariant = value
-        addChangedProperty("resolvedVariant")
+        propertyChanged()
       }
 
     override fun getEntityClass(): Class<GradleAndroidModelEntity> = GradleAndroidModelEntity::class.java
