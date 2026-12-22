@@ -134,7 +134,7 @@ jvm_library(
         "//platform/util:util-ui",
         "//android/adt-testutils:adt-testutils_test_lib",
         "//android/android-test-framework:testFramework_test_lib",
-        "//android/adt-ui/src/test:android-adt-ui-tests_test_lib",
+        "//android/adt-ui:adt-ui-tests_test_lib",
         "//platform/scratch/plugin",
     ],
 )

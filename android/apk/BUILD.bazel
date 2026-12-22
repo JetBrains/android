@@ -49,7 +49,7 @@ jvm_library(
         "//android/android-test-framework:testFramework_test_lib",
         "//android/apkanalyzer",
         "//android/android:core-tests_test_lib",
-        "//android/adt-ui/src/test:android-adt-ui-tests_test_lib",
+        "//android/adt-ui:adt-ui-tests_test_lib",
         "//libraries/guava",
         "//platform/lang-api:lang",
         "//platform/scratch/plugin",

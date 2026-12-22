@@ -37,6 +37,5 @@ public class AndroidStudioGradleSettings extends GradleSettings {
   static void configureForAndroidStudio(@NotNull GradleProjectSettings projectSettings) {
     projectSettings.setResolveModulePerSourceSet(true);
     projectSettings.setDirectTestRunner(TestRunner.CHOOSE_PER_TEST);
-    projectSettings.setUseQualifiedModuleNames(true);
   }
 }

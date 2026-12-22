@@ -192,7 +192,7 @@ jvm_library(
         "//libraries/protobuf",
         "@lib//:truth",
         "//android/adt-ui-compose:adt-ui-compose-tests_test_lib",
-        "//android/adt-ui/src/test:android-adt-ui-tests_test_lib",
+        "//android/adt-ui:adt-ui-tests_test_lib",
         "//android/intellij.android.testutils:testutils_test_lib",
         "//platform/analysis-api:analysis",
         "//platform/code-style-api:codeStyle",

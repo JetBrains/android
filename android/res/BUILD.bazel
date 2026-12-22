@@ -49,7 +49,7 @@ jvm_library(
         "//libraries/mockito-kotlin",
         "@lib//:truth",
         "@lib//:javapoet",
-        "//android/adt-ui/src/test:android-adt-ui-tests_test_lib",
+        "//android/adt-ui:adt-ui-tests_test_lib",
         "//android/intellij.android.testutils:testutils_test_lib",
         "//plugins/color-schemes/warm-neon-color-scheme:color-scheme-warmNeon",
         "//java/openapi:java",

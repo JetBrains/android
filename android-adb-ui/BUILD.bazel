@@ -101,7 +101,7 @@ jvm_library(
         "//android/android-common:common",
         "//android/android:core",
         "//android/android-test-framework:testFramework_test_lib",
-        "//android/adt-ui/src/test:android-adt-ui-tests_test_lib",
+        "//android/adt-ui:adt-ui-tests_test_lib",
         "//android/intellij.android.testutils:testutils_test_lib",
         "//platform/core-api:core",
         "//platform/core-ui",

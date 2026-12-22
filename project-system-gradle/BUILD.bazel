@@ -394,7 +394,7 @@ jvm_library(
         "//platform/eel",
         "//platform/eel-provider",
         "@lib//:equalsverifier",
-        "//android/adt-ui/src/test:android-adt-ui-tests_test_lib",
+        "//android/adt-ui:adt-ui-tests_test_lib",
         "//platform/scratch/plugin",
     ],
 )

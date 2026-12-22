@@ -96,7 +96,7 @@ jvm_library(
         "//plugins/kotlin/base/util",
         "//libraries/classgraph",
         "//android/gmaven",
-        "//android/adt-ui/src/test:android-adt-ui-tests_test_lib",
+        "//android/adt-ui:adt-ui-tests_test_lib",
         "//platform/backend/workspace",
         "//platform/code-style-api:codeStyle",
         "//platform/util/concurrency",

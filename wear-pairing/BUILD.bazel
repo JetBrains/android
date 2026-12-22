@@ -120,7 +120,7 @@ jvm_library(
         "//android/android-common:common",
         "//android/project-system",
         "//android/adt-testutils:adt-testutils_test_lib",
-        "//android/adt-ui/src/test:android-adt-ui-tests_test_lib",
+        "//android/adt-ui:adt-ui-tests_test_lib",
         "//android/observable:observable-tests_test_lib",
         "//libraries/junit4",
         "//libraries/kotlinx/coroutines/test",

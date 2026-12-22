@@ -11645,7 +11645,7 @@ jvm_library(
         "@lib//:studio-test-platform",
         "//libraries/kotlin/test:libraries-kotlinTest",
         "//android/adt-ui",
-        "//android/adt-ui/src/test:android-adt-ui-tests_test_lib",
+        "//android/adt-ui:adt-ui-tests_test_lib",
         "//android/adt-ui-model",
         "//libraries/mockito",
         "@lib//:truth",

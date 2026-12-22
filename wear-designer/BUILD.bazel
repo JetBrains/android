@@ -149,7 +149,7 @@ jvm_library(
         "//android/preview-designer:preview-designer-tests_test_lib",
         "//android/project-system-gradle-models:projectSystem-gradle-models",
         "//android/wear-preview-elements",
-        "//android/adt-ui/src/test:android-adt-ui-tests_test_lib",
+        "//android/adt-ui:adt-ui-tests_test_lib",
         "//java/testFramework",
         "//platform/scratch/plugin",
     ],

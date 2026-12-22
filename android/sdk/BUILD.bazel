@@ -38,7 +38,7 @@ jvm_library(
         "//android/observable",
         "//android/adt-ui",
         "//android/project-system-gradle:projectSystem-gradle",
-        "//android/adt-ui/src/test:android-adt-ui-tests_test_lib",
+        "//android/adt-ui:adt-ui-tests_test_lib",
         "//plugins/color-schemes/warm-neon-color-scheme:color-scheme-warmNeon",
         "//java/openapi:java",
         "//java/debugger/openapi:java-debugger",

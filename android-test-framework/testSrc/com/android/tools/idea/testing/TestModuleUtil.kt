@@ -17,7 +17,6 @@
 
 package com.android.tools.idea.testing
 
-import com.android.tools.idea.gradle.util.GradleProjectSettingsFinder
 import com.intellij.openapi.application.runReadAction
 import com.intellij.openapi.module.Module
 import com.intellij.openapi.module.ModuleManager
@@ -26,12 +25,11 @@ import com.intellij.openapi.project.Project
 fun Project.findAppModule(): Module = findModule("app")
 
 /**
- * Attempts to find a module which is represented by the given name [name]. This method first checks to see if qualified names are enabled,
- * if they aren't then we attempt to find an exact match to the given [name]. If they are then we attempt to find a match by prefixing the
- * given [name] with the name of the project.
- *
- * If this yields no match we attempt to find any module which has a dot [name] as a suffix of the modules name. Then checking suffix
- * without leading dot as a last fallback
+ * Attempts to find a module which is represented by the given name [name].
+ * This method first looks for the qualified name, which is [name] with the project name as a prefix.
+ * A Gradle import gives modules such names.
+ * Then it looks for an exact match of [name], which a test fixture gives to a module that it creates.
+ * Then it looks for any module whose name ends with a dot and [name].
  *
  * Tests that rely on multiple modules of the same name (under different parents) should be very careful when calling this method.
  */
@@ -64,12 +62,8 @@ private fun Project.maybeFindModuleByFullName(name: String): Module? = runReadAc
 fun Project.hasModule(name: String): Boolean = maybeFindModule(name) != null
 
 private fun Project.maybeFindModule(name: String): Module? = runReadAction {
-  val useQualifiedNames = GradleProjectSettingsFinder.getInstance().findGradleProjectSettings(this)?.isUseQualifiedModuleNames ?: false
-
   val moduleManager = ModuleManager.getInstance(this)
-  if (!useQualifiedNames) {
-    moduleManager.findModuleByName(name)
-  } else {
-    moduleManager.findModuleByName("${this.name}.$name")
-  } ?: moduleManager.modules.firstOrNull { module -> module.name.endsWith(".$name") }
+  moduleManager.findModuleByName("${this.name}.$name")
+  ?: moduleManager.findModuleByName(name)
+  ?: moduleManager.modules.firstOrNull { module -> module.name.endsWith(".$name") }
 }

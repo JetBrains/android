@@ -33,7 +33,7 @@ jvm_library(
         "//android/android:core-tests_test_lib",
         "//android/jps-model",
         "//android/render-resources",
-        "//android/adt-ui/src/test:android-adt-ui-tests_test_lib",
+        "//android/adt-ui:adt-ui-tests_test_lib",
         "//java/testFramework",
         "//platform/analysis-api:analysis",
         "//platform/core-api:core",

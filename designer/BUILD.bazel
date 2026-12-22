@@ -286,7 +286,7 @@ jvm_library(
         "//libraries/layoutlib",
         "//android/render-resources",
         "//android/rendering",
-        "//android/adt-ui/src/test:android-adt-ui-tests_test_lib",
+        "//android/adt-ui:adt-ui-tests_test_lib",
         "//platform/scratch/plugin",
     ],
 )
@@ -412,7 +412,7 @@ jvm_library(
         "//xml/xml-psi-impl:psi-impl",
         "//android/adt-ui-compose:adt-ui-compose-tests_test_lib",
         "//android/designer:designer-testFramework_test_lib",
-        "//android/adt-ui/src/test:android-adt-ui-tests_test_lib",
+        "//android/adt-ui:adt-ui-tests_test_lib",
         "//android/layout-ui:layout-ui-tests_test_lib",
         "//platform/lang-api:lang",
         "//platform/scratch/plugin",

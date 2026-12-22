@@ -259,7 +259,7 @@ jvm_library(
         "//fleet/util/core",
         "//android/android-adb:adb-testUtil_test_lib",
         "//android/adt-ui-model:adt-ui-model-tests_test_lib",
-        "//android/adt-ui/src/test:android-adt-ui-tests_test_lib",
+        "//android/adt-ui:adt-ui-tests_test_lib",
         "//android/layout-ui:layout-ui-tests_test_lib",
         "//android/android-transport:transport-tests_test_lib",
         "//platform/scratch/plugin",
