@@ -54,6 +54,17 @@ dist_plugin(
     },
     main_module = "intellij.android.design-plugin.descriptor",
     module_labels = {"intellij.android.design-plugin.descriptor": "//android/design-plugin/descriptor"},
+    required_content_modules = [
+        # do not sort,
+        "intellij.android.compose-designer",
+        "intellij.android.designer",
+        "intellij.android.designer.gradle",
+        "intellij.android.glance-designer",
+        "intellij.android.nav.editor",
+        "intellij.android.nav.editor.gradle",
+        "intellij.android.preview-designer",
+        "intellij.android.wear-designer",
+    ],
 )
 ### auto-generated section `dev intellij.android.design-plugin.descriptor` end
 
