@@ -1,6 +1,7 @@
 load("@community//build:jps_module.bzl", "jps_module")
 load("@community//build:tests-options.bzl", "jps_test")
 load("@rules_jvm//:jvm.bzl", "jvm_library")
+load("//build:dist_plugin_products.bzl", "dist_plugin_products")
 load("//platform/build-scripts/bazel-rules:dist_plugin.bzl", "dist_plugin")
 
 ### auto-generated section `dev intellij.android.gradle.declarative.lang.ide` start
@@ -21,6 +22,17 @@ dist_plugin(
     module_labels = {"intellij.android.gradle.declarative.lang.ide": "//android/gradle-declarative-lang-ide"},
 )
 ### auto-generated section `dev intellij.android.gradle.declarative.lang.ide` end
+
+### auto-generated section `products intellij.android.gradle.declarative.lang.ide` start
+dist_plugin_products(
+    name = "intellij.android.gradle.declarative.lang.ide",
+    bundled = [
+        "AndroidStudio",
+        "Idea",
+    ],
+    component = ":intellij.android.gradle.declarative.lang.ide_dev_plugin",
+)
+### auto-generated section `products intellij.android.gradle.declarative.lang.ide` end
 
 ### auto-generated section `build intellij.android.gradle.declarative.lang.ide` start
 jvm_library(

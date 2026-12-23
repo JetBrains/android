@@ -1,5 +1,6 @@
 load("@community//build:jps_module.bzl", "jps_module")
 load("@rules_jvm//:jvm.bzl", "jvm_library")
+load("//build:dist_plugin_products.bzl", "dist_plugin_products")
 load("//platform/build-scripts/bazel-rules:dev_plugin.bzl", "dev_plugin_platforms")
 load("//platform/build-scripts/bazel-rules:dist_plugin.bzl", "dist_plugin")
 
@@ -581,6 +582,15 @@ dev_plugin_platforms(
     stamp_class_modes = ["frontend"],
 )
 ### auto-generated section `dev intellij.android.plugin.descriptor` end
+
+### auto-generated section `products intellij.android.plugin.descriptor` start
+dist_plugin_products(
+    name = "intellij.android.plugin.descriptor",
+    additional = ["Idea"],
+    bundled = ["AndroidStudio"],
+    component = ":intellij.android.plugin.descriptor_{platform}_component",
+)
+### auto-generated section `products intellij.android.plugin.descriptor` end
 
 ### auto-generated section `build intellij.android.plugin.descriptor` start
 jvm_library(

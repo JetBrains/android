@@ -2,6 +2,15 @@ load("@community//build:jps_module.bzl", "jps_module")
 load("@community//build:tests-options.bzl", "jps_test")
 load("@community//platform/build-scripts/bazel-rules:ij_plugin.bzl", "ij_plugin")
 load("@rules_jvm//:jvm.bzl", "jvm_library")
+load("//build:dist_plugin_products.bzl", "dist_plugin_products")
+
+### auto-generated section `products intellij.android.smali` start
+dist_plugin_products(
+    name = "intellij.android.smali",
+    additional = ["Idea"],
+    bundled = ["AndroidStudio"],
+)
+### auto-generated section `products intellij.android.smali` end
 
 ### auto-generated section `build intellij.android.smali` start
 jvm_library(
